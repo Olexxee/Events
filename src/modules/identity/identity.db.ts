@@ -420,7 +420,7 @@ export async function reserveIdentityEmailRequest(
   const lockKey = `${emailHash}:${ip}`;
 
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey})) IS NULL AS locked`;
     const count = await tx.identityActionRequest.count({
       where: { emailHash, ipAddress: ip, createdAt: { gte: since } }
     });
