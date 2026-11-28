@@ -116,9 +116,9 @@ describe.skipIf(!enabled)(
         select: { accessTokenHash: true, revokedAt: true, revokeReason: true }
       });
       expect(sessions).toHaveLength(2);
-      expect(sessions.every((session) => session.revokedAt instanceof Date)).toBe(
-        true
-      );
+      expect(
+        sessions.every((session) => session.revokedAt instanceof Date)
+      ).toBe(true);
       expect(
         sessions.every((session) => session.revokeReason === "password_reset")
       ).toBe(true);
