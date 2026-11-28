@@ -1,10 +1,4 @@
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  it
-} from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   connectDatabase,
   disconnectDatabase,
@@ -21,7 +15,9 @@ import { hashPassword } from "../src/modules/identity/password.service.js";
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
 
-describe.skipIf(!enabled)("Identity email recovery PostgreSQL integration", () => {
+describe.skipIf(!enabled)(
+  "Identity email recovery PostgreSQL integration",
+  () => {
   beforeAll(async () => {
     await connectDatabase();
   });
@@ -36,7 +32,9 @@ describe.skipIf(!enabled)("Identity email recovery PostgreSQL integration", () =
     });
   }
 
-  it("consumes email verification tokens exactly once under concurrent requests", async () => {
+  it(
+    "consumes email verification tokens exactly once under concurrent requests",
+    async () => {
     const user = await createUser();
     const token = await issueIdentityActionToken(
       user.id,
@@ -78,7 +76,9 @@ describe.skipIf(!enabled)("Identity email recovery PostgreSQL integration", () =
     expect(unchanged.emailVerifiedAt).toBeNull();
   });
 
-  it("changes the password and revokes all active sessions atomically", async () => {
+  it(
+    "changes the password and revokes all active sessions atomically",
+    async () => {
     const user = await createUser();
     const oldPasswordHash = await hashPassword("old-password-for-test");
     await prisma.passwordCredential.create({
@@ -123,9 +123,9 @@ describe.skipIf(!enabled)("Identity email recovery PostgreSQL integration", () =
     expect(sessions.every((session) => session.revokedAt instanceof Date)).toBe(
       true
     );
-    expect(sessions.every((session) => session.revokeReason === "password_reset")).toBe(
-      true
-    );
+    expect(
+      sessions.every((session) => session.revokeReason === "password_reset")
+    ).toBe(true);
     expect(firstSession.accessToken).toBeTruthy();
     expect(secondSession.accessToken).toBeTruthy();
   });
