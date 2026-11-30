@@ -223,7 +223,7 @@ export async function submitRequest(
       );
 
     // Serialize submissions for this event/user pair so concurrent requests cannot create duplicate pending rows.
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${eventId}), hashtext(${userId}))`;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${eventId}), hashtext(${userId}))::text AS lock_result`;
     const pendingRequest = await tx.eventAccessRequest.findFirst({
       where: { eventId, requesterUserId: userId, status: "SUBMITTED" },
       select: { id: true }
@@ -231,7 +231,8 @@ export async function submitRequest(
     if (pendingRequest)
       fail(
         "ACCESS_REQUEST_ALREADY_PENDING",
-        "You already have a pending access request for this event"
+        "You already have a pending access request for this event",
+        409
       );
 
     if (event.visibility === "INVITATION_ONLY") {
