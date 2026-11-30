@@ -2,7 +2,7 @@
 
 **Repository:** [Olexxee/Events](https://github.com/Olexxee/Events)  
 **Product:** Events platform with the customer-facing experiences marketplace branded **Vybe**  
-**Last verified:** 2026-11-27  
+**Last verified:** 2026-11-30  
 **Canonical branch at audit:** `main`  
 **Purpose:** Persistent engineering handoff. Update this document at the end of every working session and whenever an integration contract or project decision changes.
 
@@ -32,9 +32,9 @@ At the end of every working session:
 
 ### Verified repository snapshot
 
-- Backend main branch at this handoff update (2026-11-30): `e9f176c6fab28c31ea704f4edbda69a7d28753a9`.
-- Backend main CI [run #438](https://github.com/Olexxee/Events/actions/runs/46184349094) passed for that exact SHA.
-- Separate frontend repository [Olexxee/event-frontend](https://github.com/Olexxee/event-frontend) now has public event discovery/details, browser identity and organizer onboarding integrated against this API. Frontend main is `df018233a311192b0d831758b8bedf2fbe999f6b`; main CI [run #30](https://github.com/Olexxee/event-frontend/actions/runs/46409653840) passed.
+- Backend main branch at this handoff update (2026-11-30): `78e147157f9492e5547f33414e8ef196f6522c85`.
+- Backend main CI [run #440](https://github.com/Olexxee/Events/actions/runs/46410090846) passed for that exact SHA.
+- Separate frontend repository [Olexxee/event-frontend](https://github.com/Olexxee/event-frontend) now has public event discovery/details, browser identity, organizer onboarding, organization context selection, managed event listing, draft creation/editing and backend-gated publishing integrated against this API. Frontend main is `b06a2bac66cf2b49ef02ba450d9f86a689363d51`; main CI [run #43](https://github.com/Olexxee/event-frontend/actions/runs/46411960248) passed.
 - Merged pull requests: #1–#43 and #45; PR #44 was closed without merging because its base became stale.
 - Main CI run [#402](https://github.com/Olexxee/Events/actions/runs/45989369454) passed.
 - Backend documentation refresh PR [#45](https://github.com/Olexxee/Events/pull/45) merged with exact-head CI [#406](https://github.com/Olexxee/Events/actions/runs/45994320701) passing.
@@ -68,7 +68,7 @@ Initial market direction is Osun State, Nigeria, with wider Nigerian expansion a
 | Finance | Not implemented | Separate ledger/reconciliation/settlement domain |
 | Connect | Not implemented | Design and policy work still required |
 | Notifications / support / trust operations | Partial foundations only | Delivery and operational workflows remain |
-| Frontend | Public discovery, browser identity and organizer onboarding implemented | Event draft management, publishing, attendee operations, provider dashboard and platform-admin experience remain |
+| Frontend | Public discovery, browser identity, organizer onboarding, event drafts and backend-gated publishing implemented | Customer attendee access/registration, ticketing checkout/admission, provider dashboard and platform-admin experience remain |
 
 ## 3. Product and architecture invariants
 
@@ -108,7 +108,7 @@ Preferred request flow:
 
 Module rules are documented in [src/modules/README.md](../src/modules/README.md). Controllers translate HTTP input/output; services own business policy; repositories own persistence. Do not create empty placeholder modules.
 
-This repository remains the backend API. The separate [event-frontend repository](https://github.com/Olexxee/event-frontend) now integrates public event discovery, identity/session flows, organization management and organizer applications. Event draft operations and publishing are not yet integrated; provider dashboard and platform-admin experiences remain unbuilt.
+This repository remains the backend API. The separate [event-frontend repository](https://github.com/Olexxee/event-frontend) now integrates public event discovery, identity/session flows, organization management, organizer applications, organization context selection, event draft creation/editing and backend-gated publishing. Customer attendee access/registration, ticketing checkout/admission, provider dashboard and platform-admin experiences remain unbuilt.
 
 ## 5. Integration register
 
@@ -128,7 +128,7 @@ This table tracks real integration maturity, not merely whether two modules exis
 | Vybe accommodation supply ↔ availability/holds | Implemented | Allocation, per-night availability and atomic multi-night holds | Room-night booking is a separate future design/approval gate |
 | Vybe bookings ↔ customer cancellation | Implemented | Customer read, immutable policy snapshot, atomic cancellation and inventory release | Provider/platform cancellation remains a separate design gate |
 | Vybe bookings ↔ provider/platform cancellation | Design proposal merged; implementation not approved | [PR #43 design proposal](https://github.com/Olexxee/Events/pull/43) | Explicitly approve all nine product decisions, then implement and test |
-| Frontend ↔ backend API | Partially integrated | Public event discovery/details, identity/session handling, organization list/create, and organizer application submission/status are integrated through typed feature API clients and the shared API client. Frontend PRs [#7](https://github.com/Olexxee/event-frontend/pull/7), [#8](https://github.com/Olexxee/event-frontend/pull/8), and [#9](https://github.com/Olexxee/event-frontend/pull/9) are merged | Add organization context selection, managed event draft operations, publishing UX, attendee journeys and broader end-to-end coverage |
+| Frontend ↔ backend API | Partially integrated | Public event discovery/details, identity/session handling, organization list/create, organizer application submission/status, organization context selection, managed event listing, draft creation/editing and gated publishing are integrated through typed feature API clients and the shared API client. Frontend PRs [#7](https://github.com/Olexxee/event-frontend/pull/7) through [#11](https://github.com/Olexxee/event-frontend/pull/11) are merged | Add customer attendee access/registration, ticketing/admission journeys and broader end-to-end coverage |
 | Ticketing / Vybe ↔ Payments | Not integrated | Architectural boundary and payment-verification requirements documented | Payments contracts, verified payment events and late-payment handling |
 | Commerce ↔ Payments | Not implemented | Ownership boundary defined | Checkout/payment orchestration and reconciliation contract |
 | Payments ↔ Finance | Not implemented | Independent ownership direction | Payment settlement facts, ledger posting and reconciliation contracts |
@@ -189,7 +189,7 @@ The backend repository has merged PRs #1–#43 and #45; PR #44 was closed withou
 | [#43](https://github.com/Olexxee/Events/pull/43) | Provider/platform cancellation design gate | Merged as proposal; exact-head CI run [#403 passed](https://github.com/Olexxee/Events/actions/runs/45989662103) |
 | [#45](https://github.com/Olexxee/Events/pull/45) | Refresh project handoff and integration register | Merged; exact-head CI run [#406 passed](https://github.com/Olexxee/Events/actions/runs/45994320701) |
 
-Separate frontend repository delivery is tracked in [event-frontend PR #7](https://github.com/Olexxee/event-frontend/pull/7) (session restoration resilience; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408034300)), [PR #8](https://github.com/Olexxee/event-frontend/pull/8) (lockfile and `npm ci`; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408658551)), and [PR #9](https://github.com/Olexxee/event-frontend/pull/9) (organizer onboarding; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46409552398)). All three are merged. Frontend main CI [run #30](https://github.com/Olexxee/event-frontend/actions/runs/46409653840) also passed.
+Separate frontend repository delivery is tracked in [event-frontend PR #7](https://github.com/Olexxee/event-frontend/pull/7) (session restoration resilience; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408034300)), [PR #8](https://github.com/Olexxee/event-frontend/pull/8) (lockfile and `npm ci`; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408658551)), [PR #9](https://github.com/Olexxee/event-frontend/pull/9) (organizer onboarding; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46409552398)), [PR #10](https://github.com/Olexxee/event-frontend/pull/10) (organization context, managed events and gated publishing; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46410684169)), and [PR #11](https://github.com/Olexxee/event-frontend/pull/11) (event draft create/edit and timezone conversion; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46411870700)). All five are merged. Frontend main CI [run #43](https://github.com/Olexxee/event-frontend/actions/runs/46411960248) also passed.
 
 For older backend PRs, use the [repository pull request history](https://github.com/Olexxee/Events/pulls?q=is%3Apr). Do not infer a PR's current state or CI result from this historical table; re-check GitHub before relying on it.
 
@@ -214,9 +214,9 @@ For older backend PRs, use the [repository pull request history](https://github.
 - **Frontend PR #7:** Session restoration now distinguishes 401 invalid sessions from network/5xx service failures and offers retry. Merged at `df986af5293eee956ca7f72620902721ddeab786`; exact-head CI [run](https://github.com/Olexxee/event-frontend/actions/runs/46408034300) passed.
 - **Frontend PR #8:** Added npm lockfile, switched CI and clean installs to `npm ci`, and retained read-only CI permissions. Merged at `1ffc3fadea5b937cced39cbcd5c06a625a71d9d8`; exact-head CI [run](https://github.com/Olexxee/event-frontend/actions/runs/46408658551) passed.
 - **Frontend PR #9:** Added protected organizer workspace, organization listing/creation and lightweight owner-only organizer application submission/status. Merged at `df018233a311192b0d831758b8bedf2fbe999f6b`; exact-head CI [run](https://github.com/Olexxee/event-frontend/actions/runs/46409552398) passed. Frontend main CI [run](https://github.com/Olexxee/event-frontend/actions/runs/46409653840) passed.
-- **Product constraints preserved:** Organizer applications remain lightweight; no excessive KYC or payment flow was introduced. Organization creation does not grant organizer approval. Event publishing remains backend-gated by approved organizer status, moderation and event eligibility.
-- **Stopped at:** Organizer onboarding is implemented; organization context selection and event draft operations are not.
-- **Exact next action:** Implement organization context selection and the managed event draft list/create/edit flow in the frontend. Keep publish as a distinct action with accurate backend error states. No backend schema change is currently required.
+- **Product constraints preserved:** Organizer applications remain lightweight; no excessive KYC or payment flow was introduced. Organization creation does not grant organizer approval. Event publishing remains backend-gated by approved organizer status, moderation, schedule and venue eligibility. Payments remain outside the frontend scope.
+- **Stopped at:** Organizer onboarding and the event draft create/edit/publish foundation are implemented. Customer attendee access/registration is not.
+- **Exact next action:** Review the Event Access and Ticketing API contracts and define the customer attendee access/registration journey. Keep checkout/payment separate and do not build a frontend flow for an incomplete backend contract.
 
 - **Focus:** Complete customer booking reads, immutable cancellation policy, atomic cancellation and concurrency regression work.
 - **Completed according to project handoff:** PRs #39, #40, #41 and #42 merged.
@@ -250,7 +250,7 @@ For older backend PRs, use the [repository pull request history](https://github.
 8. Design and implement independent Payments after Commerce contracts are stable.
 9. Design Finance independently from Payments.
 10. Plan Connect and operational support/trust workflows.
-11. Continue the separate frontend integration: implement organization context selection, managed event draft listing, creation and editing using the existing Events API; keep publishing as a separately gated action.
+11. Continue the separate frontend integration by defining and implementing the customer attendee access/registration journey against the existing Event Access and Ticketing contracts. Do not add checkout/payment until the separate payment system is approved and integrated.
 
 ## 10. Session closeout template
 
