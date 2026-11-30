@@ -104,7 +104,8 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
 
     if (rejected[0]?.status === "rejected") {
       expect(rejected[0].reason).toMatchObject({
-        code: "ACCESS_REQUEST_ALREADY_PENDING"
+        code: "ACCESS_REQUEST_ALREADY_PENDING",
+        statusCode: 409
       });
     }
 
