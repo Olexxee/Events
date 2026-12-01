@@ -133,7 +133,9 @@ export async function completeUpload(input: {
     bytes <= maxBytes;
 
   if (!valid) {
-    await destroyCloudinaryAsset(asset.publicId, resourceType).catch(() => undefined);
+    await destroyCloudinaryAsset(asset.publicId, resourceType).catch(
+      () => undefined
+    );
     await db.rejectPendingMediaAsset(asset.id, input.ownerUserId);
     throw new AppError(
       "MEDIA_UPLOAD_REJECTED",
@@ -151,7 +153,8 @@ export async function completeUpload(input: {
     bytes,
     width: typeof remote.width === "number" ? remote.width : null,
     height: typeof remote.height === "number" ? remote.height : null,
-    durationSeconds: typeof remote.duration === "number" ? remote.duration : null
+    durationSeconds:
+      typeof remote.duration === "number" ? remote.duration : null
   });
   if (!completed || completed.status !== "ACTIVE") {
     throw new AppError(
