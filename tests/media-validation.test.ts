@@ -6,29 +6,37 @@ const organizationId = "7a7dbf1e-1b23-4f45-9f30-cc68a0d6f23b";
 
 describe("shared media upload validation", () => {
   it("accepts supported image and video purposes", () => {
-    expect(multipartMediaUploadSchema.safeParse({
-      organizationId,
-      resourceType: "IMAGE",
-      purpose: "VYBE_OFFERING"
-    }).success).toBe(true);
-    expect(multipartMediaUploadSchema.safeParse({
-      organizationId,
-      resourceType: "VIDEO",
-      purpose: "EVENT_GALLERY"
-    }).success).toBe(true);
+    expect(
+      multipartMediaUploadSchema.safeParse({
+        organizationId,
+        resourceType: "IMAGE",
+        purpose: "VYBE_OFFERING"
+      }).success
+    ).toBe(true);
+    expect(
+      multipartMediaUploadSchema.safeParse({
+        organizationId,
+        resourceType: "VIDEO",
+        purpose: "EVENT_GALLERY"
+      }).success
+    ).toBe(true);
   });
 
   it("rejects invalid organization IDs, resource types and purposes", () => {
-    expect(multipartMediaUploadSchema.safeParse({
-      organizationId: "not-a-uuid",
-      resourceType: "IMAGE",
-      purpose: "UNKNOWN"
-    }).success).toBe(false);
-    expect(multipartMediaUploadSchema.safeParse({
-      organizationId,
-      resourceType: "RAW",
-      purpose: "EVENT_COVER"
-    }).success).toBe(false);
+    expect(
+      multipartMediaUploadSchema.safeParse({
+        organizationId: "not-a-uuid",
+        resourceType: "IMAGE",
+        purpose: "UNKNOWN"
+      }).success
+    ).toBe(false);
+    expect(
+      multipartMediaUploadSchema.safeParse({
+        organizationId,
+        resourceType: "RAW",
+        purpose: "EVENT_COVER"
+      }).success
+    ).toBe(false);
   });
 });
 
@@ -41,9 +49,11 @@ describe("media file signature detection", () => {
   });
 
   it("detects PNG content", () => {
-    expect(detectMediaFormat(Buffer.from([
-      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a
-    ]))).toEqual({ resourceType: "IMAGE", format: "png" });
+    expect(
+      detectMediaFormat(
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+      )
+    ).toEqual({ resourceType: "IMAGE", format: "png" });
   });
 
   it("detects WebP content", () => {
