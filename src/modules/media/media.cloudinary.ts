@@ -31,13 +31,16 @@ export function uploadCloudinaryBuffer(
 ): Promise<UploadApiResponse> {
   configureCloudinary();
   return new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
-      if (error) return reject(error);
-      if (!result) {
-        return reject(new Error("Cloudinary returned an empty upload result"));
+    const stream = cloudinary.uploader.upload_stream(
+      options,
+      (error, result) => {
+        if (error) return reject(error);
+        if (!result) {
+          return reject(new Error("Cloudinary returned an empty upload result"));
+        }
+        return resolve(result);
       }
-      return resolve(result);
-    });
+    );
     stream.end(buffer);
   });
 }
