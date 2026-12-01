@@ -1,4 +1,4 @@
-import type { MediaAttachment, Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
