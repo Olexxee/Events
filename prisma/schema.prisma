@@ -1555,11 +1555,11 @@ model MediaAttachment {
   offeringVersion       VybeOfferingVersion? @relation(fields: [offeringVersionId], references: [id], onDelete: Restrict)
   organization          Organization?        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
-  @@unique([eventId, mediaAssetId])
-  @@unique([offeringVersionId, mediaAssetId])
-  @@unique([organizationId, mediaAssetId])
-  @@index([eventId, role, sortOrder])
-  @@index([offeringVersionId, role, sortOrder])
-  @@index([organizationId, role, sortOrder])
+  @@unique([eventId, mediaAssetId], map: "media_attachments_event_asset_key")
+  @@unique([offeringVersionId, mediaAssetId], map: "media_attachments_offering_version_asset_key")
+  @@unique([organizationId, mediaAssetId], map: "media_attachments_organization_asset_key")
+  @@index([eventId, role, sortOrder], map: "media_attachments_event_role_order_idx")
+  @@index([offeringVersionId, role, sortOrder], map: "media_attachments_offering_version_role_order_idx")
+  @@index([organizationId, role, sortOrder], map: "media_attachments_organization_role_order_idx")
   @@map("media_attachments")
 }
