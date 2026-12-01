@@ -8,6 +8,8 @@ import {
   createVybeOfferingController,
   listVybeCatalogueController,
   getVybeCatalogueOfferingController,
+  listManagedVybeOfferingsController,
+  getManagedVybeOfferingController,
   publishVybeOfferingController,
   updateVybeOfferingDraftController
 } from "./vybe-catalogue.controller.js";
@@ -16,11 +18,30 @@ import {
   createVybeOfferingSchema,
   listVybeCatalogueSchema,
   getVybeCatalogueOfferingSchema,
+  listManagedVybeOfferingsSchema,
+  getManagedVybeOfferingSchema,
   publishVybeOfferingSchema,
   updateVybeOfferingDraftSchema
 } from "./vybe-catalogue.validators.js";
 
 export const vybeCatalogueRouter = Router();
+
+
+vybeCatalogueRouter.get(
+  "/organizations/:organizationId/vybe/offerings",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(listManagedVybeOfferingsSchema),
+  listManagedVybeOfferingsController
+);
+
+vybeCatalogueRouter.get(
+  "/organizations/:organizationId/vybe/offerings/:id",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(getManagedVybeOfferingSchema),
+  getManagedVybeOfferingController
+);
 
 vybeCatalogueRouter.get(
   "/vybe/catalogue/:id",
