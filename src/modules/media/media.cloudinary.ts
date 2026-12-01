@@ -36,7 +36,9 @@ export function uploadCloudinaryBuffer(
       (error, result) => {
         if (error) return reject(error);
         if (!result) {
-          return reject(new Error("Cloudinary returned an empty upload result"));
+          return reject(
+            new Error("Cloudinary returned an empty upload result")
+          );
         }
         return resolve(result);
       }
