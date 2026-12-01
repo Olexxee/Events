@@ -2,8 +2,14 @@ import { Router } from "express";
 import { authenticateRequest } from "../identity/identity.authentication.js";
 import { requireAuthenticated } from "../../shared/middleware/authentication.js";
 import { validateRequest } from "../../shared/middleware/validate-request.js";
-import { organizationBrandingMediaController, replaceMediaAttachmentsController } from "./media-attachments.controller.js";
-import { organizationBrandingMediaSchema, replaceMediaAttachmentsSchema } from "./media-attachments.validators.js";
+import {
+  organizationBrandingMediaController,
+  replaceMediaAttachmentsController
+} from "./media-attachments.controller.js";
+import {
+  organizationBrandingMediaSchema,
+  replaceMediaAttachmentsSchema
+} from "./media-attachments.validators.js";
 
 export const mediaAttachmentsRouter = Router();
 
