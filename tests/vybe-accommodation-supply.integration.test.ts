@@ -273,6 +273,7 @@ describe.skipIf(!enabled)(
       const fixture = await createFixture();
       await withAccommodationActivation(fixture.user.id, async () => {
         const { roomCategory } = await createPropertyAndCategory(fixture);
+        await createAllocation(fixture, roomCategory.id, [8, 8]);
         const result = await discoverPublicAccommodationRoomCategory({
           offeringId: fixture.offering.id
         });
@@ -296,6 +297,20 @@ describe.skipIf(!enabled)(
           "physicalUnitCountEvidenceReference"
         );
         expect(result.roomCategory).not.toHaveProperty("allocations");
+      });
+    });
+
+    it("does not expose an accommodation room category before future room-night supply exists", async () => {
+      const fixture = await createFixture();
+      await withAccommodationActivation(fixture.user.id, async () => {
+        await createPropertyAndCategory(fixture);
+        await expect(
+          discoverPublicAccommodationRoomCategory({
+            offeringId: fixture.offering.id
+          })
+        ).rejects.toMatchObject({
+          code: "VYBE_ACCOMMODATION_UNAVAILABLE"
+        });
       });
     });
 
