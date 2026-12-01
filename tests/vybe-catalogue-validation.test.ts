@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { buildVybeCategoryActivationSnapshot } from "../src/modules/vybe-catalogue/vybe-catalogue.db.js";
 import {
   activateVybeCategorySchema,
   createVybeOfferingSchema,
   listVybeCatalogueSchema,
   listManagedVybeOfferingsSchema,
   getManagedVybeOfferingSchema,
+  listVybeCategoryActivationsSchema,
   publishVybeOfferingSchema
 } from "../src/modules/vybe-catalogue/vybe-catalogue.validators.js";
 
@@ -236,6 +238,50 @@ describe("Vybe managed offering read validation", () => {
           organizationId: "7a7dbf1e-1b23-4f45-9f30-cc68a0d6f23b",
           id: "c0d32c50-7c6c-4c1c-b09c-c9e2b06e42f3"
         },
+        query: {},
+        body: undefined
+      }).success
+    ).toBe(true);
+  });
+});
+
+describe("Vybe category activation reads", () => {
+  it("returns every category as inactive when no activation records exist", () => {
+    const categories = buildVybeCategoryActivationSnapshot([]);
+    expect(categories).toHaveLength(6);
+    expect(categories.every((category) => category.isActive === false)).toBe(true);
+    expect(categories.map((category) => category.category)).toEqual([
+      "ACCOMMODATION",
+      "DINING",
+      "DRINKS",
+      "TABLES_LOUNGES",
+      "VIP_EXPERIENCES",
+      "OTHER_SERVICES"
+    ]);
+  });
+
+  it("returns public activation state without internal checklist or reason fields", () => {
+    const activatedAt = new Date("2026-11-30T12:00:00.000Z");
+    const categories = buildVybeCategoryActivationSnapshot([
+      {
+        category: "DINING",
+        isActive: true,
+        activatedAt,
+        checklist: [{ evidenceReference: "private-internal-reference" }],
+        reason: "Internal launch review note"
+      }
+    ]);
+    const dining = categories.find((category) => category.category === "DINING");
+    expect(dining).toEqual({ category: "DINING", isActive: true, activatedAt });
+    expect(dining).not.toHaveProperty("checklist");
+    expect(dining).not.toHaveProperty("reason");
+    expect(categories.find((category) => category.category === "DRINKS")?.isActive).toBe(false);
+  });
+
+  it("accepts the public activation read route's empty request shape", () => {
+    expect(
+      listVybeCategoryActivationsSchema.safeParse({
+        params: {},
         query: {},
         body: undefined
       }).success
