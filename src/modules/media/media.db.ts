@@ -34,7 +34,9 @@ export async function createPendingMediaAsset(input: {
 export async function findOwnedMediaAsset(id: string, ownerUserId: string) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    const asset = await tx.mediaAsset.findFirst({ where: { id, ownerUserId } });
+    const asset = await tx.mediaAsset.findFirst({
+      where: { id, ownerUserId }
+    });
     if (!asset) return null;
     await assertOrganizationAuthority(tx, {
       organizationId: asset.organizationId,
