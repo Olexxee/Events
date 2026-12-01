@@ -434,6 +434,7 @@ model User {
   vybeApprovalsGranted                VybeProviderApproval[]                  @relation("VybeApprovalGrantor")
   vybeApprovalsSuspended              VybeProviderApproval[]                  @relation("VybeApprovalSuspender")
   vybeApprovalsRevoked                VybeProviderApproval[]                  @relation("VybeApprovalRevoker")
+  mediaAssetsOwned                    MediaAsset[]                             @relation("MediaAssetOwner")
   vybeOfferingsCreated                VybeOffering[]                          @relation("VybeOfferingCreator")
   vybeOfferingVersionsCreated         VybeOfferingVersion[]                   @relation("VybeOfferingVersionCreator")
   vybeCategoryActivations             VybeCategoryActivation[]                @relation("VybeCategoryActivationActor")
