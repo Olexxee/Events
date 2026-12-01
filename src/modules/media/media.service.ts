@@ -44,7 +44,7 @@ export async function createUploadIntent(input: {
     type: "authenticated",
     upload_preset: uploadPreset
   };
-  const signed = signCloudinaryUpload(params);
+  const signature = signCloudinaryUpload(params);
   await db.createPendingMediaAsset({
     id,
     organizationId: input.organizationId,
@@ -62,7 +62,7 @@ export async function createUploadIntent(input: {
     uploadPreset,
     type: "authenticated",
     timestamp,
-    signature: signed.signature,
+    signature,
     publicId,
     resourceType: input.resourceType.toLowerCase(),
     uploadUrl: `https://api.cloudinary.com/v1_1/${credentials.cloudName}/${input.resourceType.toLowerCase()}/upload`,
