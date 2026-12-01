@@ -262,14 +262,15 @@ describe("Vybe category activation reads", () => {
 
   it("returns public activation state without internal checklist or reason fields", () => {
     const activatedAt = new Date("2026-11-30T12:00:00.000Z");
+    const internalActivation = {
+      category: "DINING" as const,
+      isActive: true,
+      activatedAt,
+      checklist: [{ evidenceReference: "private-internal-reference" }],
+      reason: "Internal launch review note"
+    };
     const categories = buildVybeCategoryActivationSnapshot([
-      {
-        category: "DINING",
-        isActive: true,
-        activatedAt,
-        checklist: [{ evidenceReference: "private-internal-reference" }],
-        reason: "Internal launch review note"
-      }
+      internalActivation
     ]);
     const dining = categories.find((category) => category.category === "DINING");
     expect(dining).toEqual({ category: "DINING", isActive: true, activatedAt });
