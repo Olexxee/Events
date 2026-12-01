@@ -6,6 +6,8 @@ import {
   applyToBecomeVybeProvider,
   decideVybeProviderApplication,
   getMyVybeProviderApplications,
+  getOrganizationVybeProviderApplications,
+  getOrganizationVybeProviderApprovals,
   getVybeProviderApplicationQueue,
   submitAdditionalVybeProviderEvidence,
   updateVybeProviderApprovalStatus
@@ -177,3 +179,45 @@ export const changeVybeProviderApprovalStatusController: RequestHandler =
       return next(error);
     }
   };
+
+type OrganizationParams = {
+  params: { organizationId: string };
+};
+
+export const organizationVybeProviderApplicationsController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { organizationId } =
+      getValidatedRequest<OrganizationParams>(res).params;
+    const applications = await getOrganizationVybeProviderApplications({
+      organizationId,
+      actorUserId: auth.subjectId
+    });
+    return successResponse(res, { applications });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const organizationVybeProviderApprovalsController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { organizationId } =
+      getValidatedRequest<OrganizationParams>(res).params;
+    const approvals = await getOrganizationVybeProviderApprovals({
+      organizationId,
+      actorUserId: auth.subjectId
+    });
+    return successResponse(res, { approvals });
+  } catch (error) {
+    return next(error);
+  }
+};
