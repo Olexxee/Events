@@ -39,7 +39,7 @@ At the end of every working session:
 - Customer hold APIs exist for quantity pools, CAPACITY/EXCLUSIVE time slots and accommodation. Durable booking conversion is internal-only and requires a trusted verifier.
 - The booking aggregate still excludes accommodation. The Commerce/Payments service and API contract are not identified in this repository. Do not add checkout or browser-confirmation behavior.
 - See [Vybe Customer Booking Readiness Audit](VYBE_CUSTOMER_BOOKING_READINESS_AUDIT.md) for the complete gap matrix and safe implementation order.
-- Shared Media browser upload intents are being replaced by server-managed multipart uploads in [PR #58](https://github.com/Olexxee/Events/pull/58); exact-head CI is pending. No production Cloudinary settings were changed.
+- Shared Media server-managed multipart uploads merged in [PR #58](https://github.com/Olexxee/Events/pull/58). Exact-head CI [run #481](https://github.com/Olexxee/Events/actions/runs/46601051396) passed for `e32890d3e8d3530fcc7e22e356a8a1d253635a70`. No production Cloudinary settings were changed.
 
 ### Verified repository snapshot
 
@@ -204,6 +204,7 @@ The backend repository has merged PRs #1–#43, #45, #54 and #55; PR #44 was clo
 | [#45](https://github.com/Olexxee/Events/pull/45) | Refresh project handoff and integration register | Merged; exact-head CI run [#406 passed](https://github.com/Olexxee/Events/actions/runs/45994320701) |
 | [#54](https://github.com/Olexxee/Events/pull/54) | Public time-slot occurrence discovery | Merged |
 | [#55](https://github.com/Olexxee/Events/pull/55) | Public accommodation room-category discovery and eligibility gate | Merged; exact-head CI [#458 passed](https://github.com/Olexxee/Events/actions/runs/46582954526) |
+| [#58](https://github.com/Olexxee/Events/pull/58) | Server-managed Multer and Cloudinary multipart uploads | Merged; exact-head CI [#481 passed](https://github.com/Olexxee/Events/actions/runs/46601051396) |
 
 Separate frontend repository delivery is tracked in [event-frontend PR #7](https://github.com/Olexxee/event-frontend/pull/7) (session restoration resilience; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408034300)), [PR #8](https://github.com/Olexxee/event-frontend/pull/8) (lockfile and `npm ci`; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408658551)), [PR #9](https://github.com/Olexxee/event-frontend/pull/9) (organizer onboarding; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46409552398)), [PR #10](https://github.com/Olexxee/event-frontend/pull/10) (organization context, managed events and gated publishing; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46410684169)), and [PR #11](https://github.com/Olexxee/event-frontend/pull/11) (event draft create/edit and timezone conversion; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46411870700)). All five are merged. Frontend main CI [run #43](https://github.com/Olexxee/event-frontend/actions/runs/46411960248) also passed. Vybe customer time-slot discovery [PR #29](https://github.com/Olexxee/event-frontend/pull/29) and property-local accommodation availability [PR #30](https://github.com/Olexxee/event-frontend/pull/30) are also merged; PR #30 exact-head CI [run #89](https://github.com/Olexxee/event-frontend/actions/runs/46583600890) passed.
 
@@ -270,13 +271,13 @@ For older backend PRs, use the [repository pull request history](https://github.
 - **Completed:** Added authenticated multipart endpoint `POST /api/v1/media/upload`, one-file Multer parsing, signature-based content checks, purpose-to-folder routing, server-generated Cloudinary IDs, authenticated delivery, Admin API verification, metadata persistence and failure cleanup.
 - **Files/modules changed:** Shared Media routes/controller/service/Cloudinary adapter, upload/process middleware, media validation/signature utilities, media tests, `.env.example`, README and [Shared Media design](SHARED_MEDIA_DESIGN.md).
 - **PR:** [#58](https://github.com/Olexxee/Events/pull/58).
-- **Branch / head SHA:** `feat/server-managed-cloudinary-media` / `17d66e486068f53bcb33e90a224da416d37f0fb2`.
-- **CI:** PENDING — no exact-head workflow run was visible at closeout. Do not merge until CI runs and passes.
-- **Merge:** NOT MERGED.
+- **Branch / final head SHA:** `feat/server-managed-cloudinary-media` / `e32890d3e8d3530fcc7e22e356a8a1d253635a70`.
+- **CI:** [Run #481](https://github.com/Olexxee/Events/actions/runs/46601051396) — PASS on the exact final PR head. Prisma validation, migration deployment, typecheck, lint, format, tests and build all passed.
+- **Merge:** MERGED — `cb7f3c8d426f30c678b767a1cc1e2876ea5fe8a1`.
 - **Decisions preserved:** Upload OWNER/ADMIN authorization remains in the database contract; upload permission does not grant event/offering attachment permission. Payment and booking flows remain untouched.
 - **Failures / risks:** Multer memory storage buffers one file up to 100 MiB; rate limiting and concurrency controls are still required before high-volume public exposure. No production Cloudinary credentials or Render settings were changed.
-- **Stopped at:** PR opened; exact-head CI pending.
-- **Exact next action:** Review and fix all exact-head CI failures, then update this handoff with the final head SHA and CI run before considering merge.
+- **Stopped at:** PR #58 merged. Production Cloudinary environment variables were not configured or changed.
+- **Exact next action:** Build the frontend multipart uploader against `POST /api/v1/media/upload`, then implement domain-specific attachment authorization before exposing uploaded assets in event or Vybe records.
 
 ## 9. Next actions
 
