@@ -11,7 +11,11 @@ describe("shared media upload validation", () => {
   it("accepts an image upload intent for a Vybe offering", () => {
     expect(
       createMediaUploadIntentSchema.safeParse({
-        body: { organizationId, resourceType: "IMAGE", purpose: "VYBE_OFFERING" },
+        body: {
+          organizationId,
+          resourceType: "IMAGE",
+          purpose: "VYBE_OFFERING"
+        },
         params: {},
         query: {}
       }).success
@@ -21,7 +25,11 @@ describe("shared media upload validation", () => {
   it("accepts a video upload intent for an event gallery", () => {
     expect(
       createMediaUploadIntentSchema.safeParse({
-        body: { organizationId, resourceType: "VIDEO", purpose: "EVENT_GALLERY" },
+        body: {
+          organizationId,
+          resourceType: "VIDEO",
+          purpose: "EVENT_GALLERY"
+        },
         params: {},
         query: {}
       }).success
@@ -31,7 +39,11 @@ describe("shared media upload validation", () => {
   it("rejects invalid organizations and unsupported media purposes", () => {
     expect(
       createMediaUploadIntentSchema.safeParse({
-        body: { organizationId: "not-a-uuid", resourceType: "IMAGE", purpose: "UNKNOWN" },
+        body: {
+          organizationId: "not-a-uuid",
+          resourceType: "IMAGE",
+          purpose: "UNKNOWN"
+        },
         params: {},
         query: {}
       }).success
@@ -41,7 +53,11 @@ describe("shared media upload validation", () => {
   it("rejects unsupported resource types", () => {
     expect(
       createMediaUploadIntentSchema.safeParse({
-        body: { organizationId, resourceType: "RAW", purpose: "EVENT_COVER" },
+        body: {
+          organizationId,
+          resourceType: "RAW",
+          purpose: "EVENT_COVER"
+        },
         params: {},
         query: {}
       }).success
