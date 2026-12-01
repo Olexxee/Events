@@ -92,14 +92,15 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
   it(
     "lists only the organization's offerings with current draft and published versions",
     async () => {
-    const { user, organization, profile } = await createOrganization();
-    const offering = await createOffering(profile.id, user.id);
-
-    const result = await listOrganizationVybeOfferings({
-      organizationId: organization.id,
-      actorUserId: user.id,
-      limit: 20
-    });
+      const { user, organization, profile } = await createOrganization();
+      const offering = await createOffering(profile.id, user.id);
+  
+      const result = await listOrganizationVybeOfferings({
+        organizationId: organization.id,
+        actorUserId: user.id,
+        limit: 20
+    }
+  );
 
     expect(result.offerings).toHaveLength(1);
     expect(result.nextCursor).toBeNull();
@@ -115,31 +116,32 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
   it(
     "returns the current draft with its active relational media attachments",
     async () => {
-    const { user, organization, profile } = await createOrganization();
-    const offering = await createOffering(profile.id, user.id);
-    const draft = offering.versions.find(
-      (version) => version.status === "DRAFT"
-    );
-    if (!draft) throw new Error("Expected a draft version");
-
-    const media = await prisma.mediaAsset.create({
-      data: {
-        organizationId: organization.id,
-        ownerUserId: user.id,
-        resourceType: "IMAGE",
-        purpose: "VYBE_OFFERING",
-        status: "ACTIVE",
-        publicId: `vybe-test/${crypto.randomUUID()}`,
-        cloudinaryAssetId: `vybe-cloudinary-${crypto.randomUUID()}`,
-        secureUrl: "https://res.cloudinary.com/test/image/upload/v1/vybe.jpg",
-        format: "jpg",
-        bytes: 12000,
-        width: 1200,
-        height: 800,
-        expiresAt: new Date(Date.now() + 60_000),
-        uploadedAt: new Date()
-      }
-    });
+      const { user, organization, profile } = await createOrganization();
+      const offering = await createOffering(profile.id, user.id);
+      const draft = offering.versions.find(
+        (version) => version.status === "DRAFT"
+      );
+      if (!draft) throw new Error("Expected a draft version");
+  
+      const media = await prisma.mediaAsset.create({
+        data: {
+          organizationId: organization.id,
+          ownerUserId: user.id,
+          resourceType: "IMAGE",
+          purpose: "VYBE_OFFERING",
+          status: "ACTIVE",
+          publicId: `vybe-test/${crypto.randomUUID()}`,
+          cloudinaryAssetId: `vybe-cloudinary-${crypto.randomUUID()}`,
+          secureUrl: "https://res.cloudinary.com/test/image/upload/v1/vybe.jpg",
+          format: "jpg",
+          bytes: 12000,
+          width: 1200,
+          height: 800,
+          expiresAt: new Date(Date.now() + 60_000),
+          uploadedAt: new Date()
+        }
+    }
+  );
     await prisma.mediaAttachment.create({
       data: {
         mediaAssetId: media.id,
@@ -366,27 +368,28 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
   it(
     "does not disclose another organization's offering and rejects invalid cursors",
     async () => {
-    const first = await createOrganization();
-    const second = await createOrganization();
-    const offering = await createOffering(first.profile.id, first.user.id);
-
-    await expect(
-      getOrganizationVybeOffering({
-        organizationId: second.organization.id,
-        actorUserId: second.user.id,
-        offeringId: offering.id
-      })
-    ).resolves.toBeNull();
-
-    await expect(
-      listOrganizationVybeOfferings({
-        organizationId: second.organization.id,
-        actorUserId: second.user.id,
-        limit: 20,
-        cursor: offering.id
-      })
-    ).rejects.toMatchObject({ code: "VYBE_OFFERING_CURSOR_INVALID" });
-  });
+      const first = await createOrganization();
+      const second = await createOrganization();
+      const offering = await createOffering(first.profile.id, first.user.id);
+  
+      await expect(
+        getOrganizationVybeOffering({
+          organizationId: second.organization.id,
+          actorUserId: second.user.id,
+          offeringId: offering.id
+        })
+      ).resolves.toBeNull();
+  
+      await expect(
+        listOrganizationVybeOfferings({
+          organizationId: second.organization.id,
+          actorUserId: second.user.id,
+          limit: 20,
+          cursor: offering.id
+        })
+      ).rejects.toMatchObject({ code: "VYBE_OFFERING_CURSOR_INVALID" });
+    }
+  );
 
   it("requires active organization owner/admin authority", async () => {
     const { user, organization, profile } = await createOrganization();
