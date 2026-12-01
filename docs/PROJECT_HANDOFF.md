@@ -355,3 +355,10 @@ Copy this template into the Session log at the end of each working session:
 - **CI at closeout:** Final exact-head verification pending after documentation updates.
 - **Merge at closeout:** PR #60 not yet merged.
 - **Exact next action:** Verify latest PR #60 head CI, merge only when all checks pass, then integrate these read contracts into the frontend provider workspace.
+
+
+### 2026-12-01 — Provider read contract merge confirmation
+
+- **Merged:** [PR #60](https://github.com/Olexxee/Events/pull/60), merge commit `8c914949b4a12a2d3d2abccf1c6471225c83564d`.
+- **Exact-head CI:** Run [#525](https://github.com/Olexxee/Events/actions/runs/46617084900) passed Prisma validation/generation/migrations, typecheck, lint, format check, PostgreSQL-backed tests and build.
+- **Next:** Implement the provider application/status workspace and managed offering list/editor in the separate event-frontend repository, using the merged organization-scoped read contracts.
