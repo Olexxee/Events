@@ -205,7 +205,7 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
           approvedByUserId: user.id
         }
       });
-  
+
       const offering = await prisma.vybeOffering.create({
         data: {
           providerProfileId: profile.id,
@@ -238,7 +238,7 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
       });
       const publishedVersion = offering.versions[0];
       if (!publishedVersion) throw new Error("Expected a published version");
-  
+
       const activeMedia = await prisma.mediaAsset.create({
         data: {
           organizationId: organization.id,
@@ -291,7 +291,7 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
           }
         ]
       });
-  
+
       const nextContent: VybeOfferingContent = {
         title: "Updated dining draft",
         description: "A complete updated dining draft for the provider editor.",
@@ -317,7 +317,7 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
         actorUserId: user.id,
         content: nextContent
       });
-  
+
       const result = await getOrganizationVybeOffering({
         organizationId: organization.id,
         actorUserId: user.id,
