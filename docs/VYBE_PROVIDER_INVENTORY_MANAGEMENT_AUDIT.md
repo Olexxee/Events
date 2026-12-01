@@ -1,0 +1,93 @@
+# Vybe Provider Inventory Management Audit
+
+**Status:** Audit complete; provider-side inventory management is not yet production-ready  
+**Verified:** 2026-12-01  
+**Scope:** Provider configuration and lifecycle for quantity pools, scheduled occurrences/resources and accommodation supply
+
+## Executive finding
+
+The backend has customer-facing availability reads and provider-side inventory creation/adjustment writes, but it does not yet provide a complete organization-scoped management experience. The frontend must not present inventory as fully manageable or enable publish solely because a provider approval and category activation are active.
+
+The safe next slice is a content-only offering draft editor. Inventory setup and publication remain gated until the management read/lifecycle and evidence contracts are closed.
+
+## Existing provider write operations
+
+### Quantity pools
+
+- POST /api/v1/vybe/inventory/pools
+- PATCH /api/v1/vybe/inventory/pools/:poolId/allocation
+
+Creation and allocation adjustment require a reason and evidenceReference. There is no organization-scoped read of the pool configuration or allocation history. The public offering availability endpoint is not a provider management DTO.
+
+### Scheduled occurrences and exclusive resources
+
+- POST /api/v1/vybe/time-slots/occurrences
+- POST /api/v1/vybe/time-slots/resource-groups
+- POST /api/v1/vybe/time-slots/resources
+- POST /api/v1/vybe/time-slots/resource-groups/:groupId/members
+
+Occurrence/resource creation requires supply evidence references. The backend has public occurrence discovery and availability reads, but no provider-managed list/detail reads for occurrences, resource groups or resources. There are no corresponding update/cancel/deactivate routes for existing occurrences or resources. Repeated submissions could create duplicate schedule/resource records without a management lifecycle.
+
+### Accommodation supply
+
+- POST /api/v1/vybe/accommodation/properties
+- GET /api/v1/vybe/accommodation/properties/mine
+- POST /api/v1/vybe/accommodation/properties/:propertyId/room-categories
+- PATCH /api/v1/vybe/accommodation/room-categories/:roomCategoryId/capacity
+- POST /api/v1/vybe/accommodation/room-categories/:roomCategoryId/allocations
+- PATCH /api/v1/vybe/accommodation/allocation-nights/:allocationNightId/adjustments
+- POST /api/v1/vybe/accommodation/allocations/:allocationId/release
+
+The properties/mine read is creator/user-scoped, not organization-scoped. Public offering room-category discovery and room-night availability are read-only customer contracts. There is no complete organization-scoped read for managed properties, room categories, allocation batches or per-night allocation state.
+
+## Evidence boundary
+
+Inventory writes require evidence references or agreements:
+- quantity pool create/adjust: reason and evidenceReference;
+- time-slot occurrence/resource configuration: supplyEvidenceReference (and related reason fields where defined);
+- accommodation property/room-category/allocation: physical capacity, agreement and allocation evidence references.
+
+The product currently has no private provider evidence upload/storage/access model. Do not reuse public Vybe media uploads for private evidence, invent storage references, or ask providers to paste arbitrary document URLs into these fields. Define the evidence model before enabling evidence-dependent inventory writes in the provider UI.
+
+## Publication readiness gap
+
+The offering publish service currently verifies:
+- active organization OWNER/ADMIN authority;
+- active provider approval covering the offering's category and location;
+- active platform category activation.
+
+It does not verify that required category inventory/supply is configured.
+
+Public catalogue behavior differs by category:
+- Accommodation offerings are hidden unless an active room category/property and future positive room-night allocations exist.
+- Other published categories can be returned by the public catalogue without a configured quantity pool or scheduled occurrence. They may therefore appear as published listings with no usable availability.
+
+Do not expose a provider-facing Publish action until an offering readiness check confirms the category's required supply configuration. Do not treat PUBLISHED as equivalent to BOOKABLE.
+
+## Event association boundary
+
+The offering content schema stores PROVIDER_WIDE, EVENT_SPECIFIC and EVENT_ASSOCIATED values. Public catalogue discovery currently does not filter by event association or event ID, and the product semantics of EVENT_SPECIFIC versus EVENT_ASSOCIATED are not documented.
+
+For the first content editor slice:
+- use PROVIDER_WIDE only;
+- do not expose the other association modes;
+- define discovery, visibility and event ownership rules before enabling event-linked modes.
+
+## Recommended API and implementation sequence
+
+1. **Define private evidence references.** Decide whether the system stores private evidence itself or verifies references to a trusted external evidence system. Establish access control, expiry, review, audit and deletion/retention rules.
+2. **Add organization-scoped inventory reads.** Return managed quantity pool state, time-slot occurrence/resource-group/resource state, and accommodation property/room-category/allocation/per-night state. Never return private evidence storage references to ordinary provider workspace responses.
+3. **Add lifecycle operations.** Time-slot occurrences and resources need safe update/cancel/deactivate semantics; inventory allocations need an auditable adjustment history; accommodation supply needs organization-scoped update and release views.
+4. **Add an offering readiness endpoint/service.** It must validate category activation, provider approval/location and required inventory before publish. The publish transaction must re-check readiness to avoid stale frontend decisions.
+5. **Build the category-specific inventory manager.** Only expose controls supported by the read/write lifecycle.
+6. **Enable publication only after readiness passes.** A published listing must have a clear, truthful availability state.
+
+## Safe frontend scope now
+
+The frontend may proceed with:
+- category-specific offering content drafts;
+- approved-location selection;
+- draft resume/edit using the organization-scoped managed offering reads;
+- server-managed Vybe media upload and draft-version attachments.
+
+The frontend must keep publish and inventory setup controls hidden until the preceding backend contracts are delivered. Customer booking and checkout remain separate Commerce/Payments work.
