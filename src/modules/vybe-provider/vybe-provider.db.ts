@@ -729,3 +729,93 @@ export async function changeProviderApprovalStatus(input: {
     return updated;
   });
 }
+
+
+export async function listOrganizationProviderApplications(input: {
+  organizationId: string;
+  actorUserId: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertOrganizationAuthority(tx, {
+      organizationId: input.organizationId,
+      userId: input.actorUserId,
+      allowedRoles: ["OWNER", "ADMIN"]
+    });
+
+    return tx.vybeProviderApplication.findMany({
+      where: { organizationId: input.organizationId },
+      include: {
+        locations: {
+          select: { id: true, city: true, state: true, country: true }
+        },
+        evidence: {
+          select: {
+            id: true,
+            evidenceType: true,
+            requirementReason: true,
+            status: true,
+            reviewReason: true,
+            createdAt: true
+          },
+          orderBy: { createdAt: "asc" }
+        },
+        reviews: {
+          select: { action: true, reason: true, createdAt: true },
+          orderBy: { createdAt: "asc" }
+        }
+      },
+      orderBy: [{ submittedAt: "desc" }, { id: "desc" }]
+    });
+  });
+}
+
+export async function listOrganizationProviderApprovals(input: {
+  organizationId: string;
+  actorUserId: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertOrganizationAuthority(tx, {
+      organizationId: input.organizationId,
+      userId: input.actorUserId,
+      allowedRoles: ["OWNER", "ADMIN"]
+    });
+
+    const profile = await tx.vybeProviderProfile.findUnique({
+      where: { organizationId: input.organizationId },
+      select: { id: true }
+    });
+    if (!profile) return [];
+
+    const approvals = await tx.vybeProviderApproval.findMany({
+      where: { providerProfileId: profile.id },
+      select: {
+        id: true,
+        applicationId: true,
+        category: true,
+        status: true,
+        locations: true,
+        conditions: true,
+        approvedAt: true,
+        expiresAt: true,
+        suspendedAt: true,
+        suspensionReason: true,
+        revokedAt: true,
+        revocationReason: true
+      },
+      orderBy: [{ approvedAt: "desc" }, { id: "desc" }]
+    });
+
+    const now = new Date();
+    return approvals.map((approval) => ({
+      ...approval,
+      effectiveStatus:
+        approval.status === "ACTIVE" &&
+        approval.expiresAt !== null &&
+        approval.expiresAt <= now
+          ? "EXPIRED"
+          : approval.status
+    }));
+  });
+}
