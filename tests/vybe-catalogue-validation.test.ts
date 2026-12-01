@@ -3,6 +3,8 @@ import {
   activateVybeCategorySchema,
   createVybeOfferingSchema,
   listVybeCatalogueSchema,
+  listManagedVybeOfferingsSchema,
+  getManagedVybeOfferingSchema,
   publishVybeOfferingSchema
 } from "../src/modules/vybe-catalogue/vybe-catalogue.validators.js";
 
@@ -193,6 +195,49 @@ describe("Vybe catalogue validation", () => {
             }
           ]
         }
+      }).success
+    ).toBe(true);
+  });
+});
+
+describe("Vybe managed offering read validation", () => {
+  it("accepts organization-scoped list filters and bounded pagination", () => {
+    expect(
+      listManagedVybeOfferingsSchema.safeParse({
+        params: { organizationId: "7a7dbf1e-1b23-4f45-9f30-cc68a0d6f23b" },
+        query: { limit: "50" },
+        body: undefined
+      }).success
+    ).toBe(true);
+  });
+
+  it("rejects invalid cursors and excessive page sizes", () => {
+    const organizationId = "7a7dbf1e-1b23-4f45-9f30-cc68a0d6f23b";
+    expect(
+      listManagedVybeOfferingsSchema.safeParse({
+        params: { organizationId },
+        query: { cursor: "not-a-uuid" },
+        body: undefined
+      }).success
+    ).toBe(false);
+    expect(
+      listManagedVybeOfferingsSchema.safeParse({
+        params: { organizationId },
+        query: { limit: "101" },
+        body: undefined
+      }).success
+    ).toBe(false);
+  });
+
+  it("requires both organization and offering identifiers for managed detail", () => {
+    expect(
+      getManagedVybeOfferingSchema.safeParse({
+        params: {
+          organizationId: "7a7dbf1e-1b23-4f45-9f30-cc68a0d6f23b",
+          id: "c0d32c50-7c6c-4c1c-b09c-c9e2b06e42f3"
+        },
+        query: {},
+        body: undefined
       }).success
     ).toBe(true);
   });
