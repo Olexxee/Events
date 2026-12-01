@@ -763,7 +763,6 @@ export async function getOrganizationVybeOffering(input: {
   });
 }
 
-
 export type VybeCategoryActivationSnapshot = {
   category: VybeCategory;
   isActive: boolean;
