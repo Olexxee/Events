@@ -68,7 +68,7 @@ export async function uploadMedia(input: {
   ].join("/");
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
-  // This database operation checks organization OWNER/ADMIN authority before any Cloudinary write.
+  // Check organization OWNER/ADMIN authority before any Cloudinary write.
   await db.createPendingMediaAsset({
     id,
     organizationId: input.organizationId,
@@ -87,7 +87,7 @@ export async function uploadMedia(input: {
       public_id: publicId,
       overwrite: false,
       unique_filename: false,
-      use_filename: false,
+      use_filename: false
     });
     uploaded = true;
 
