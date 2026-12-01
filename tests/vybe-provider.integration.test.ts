@@ -7,6 +7,8 @@ import {
 import {
   addProviderApplicationEvidence,
   changeProviderApprovalStatus,
+  listOrganizationProviderApplications,
+  listOrganizationProviderApprovals,
   reviewProviderApplication,
   submitProviderApplication
 } from "../src/modules/vybe-provider/vybe-provider.db.js";
@@ -319,4 +321,115 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
       { action: "REVOKED" }
     ]);
   });
+
+
+  it("lets active organization admins read application status without private storage references", async () => {
+    const { user, organization } = await createApplicant();
+    const admin = await prisma.user.create({
+      data: { email: `vybe-org-admin-${crypto.randomUUID()}@events.test` }
+    });
+    await prisma.organizationMembership.create({
+      data: {
+        organizationId: organization.id,
+        userId: admin.id,
+        role: "ADMIN",
+        status: "ACTIVE"
+      }
+    });
+    const application = await submit(user.id, organization.id, true);
+
+    const applications = await listOrganizationProviderApplications({
+      organizationId: organization.id,
+      actorUserId: admin.id
+    });
+
+    expect(applications).toHaveLength(1);
+    expect(applications[0]).toMatchObject({
+      id: application.id,
+      organizationId: organization.id,
+      applicantUserId: user.id,
+      status: "SUBMITTED"
+    });
+    expect(applications[0]?.evidence[0]).not.toHaveProperty("storageReference");
+    expect(applications[0]?.locations[0]).toMatchObject({
+      city: "Ile-Ife",
+      state: "Osun",
+      country: "Nigeria"
+    });
+  });
+
+  it("exposes current approvals and calculates expiry without mutating approval history", async () => {
+    const { user, organization } = await createApplicant();
+    const admin = await prisma.user.create({
+      data: { email: `vybe-org-admin-${crypto.randomUUID()}@events.test` }
+    });
+    await prisma.organizationMembership.create({
+      data: {
+        organizationId: organization.id,
+        userId: admin.id,
+        role: "ADMIN",
+        status: "ACTIVE"
+      }
+    });
+    const reviewer = await prisma.user.create({
+      data: { email: `vybe-independent-reviewer-${crypto.randomUUID()}@events.test` }
+    });
+    const application = await submit(user.id, organization.id);
+
+    await reviewProviderApplication({
+      applicationId: application.id,
+      reviewerUserId: reviewer.id,
+      decision: "APPROVED",
+      reason: "The provider meets the approval requirements.",
+      conditions: ["Only the approved location may be served."]
+    });
+    const approval = await prisma.vybeProviderApproval.findFirstOrThrow({
+      where: { applicationId: application.id }
+    });
+    await prisma.vybeProviderApproval.update({
+      where: { id: approval.id },
+      data: { expiresAt: new Date(Date.now() - 60_000) }
+    });
+
+    const approvals = await listOrganizationProviderApprovals({
+      organizationId: organization.id,
+      actorUserId: admin.id
+    });
+
+    expect(approvals).toHaveLength(1);
+    expect(approvals[0]).toMatchObject({
+      id: approval.id,
+      category: "ACCOMMODATION",
+      status: "ACTIVE",
+      effectiveStatus: "EXPIRED",
+      conditions: ["Only the approved location may be served."]
+    });
+    expect(
+      await prisma.vybeProviderApproval.findUniqueOrThrow({
+        where: { id: approval.id },
+        select: { status: true }
+      })
+    ).toEqual({ status: "ACTIVE" });
+  });
+
+  it("denies organization-scoped provider reads to users without active owner/admin authority", async () => {
+    const { organization } = await createApplicant();
+    const outsider = await prisma.user.create({
+      data: { email: `vybe-outsider-${crypto.randomUUID()}@events.test` }
+    });
+
+    await expect(
+      listOrganizationProviderApplications({
+        organizationId: organization.id,
+        actorUserId: outsider.id
+      })
+    ).rejects.toMatchObject({ code: "ORGANIZATION_AUTHORITY_REQUIRED" });
+    await expect(
+      listOrganizationProviderApprovals({
+        organizationId: organization.id,
+        actorUserId: outsider.id
+      })
+    ).rejects.toMatchObject({ code: "ORGANIZATION_AUTHORITY_REQUIRED" });
+  });
+
 });
