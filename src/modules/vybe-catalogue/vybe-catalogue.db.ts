@@ -642,7 +642,7 @@ export async function listOrganizationVybeOfferings(input: {
       },
       ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
       take: input.limit + 1,
-      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       select: {
         id: true,
         category: true,
