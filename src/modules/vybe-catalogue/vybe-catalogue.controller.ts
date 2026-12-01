@@ -127,7 +127,11 @@ export const getVybeCatalogueOfferingController: RequestHandler = async (
     const { id } = getValidatedRequest<IdParams>(res).params;
     const offering = await discoverVybeOffering({ id });
     if (!offering) {
-      throw new AppError("VYBE_OFFERING_NOT_FOUND", "Offering was not found", 404);
+      throw new AppError(
+        "VYBE_OFFERING_NOT_FOUND",
+        "Offering was not found",
+        404
+      );
     }
     return successResponse(res, { offering });
   } catch (error) {
