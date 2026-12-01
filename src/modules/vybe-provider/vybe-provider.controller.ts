@@ -184,7 +184,8 @@ type OrganizationParams = {
   params: { organizationId: string };
 };
 
-export const organizationVybeProviderApplicationsController: RequestHandler = async (
+export const organizationVybeProviderApplicationsController: RequestHandler =
+  async (
   req,
   res,
   next
@@ -203,7 +204,8 @@ export const organizationVybeProviderApplicationsController: RequestHandler = as
   }
 };
 
-export const organizationVybeProviderApprovalsController: RequestHandler = async (
+export const organizationVybeProviderApprovalsController: RequestHandler =
+  async (
   req,
   res,
   next
