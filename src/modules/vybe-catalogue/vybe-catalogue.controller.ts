@@ -161,8 +161,11 @@ export const listVybeCatalogueController: RequestHandler = async (
   }
 };
 
-type OrganizationOfferingParams = {
-  params: { organizationId: string; id?: string };
+type OrganizationOfferingListParams = {
+  params: { organizationId: string };
+};
+type OrganizationOfferingDetailParams = {
+  params: { organizationId: string; id: string };
 };
 
 type ManagedOfferingsQuery = {
@@ -177,7 +180,7 @@ export const listManagedVybeOfferingsController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const { organizationId } =
-      getValidatedRequest<OrganizationOfferingParams>(res).params;
+      getValidatedRequest<OrganizationOfferingListParams>(res).params;
     const { limit, cursor } =
       getValidatedRequest<ManagedOfferingsQuery>(res).query;
     const result = await listManagedVybeOfferings({
@@ -200,11 +203,11 @@ export const getManagedVybeOfferingController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const { organizationId, id } =
-      getValidatedRequest<OrganizationOfferingParams>(res).params;
+      getValidatedRequest<OrganizationOfferingDetailParams>(res).params;
     const result = await getManagedVybeOffering({
       organizationId,
       actorUserId: auth.subjectId,
-      offeringId: id ?? ""
+      offeringId: id
     });
     if (!result) {
       throw new AppError(
