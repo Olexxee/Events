@@ -221,6 +221,12 @@ export const publishVybeOfferingSchema = z.object({
   query: z.object({}),
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
+export const getVybeCatalogueOfferingSchema = z.object({
+  params: z.object({ id: uuid }),
+  query: z.object({}),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
+
 export const listVybeCatalogueSchema = z.object({
   params: z.object({}),
   query: z.object({
