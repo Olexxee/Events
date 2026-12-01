@@ -2,7 +2,7 @@
 
 **Repository:** [Olexxee/Events](https://github.com/Olexxee/Events)  
 **Product:** Events platform with the customer-facing experiences marketplace branded **Vybe**  
-**Last verified:** 2026-11-30  
+**Last verified:** 2026-12-01  
 **Canonical branch at audit:** `main`  
 **Purpose:** Persistent engineering handoff. Update this document at the end of every working session and whenever an integration contract or project decision changes.
 
@@ -42,10 +42,9 @@ At the end of every working session:
 
 ### Verified repository snapshot
 
-- Backend main branch at this handoff update (2026-11-30): `78e147157f9492e5547f33414e8ef196f6522c85`.
-- Backend main CI [run #440](https://github.com/Olexxee/Events/actions/runs/46410090846) passed for that exact SHA.
-- Separate frontend repository [Olexxee/event-frontend](https://github.com/Olexxee/event-frontend) now has public event discovery/details, browser identity, organizer onboarding, organization context selection, managed event listing, draft creation/editing and backend-gated publishing integrated against this API. Frontend main is `b06a2bac66cf2b49ef02ba450d9f86a689363d51`; main CI [run #43](https://github.com/Olexxee/event-frontend/actions/runs/46411960248) passed.
-- Merged pull requests: #1–#43 and #45; PR #44 was closed without merging because its base became stale.
+- Backend main branch at this handoff update (2026-12-01): `e14c918e3b60861baa2f991e9888d7e1002f518e`. Backend PR #55 exact-head CI [run #458](https://github.com/Olexxee/Events/actions/runs/46582954526) passed for head `400df367e16da443c5262f68afdc6b36a42f92a3` and merged.
+- Separate frontend repository [Olexxee/event-frontend](https://github.com/Olexxee/event-frontend) now has public event discovery/details, identity, organizer workflows and Vybe catalogue/detail with quantity-pool, time-slot and accommodation read-only availability. Frontend main is `121f3133657cd975c30fdc6b29cc5f5f2d123e6a`; PR #30 exact-head CI [run #89](https://github.com/Olexxee/event-frontend/actions/runs/46583600890) passed; Vercel preview check passed. Production deployment was not verified.
+- Merged pull requests: #1–#43, #45, #54 and #55; PR #44 was closed without merging because its base became stale.
 - Main CI run [#402](https://github.com/Olexxee/Events/actions/runs/45989369454) passed.
 - Backend documentation refresh PR [#45](https://github.com/Olexxee/Events/pull/45) merged with exact-head CI [#406](https://github.com/Olexxee/Events/actions/runs/45994320701) passing.
 - PR #43 exact-head CI run [#403](https://github.com/Olexxee/Events/actions/runs/45989662103) passed for head `8c0054ca211c73663f506543ca283680733592bb`.
@@ -203,7 +202,7 @@ The backend repository has merged PRs #1–#43, #45, #54 and #55; PR #44 was clo
 | [#54](https://github.com/Olexxee/Events/pull/54) | Public time-slot occurrence discovery | Merged |
 | [#55](https://github.com/Olexxee/Events/pull/55) | Public accommodation room-category discovery and eligibility gate | Merged; exact-head CI [#458 passed](https://github.com/Olexxee/Events/actions/runs/46582954526) |
 
-Separate frontend repository delivery is tracked in [event-frontend PR #7](https://github.com/Olexxee/event-frontend/pull/7) (session restoration resilience; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408034300)), [PR #8](https://github.com/Olexxee/event-frontend/pull/8) (lockfile and `npm ci`; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408658551)), [PR #9](https://github.com/Olexxee/event-frontend/pull/9) (organizer onboarding; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46409552398)), [PR #10](https://github.com/Olexxee/event-frontend/pull/10) (organization context, managed events and gated publishing; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46410684169)), and [PR #11](https://github.com/Olexxee/event-frontend/pull/11) (event draft create/edit and timezone conversion; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46411870700)). All five are merged. Frontend main CI [run #43](https://github.com/Olexxee/event-frontend/actions/runs/46411960248) also passed.
+Separate frontend repository delivery is tracked in [event-frontend PR #7](https://github.com/Olexxee/event-frontend/pull/7) (session restoration resilience; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408034300)), [PR #8](https://github.com/Olexxee/event-frontend/pull/8) (lockfile and `npm ci`; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408658551)), [PR #9](https://github.com/Olexxee/event-frontend/pull/9) (organizer onboarding; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46409552398)), [PR #10](https://github.com/Olexxee/event-frontend/pull/10) (organization context, managed events and gated publishing; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46410684169)), and [PR #11](https://github.com/Olexxee/event-frontend/pull/11) (event draft create/edit and timezone conversion; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46411870700)). All five are merged. Frontend main CI [run #43](https://github.com/Olexxee/event-frontend/actions/runs/46411960248) also passed. Vybe customer time-slot discovery [PR #29](https://github.com/Olexxee/event-frontend/pull/29) and property-local accommodation availability [PR #30](https://github.com/Olexxee/event-frontend/pull/30) are also merged; PR #30 exact-head CI [run #89](https://github.com/Olexxee/event-frontend/actions/runs/46583600890) passed.
 
 For older backend PRs, use the [repository pull request history](https://github.com/Olexxee/Events/pulls?q=is%3Apr). Do not infer a PR's current state or CI result from this historical table; re-check GitHub before relying on it.
 
