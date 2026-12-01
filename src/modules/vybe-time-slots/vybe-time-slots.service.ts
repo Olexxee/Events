@@ -17,7 +17,8 @@ export const createVybeTimeSlotResource = createTimeSlotResource;
 export const addVybeTimeSlotResourceGroupMember =
   addTimeSlotResourceGroupMember;
 export const getVybeTimeSlotAvailability = getTimeSlotCapacityAvailability;
-export const discoverVybePublicTimeSlotOccurrences = discoverPublicTimeSlotOccurrences;
+export const discoverVybePublicTimeSlotOccurrences =
+  discoverPublicTimeSlotOccurrences;
 export const createVybeTimeSlotCapacityHold = createTimeSlotCapacityHold;
 export const getVybeTimeSlotResourceAvailability =
   getTimeSlotResourceAvailability;
