@@ -167,6 +167,8 @@ Never claim two modules are integrated merely because they share a database or i
 
 ## 6. Important design documents
 
+- [Shared Media / Cloudinary Foundation](SHARED_MEDIA_DESIGN.md) — shared signed image/video upload, ownership, verification, lifecycle and integration boundaries.
+
 - [Vybe Customer Booking Readiness Audit](VYBE_CUSTOMER_BOOKING_READINESS_AUDIT.md) — current customer hold/booking API coverage, missing Commerce/Payments integration, accommodation exclusion and implementation order.
 
 | Document | Purpose / state |
