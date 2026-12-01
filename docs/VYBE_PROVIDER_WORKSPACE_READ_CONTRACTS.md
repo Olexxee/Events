@@ -1,6 +1,6 @@
 # Vybe Provider Workspace — Read API Contracts
 
-**Status:** Merged in backend PR #60  
+**Status:** Merged in backend PRs #60 and #61  
 **Scope:** Organization-scoped provider applications, active approvals and managed offering drafts  
 **Boundary:** These reads enable the provider workspace/editor. They do not authorize customer booking or payment actions.
 
@@ -68,7 +68,7 @@ The list cursor is accepted only when it belongs to an offering in the same orga
 - These read APIs do not create inventory, holds, bookings, orders or payment state.
 
 
-**Merge:** [PR #60](https://github.com/Olexxee/Events/pull/60), merge commit 8c914949b4a12a2d3d2abccf1c6471225c83564d.
+**Merges:** [PR #60](https://github.com/Olexxee/Events/pull/60), merge commit 8c914949b4a12a2d3d2abccf1c6471225c83564d; [PR #61](https://github.com/Olexxee/Events/pull/61), merge commit 8e2a6c142745ec527357f47bcb2be1dac622c799.
 
 ## Category activation read
 
