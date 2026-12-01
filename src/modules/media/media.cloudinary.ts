@@ -7,16 +7,18 @@ export interface CloudinaryCredentials {
   cloudName: string;
   apiKey: string;
   apiSecret: string;
-  uploadPreset: string;
+  imageUploadPreset: string;
+  videoUploadPreset: string;
 }
 
 export function getCloudinaryCredentials(): CloudinaryCredentials {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
-  const uploadPreset = process.env.CLOUDINARY_UPLOAD_PRESET;
+  const imageUploadPreset = process.env.CLOUDINARY_IMAGE_UPLOAD_PRESET;
+  const videoUploadPreset = process.env.CLOUDINARY_VIDEO_UPLOAD_PRESET;
 
-  if (!cloudName || !apiKey || !apiSecret || !uploadPreset) {
+  if (!cloudName || !apiKey || !apiSecret || !imageUploadPreset || !videoUploadPreset) {
     throw new AppError(
       "MEDIA_PROVIDER_NOT_CONFIGURED",
       "Cloudinary media storage is not configured",
@@ -31,7 +33,7 @@ export function getCloudinaryCredentials(): CloudinaryCredentials {
     secure: true
   });
 
-  return { cloudName, apiKey, apiSecret, uploadPreset };
+  return { cloudName, apiKey, apiSecret, imageUploadPreset, videoUploadPreset };
 }
 
 export function signCloudinaryUpload(params: Record<string, string | number | boolean>) {
