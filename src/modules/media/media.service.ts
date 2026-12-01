@@ -34,7 +34,7 @@ export async function createUploadIntent(input: {
     timestamp,
     public_id: publicId,
     overwrite: false,
-    upload_preset: credentials.uploadPreset
+    upload_preset: input.resourceType === "IMAGE" ? credentials.imageUploadPreset : credentials.videoUploadPreset
   };
   const signed = signCloudinaryUpload(params);
   await db.createPendingMediaAsset({
@@ -99,6 +99,7 @@ export async function completeUpload(input: {
   const cloudinaryAssetId = String(remote.asset_id ?? "");
   const valid =
     remote.public_id === asset.publicId &&
+    remote.resource_type === resourceType &&
     Boolean(secureUrl.startsWith("https://res.cloudinary.com/")) &&
     Boolean(cloudinaryAssetId) &&
     allowedFormats.has(format) &&
