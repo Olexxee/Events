@@ -44,6 +44,23 @@ describe("Vybe catalogue validation", () => {
     expect(result.success).toBe(true);
   });
 
+  it("rejects arbitrary media URLs in offering content", () => {
+    const result = createVybeOfferingSchema.safeParse({
+      params: {},
+      query: {},
+      body: {
+        organizationId: "7a7dbf1e-1b23-4f45-9f30-cc68a0d6f23b",
+        category: "ACCOMMODATION",
+        content: {
+          ...offeringContent,
+          mediaRefs: ["https://untrusted.example/image.jpg"]
+        }
+      }
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it("rejects category attributes that do not match the offering category", () => {
     const result = createVybeOfferingSchema.safeParse({
       params: {},

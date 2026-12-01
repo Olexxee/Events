@@ -323,3 +323,19 @@ Copy this template into the Session log at the end of each working session:
 ---
 
 **Maintenance rule:** This file is the persistent handoff record, not a substitute for source code, tests or approved domain specifications. Keep it factual, append-only for the session history, and update the integration register whenever an actual contract is implemented, changed or retired.
+
+
+### 2026-12-01 — Domain media attachment integration
+
+- **Focus:** Connect uploaded Cloudinary assets to Event, Vybe offering-version and Organization branding records with domain authorization.
+- **Starting backend main SHA:** `bce24f7abd66f798715f7459205d2e8d9b024712`.
+- **Implemented on branch:** `feat/domain-media-attachments`.
+- **Schema:** Added `MediaAttachment` with explicit nullable foreign keys to Event, VybeOfferingVersion and Organization; the migration enforces exactly one target and target-specific roles.
+- **Authorization:** Attachment replacement requires active organization OWNER/ADMIN authority, an ACTIVE asset owned by the same organization, a matching upload purpose and image-only cover/branding assets. Replacements are transactional and audited.
+- **APIs:** `PUT /api/v1/media/attachments/:targetType/:targetId`; public organization branding read `GET /api/v1/organizations/:organizationId/branding/media`.
+- **Read integration:** Event reads include ordered attachments. Public Vybe catalogue reads include media attached to the currently published offering version.
+- **Constraints:** Event media can only be changed while the event is a draft. Vybe attachments target an existing draft version. Empty attachment arrays detach all assets from that target. Ticket admission credentials and private provider evidence remain outside this model.
+- **Validation status:** Not yet verified by CI. The branch requires Prisma validation/migration deployment, typecheck, lint, formatting and tests before merge.
+- **Tests added:** PostgreSQL integration coverage for Event cross-organization rejection, purpose/type mismatch, atomic replacement, public visibility after publication, and organization branding retrieval. Request-schema validation tests cover malformed IDs and attachment limits.
+- **Vybe URL boundary:** Non-empty legacy `mediaRefs` are rejected on new/update content and stripped from public catalogue content. Public media is sourced from active relational attachments only.
+- **Remaining:** Add Vybe draft-version attachment/published-version integration coverage and inactive-asset/non-admin denial tests; then implement frontend multipart upload and attachment controls. Do not merge until exact-head CI passes.

@@ -73,10 +73,43 @@ Do not expose these values to the frontend or commit real credentials. The API r
 
 Multer memory storage buffers the request before processing. The route intentionally accepts one file per request and enforces a 100 MiB hard cap. Add request rate limiting and concurrency controls at the API edge before opening high-volume public uploads. Frontends should upload multiple assets sequentially rather than batching them in one request.
 
-## Next slices
+## Domain attachment integration
 
-1. Add domain-specific attachment contracts and authorization for Event covers/gallery, organization branding and Vybe offering galleries.
-2. Add owner-scoped media listing, detach and delete lifecycle with safe Cloudinary cleanup and audit/outbox behavior.
-3. Add reusable frontend upload controls with progress, retry and cancellation.
-4. Add moderation/quarantine before public catalogue delivery.
-5. Design private provider evidence separately.
+Uploads and attachments are separate operations. An upload only creates an ACTIVE organization-owned asset; it does not grant permission to use that asset on a domain record.
+
+### Attachment API
+
+Authenticated OWNER/ADMIN requests replace the complete attachment set:
+
+`PUT /api/v1/media/attachments/:targetType/:targetId`
+
+Supported target types and roles:
+
+| Target | Roles | Constraints |
+|---|---|---|
+| `events` | `COVER`, `GALLERY` | Draft events only; one cover and up to 10 gallery assets |
+| `vybe-offerings` | `GALLERY` | Current draft version only; up to 12 assets |
+| `organizations` | `BRAND_LOGO`, `BRAND_COVER` | One logo and one cover |
+
+Body shape: `{ "attachments": [{ "mediaAssetId": "<uuid>", "role": "GALLERY" }] }`. An empty array removes all attachments for that target. The operation is transactional and audited.
+
+Every asset must be ACTIVE, belong to the target organization, and have the expected upload purpose. Event covers and organization branding must be images. Client-supplied URLs, Cloudinary IDs and folder names are never accepted.
+
+### Persistence and reads
+
+Vybe offering content no longer accepts non-empty legacy `mediaRefs`; historical values are stripped from public content. Customer clients must use the top-level `media` array sourced from active relational attachments, never arbitrary provider-supplied URLs.
+
+`media_attachments` uses explicit nullable foreign keys to Event, VybeOfferingVersion or Organization, with a database check requiring exactly one target. This avoids an unchecked polymorphic resource ID. Attachments are ordered and use restrictive foreign keys; asset cleanup must detach or resolve references before deletion.
+
+- Managed and public Event reads include ordered media attachment metadata.
+- Public Vybe catalogue reads include media from the currently published offering version only.
+- Organization branding is available through `GET /api/v1/organizations/:organizationId/branding/media`, and only for active organizations and active assets.
+- Vybe media is version-scoped: attaching media requires an existing draft version; publishing that version makes its media visible. Previous published versions retain their historical attachments.
+
+### Remaining work
+
+1. Extend integration coverage for Vybe draft-version attachments, inactive assets, non-admin denial and published-version visibility. Event cross-organization, purpose/type mismatch, replacement/public visibility, and organization branding are covered.
+2. Add owner-scoped media listing and safe detach/delete lifecycle with Cloudinary cleanup and audit/outbox behavior.
+3. Add reusable frontend multipart upload and attachment controls with progress, retry and cancellation.
+4. Add request rate limiting/concurrency controls and moderation/quarantine before broad public exposure.
+5. Design private provider evidence separately; do not route it through this public media model.

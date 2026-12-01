@@ -139,7 +139,7 @@ const content = z
   .object({
     title: z.string().trim().min(3).max(140),
     description: z.string().trim().min(30).max(3000),
-    mediaRefs: z.array(z.string().trim().min(5).max(1000)).max(12).default([]),
+    mediaRefs: z.array(z.string().uuid()).max(0).default([]),
     inclusions: z.array(z.string().trim().min(2).max(200)).max(30).default([]),
     exclusions: z.array(z.string().trim().min(2).max(200)).max(30).default([]),
     location,

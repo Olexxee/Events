@@ -6,6 +6,22 @@ const eventInclude = {
   category: { select: { id: true, slug: true, name: true } },
   schedules: { orderBy: { startsAt: "asc" as const } },
   venue: true,
+  mediaAttachments: {
+    include: {
+      mediaAsset: {
+        select: {
+          id: true,
+          resourceType: true,
+          secureUrl: true,
+          format: true,
+          width: true,
+          height: true,
+          durationSeconds: true
+        }
+      }
+    },
+    orderBy: [{ role: "asc" as const }, { sortOrder: "asc" as const }]
+  },
   organization: { select: { id: true, name: true, slug: true, status: true } }
 };
 
@@ -421,6 +437,23 @@ export async function listPublicEvents(query: {
       venue: {
         select: { displayName: true, city: true, state: true, country: true }
       },
+      mediaAttachments: {
+        where: { mediaAsset: { status: "ACTIVE" } },
+        include: {
+          mediaAsset: {
+            select: {
+              id: true,
+              resourceType: true,
+              secureUrl: true,
+              format: true,
+              width: true,
+              height: true,
+              durationSeconds: true
+            }
+          }
+        },
+        orderBy: [{ role: "asc" }, { sortOrder: "asc" }]
+      },
       organization: { select: { name: true, slug: true } }
     }
   });
@@ -459,6 +492,23 @@ export async function getPublicEvent(eventId: string) {
       },
       venue: {
         select: { displayName: true, city: true, state: true, country: true }
+      },
+      mediaAttachments: {
+        where: { mediaAsset: { status: "ACTIVE" } },
+        include: {
+          mediaAsset: {
+            select: {
+              id: true,
+              resourceType: true,
+              secureUrl: true,
+              format: true,
+              width: true,
+              height: true,
+              durationSeconds: true
+            }
+          }
+        },
+        orderBy: [{ role: "asc" }, { sortOrder: "asc" }]
       },
       organization: { select: { name: true, slug: true } }
     }
