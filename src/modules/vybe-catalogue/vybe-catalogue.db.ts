@@ -762,3 +762,34 @@ export async function getOrganizationVybeOffering(input: {
     };
   });
 }
+
+
+export type VybeCategoryActivationSnapshot = {
+  category: VybeCategory;
+  isActive: boolean;
+  activatedAt: Date | null;
+};
+
+export function buildVybeCategoryActivationSnapshot(
+  activations: VybeCategoryActivationSnapshot[]
+) {
+  const byCategory = new Map(
+    activations.map((activation) => [activation.category, activation])
+  );
+  return (Object.keys(requiredChecks) as VybeCategory[]).map((category) => {
+    const activation = byCategory.get(category);
+    return {
+      category,
+      isActive: activation?.isActive ?? false,
+      activatedAt: activation?.activatedAt ?? null
+    };
+  });
+}
+
+export async function listVybeCategoryActivations() {
+  const prisma = getPrismaClient();
+  const activations = await prisma.vybeCategoryActivation.findMany({
+    select: { category: true, isActive: true, activatedAt: true }
+  });
+  return buildVybeCategoryActivationSnapshot(activations);
+}
