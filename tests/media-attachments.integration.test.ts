@@ -16,7 +16,10 @@ import {
   getPublicEvent,
   publishDraft
 } from "../src/modules/events/events.db.js";
-import { replaceMediaAttachments } from "../src/modules/media/media-attachments.db.js";
+import {
+  getOrganizationBrandingMedia,
+  replaceMediaAttachments
+} from "../src/modules/media/media-attachments.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
@@ -219,6 +222,29 @@ describe.skipIf(!enabled)("Domain media attachment integration", () => {
       code: "MEDIA_ASSET_TYPE_MISMATCH",
       statusCode: 400
     });
+  });
+
+
+  it("attaches and publicly retrieves organization branding", async () => {
+    const logo = await createAsset({ purpose: "ORGANIZATION_BRANDING" });
+    const cover = await createAsset({ purpose: "ORGANIZATION_BRANDING" });
+
+    await replaceMediaAttachments({
+      targetType: "ORGANIZATION",
+      targetId: organizationId,
+      actorUserId: ownerId,
+      attachments: [
+        { mediaAssetId: logo.id, role: "BRAND_LOGO" },
+        { mediaAssetId: cover.id, role: "BRAND_COVER" }
+      ]
+    });
+
+    const branding = await getOrganizationBrandingMedia(organizationId);
+    expect(branding).toHaveLength(2);
+    expect(branding.map((item) => item.role)).toEqual([
+      "BRAND_COVER",
+      "BRAND_LOGO"
+    ]);
   });
 
   it("replaces the attachment set atomically when an empty set is supplied", async () => {
