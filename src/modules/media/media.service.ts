@@ -142,9 +142,9 @@ export async function uploadMedia(input: {
         () => undefined
       );
     }
-    await db.rejectPendingMediaAsset(id, input.ownerUserId).catch(
-      () => undefined
-    );
+    await db
+      .rejectPendingMediaAsset(id, input.ownerUserId)
+      .catch(() => undefined);
     throw error;
   }
 }
