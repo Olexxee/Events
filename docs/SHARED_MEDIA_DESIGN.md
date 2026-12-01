@@ -45,7 +45,7 @@ Upload intents expire after 15 minutes. Public IDs are server-generated and scop
 
 ### Upload from browser
 
-The browser posts the file and the signed parameters to the returned Cloudinary upload URL. It must use the matching signed image or video preset. Do not send the file through the Events API.
+The browser posts the file and signed parameters to the returned Cloudinary upload URL, including `type=authenticated`. It must use the matching signed image or video preset. Do not send the file through the Events API. The authenticated delivery type keeps the asset inaccessible through ordinary public URLs before server verification.
 
 ### Finalize upload
 
@@ -53,11 +53,11 @@ The browser posts the file and the signed parameters to the returned Cloudinary 
 
 Authenticated and owner-scoped. The server fetches the Cloudinary asset through the Admin API and verifies the exact public ID, resource type, HTTPS delivery URL, Cloudinary asset ID, file format and byte limit before marking the database record ACTIVE.
 
-The client cannot submit a URL, format, dimensions, file size or Cloudinary asset ID as trusted metadata. The server reads those values from Cloudinary.
+The client cannot submit a URL, format, dimensions, file size or Cloudinary asset ID as trusted metadata. The server reads those values from Cloudinary. After verification, the backend generates a signed authenticated delivery URL with the SDK and persists that URL; it does not trust or return an unsigned Cloudinary URL.
 
 ## Cloudinary console configuration
 
-Create two **signed** upload presets in the same Cloudinary product environment:
+Create two **signed** upload presets in the same Cloudinary product environment. Both presets must use the **authenticated** delivery type so newly uploaded files cannot be fetched through public URLs before server verification:
 
 | Setting | Image preset | Video preset |
 |---|---|---|
@@ -65,7 +65,7 @@ Create two **signed** upload presets in the same Cloudinary product environment:
 | Maximum file size | 12 MiB | 100 MiB |
 | Overwrite | Disabled | Disabled |
 | Resource type | Image | Video |
-| Delivery | Public listing media | Public listing media |
+| Delivery | Authenticated (signed delivery URL after server verification) | Authenticated (signed delivery URL after server verification) |
 
 Set the matching preset names in `CLOUDINARY_IMAGE_UPLOAD_PRESET` and `CLOUDINARY_VIDEO_UPLOAD_PRESET`.
 
