@@ -1,7 +1,7 @@
 # Vybe Customer Booking Readiness Audit
 
 **Status:** Audit complete; implementation of checkout/booking handoff remains gated on the separate Commerce contract  
-**Verified:** 2026-12-01  
+**Verified:** 2026-12-01 (post media integration and provider workspace read-contract delivery)  
 **Scope:** Customer path from published offering and availability through hold, durable booking, customer booking management and external Commerce/Payments boundary
 
 ## Executive finding
@@ -27,6 +27,19 @@ Relevant merged work:
 - Backend [PR #55](https://github.com/Olexxee/Events/pull/55): public accommodation room-category discovery.
 - Frontend [PR #29](https://github.com/Olexxee/event-frontend/pull/29): customer time-slot discovery and availability.
 - Frontend [PR #30](https://github.com/Olexxee/event-frontend/pull/30): property-local accommodation room-night availability.
+
+### Media delivery
+
+Media delivery is now implemented:
+- Server-managed multipart uploads through POST /api/v1/media/upload using the VYBE_OFFERING purpose.
+- Organization-scoped relational attachments through PUT /api/v1/media/attachments/vybe-offerings/:offeringId, attached to the current draft version.
+- Public catalogue responses resolve active relational attachments into delivery metadata and secure URLs.
+- Arbitrary content.mediaRefs are not used; the content schema rejects mediaRefs and the attachment relation is the source of truth.
+
+Relevant merged work:
+- Backend PR #58: server-managed Cloudinary multipart uploads.
+- Backend PR #59: domain media attachments.
+- Backend PR #60: managed offering draft reads including active draft media attachments.
 
 ### Customer hold APIs
 
@@ -60,8 +73,7 @@ All hold creation/release operations are authenticated and owner-scoped. The ava
 3. **No customer confirmation route exists.** This is intentional until authenticated server-to-server ownership, request signing/authentication, idempotency and compensation semantics are defined.
 4. **No customer booking frontend exists.** There are no customer hold-selection, checkout handoff, booking list/detail or cancellation screens in the frontend.
 5. **Accommodation booking is excluded from the approved booking aggregate.** Stay holds exist, but the booking source enum and conversion transaction do not support multi-night room allocation conversion. Do not route accommodation holds into the existing booking converter.
-6. **No media resolver/storage integration is configured.** Offering `mediaRefs` are arbitrary strings; no trusted public media URL contract or storage provider is configured in this API. This affects listing quality, but it is not the payment/booking blocker.
-7. **Ticketing is a separate domain.** A Vybe booking reference is not an event ticket and must not be represented as a ticket or admission credential.
+6. **Ticketing is a separate domain.** A Vybe booking reference is not an event ticket and must not be represented as a ticket or admission credential.
 
 ## Approved boundaries to preserve
 
@@ -116,9 +128,9 @@ After B1/B2 are available:
 
 Accommodation requires its own booking conversion design for multi-night allocation quantities, stay-date snapshots, property timezone, allocation release cutoffs, cancellation and per-night inventory release. It is not a small extension to time-slot booking.
 
-### B5 — Resolve public media separately
+### B5 — Keep media on the managed attachment contract
 
-Choose and configure the storage provider and define a stable media identifier/public delivery contract before exposing raw `mediaRefs` as image URLs.
+The server-managed Cloudinary upload and relational attachment contract is implemented. Continue to use the `VYBE_OFFERING` purpose and current draft-version attachment endpoint. Do not reintroduce arbitrary `mediaRefs` or reuse public media uploads for private provider evidence.
 
 ## Immediate decision needed
 
