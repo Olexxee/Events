@@ -24,7 +24,9 @@ const parser = multer({
       "application/octet-stream"
     ]);
     if (!allowed.has(file.mimetype)) {
-      return callback(new AppError("MEDIA_TYPE_NOT_ALLOWED", "Unsupported media type", 415));
+      return callback(
+        new AppError("MEDIA_TYPE_NOT_ALLOWED", "Unsupported media type", 415)
+      );
     }
     return callback(null, true);
   }
@@ -34,14 +36,22 @@ export const uploadMiddleware: RequestHandler = (req, res, next) => {
   parser(req, res, (error: unknown) => {
     if (error instanceof multer.MulterError) {
       const tooLarge = error.code === "LIMIT_FILE_SIZE";
-      return next(new AppError(
-        tooLarge ? "MEDIA_FILE_TOO_LARGE" : "MEDIA_UPLOAD_INVALID",
-        tooLarge ? "The uploaded file exceeds the 100 MiB request limit" : "The multipart upload exceeds the allowed limits",
-        tooLarge ? 413 : 400
-      ));
+      return next(
+        new AppError(
+          tooLarge ? "MEDIA_FILE_TOO_LARGE" : "MEDIA_UPLOAD_INVALID",
+          tooLarge
+            ? "The uploaded file exceeds the 100 MiB request limit"
+            : "The multipart upload exceeds the allowed limits",
+          tooLarge ? 413 : 400
+        )
+      );
     }
     if (error) return next(error);
-    if (!req.file) return next(new AppError("MEDIA_FILE_REQUIRED", "A file is required", 400));
+    if (!req.file) {
+      return next(
+        new AppError("MEDIA_FILE_REQUIRED", "A file is required", 400)
+      );
+    }
     return next();
   });
 };
