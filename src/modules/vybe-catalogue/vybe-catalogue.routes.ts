@@ -44,7 +44,6 @@ vybeCatalogueRouter.get(
   getManagedVybeOfferingController
 );
 
-
 vybeCatalogueRouter.get(
   "/vybe/catalogue/categories/activation",
   validateRequest(listVybeCategoryActivationsSchema),
