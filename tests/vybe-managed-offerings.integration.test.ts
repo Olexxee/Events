@@ -67,7 +67,10 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
             {
               version: 1,
               status: "PUBLISHED",
-              content: { ...contentDraft, title: "Published dining experience" } as Prisma.InputJsonValue,
+              content: {
+                ...contentDraft,
+                title: "Published dining experience"
+              } as Prisma.InputJsonValue,
               createdByUserId: userId,
               publishedAt: new Date()
             },
@@ -84,7 +87,9 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
     });
   }
 
-  it("lists only the organization's offerings with current draft and published versions", async () => {
+  it(
+    "lists only the organization's offerings with current draft and published versions",
+    async () => {
     const { user, organization, profile } = await createOrganization();
     const offering = await createOffering(profile.id, user.id);
 
@@ -105,10 +110,14 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
     });
   });
 
-  it("returns the current draft with its active relational media attachments", async () => {
+  it(
+    "returns the current draft with its active relational media attachments",
+    async () => {
     const { user, organization, profile } = await createOrganization();
     const offering = await createOffering(profile.id, user.id);
-    const draft = offering.versions.find((version) => version.status === "DRAFT");
+    const draft = offering.versions.find(
+      (version) => version.status === "DRAFT"
+    );
     if (!draft) throw new Error("Expected a draft version");
 
     const media = await prisma.mediaAsset.create({
@@ -188,7 +197,9 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
     expect(second.nextCursor).toBeNull();
   });
 
-  it("does not disclose another organization's offering and rejects invalid cursors", async () => {
+  it(
+    "does not disclose another organization's offering and rejects invalid cursors",
+    async () => {
     const first = await createOrganization();
     const second = await createOrganization();
     const offering = await createOffering(first.profile.id, first.user.id);
@@ -214,7 +225,9 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
   it("requires active organization owner/admin authority", async () => {
     const { user, organization, profile } = await createOrganization();
     const outsider = await prisma.user.create({
-      data: { email: `vybe-managed-outsider-${crypto.randomUUID()}@events.test` }
+      data: {
+        email: `vybe-managed-outsider-${crypto.randomUUID()}@events.test`
+      }
     });
     await createOffering(profile.id, user.id);
 
