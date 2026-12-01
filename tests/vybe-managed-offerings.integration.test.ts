@@ -171,16 +171,19 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
     });
   });
 
-
-  it("inherits active published media when the first new draft version is created", async () => {
+  it(
+    "inherits active published media when the first new draft version is created",
+    async () => {
     const { user, organization, profile } = await createOrganization();
     const application = await prisma.vybeProviderApplication.create({
       data: {
         organizationId: organization.id,
         applicantUserId: user.id,
         category: "DINING",
-        serviceDescription: "Provide managed dining experiences for local events.",
-        supplyAuthorityStatement: "The organization operates and controls this dining service.",
+        serviceDescription:
+          "Provide managed dining experiences for local events.",
+        supplyAuthorityStatement:
+          "The organization operates and controls this dining service.",
         supplyAuthorityAttested: true,
         termsVersion: "vybe-provider-v1",
         termsAcceptedAt: new Date(),
@@ -321,7 +324,9 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
       offeringId: offering.id
     });
     expect(result?.draftVersion?.mediaAttachments).toHaveLength(1);
-    expect(result?.draftVersion?.mediaAttachments[0]?.mediaAsset.id).toBe(activeMedia.id);
+    expect(
+      result?.draftVersion?.mediaAttachments[0]?.mediaAsset.id
+    ).toBe(activeMedia.id);
     await expect(
       prisma.mediaAttachment.count({
         where: { offeringVersionId: publishedVersion.id }
