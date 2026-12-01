@@ -87,7 +87,7 @@ Never add real credentials to Git, frontend build variables, client bundles, log
 - Finalization verifies metadata server-side; browser response data is not trusted.
 - Images above 12 MiB and videos above 100 MiB are rejected and deletion is attempted.
 - Pending intents can expire; rejected assets are not exposed as active media.
-- Public delivery URLs are stored only after successful verification.
+- Signed authenticated delivery URLs are stored only after successful verification.
 - Private provider evidence, identity documents and other restricted files are deliberately excluded from this public-media phase. They require a separate authenticated/private delivery design.
 - No domain attachment endpoint is exposed yet. An ACTIVE asset is not automatically attached to an event or Vybe offering.
 
