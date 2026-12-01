@@ -340,3 +340,18 @@ Copy this template into the Session log at the end of each working session:
 - **Vybe URL boundary:** Non-empty legacy `mediaRefs` are rejected on new/update content and stripped from public catalogue content. Public media is sourced from active relational attachments only.
 - **Merged:** [PR #59](https://github.com/Olexxee/Events/pull/59), merge commit `53bbf02ee5377a31678447b637ad0028f8d42aa2`.
 - **Remaining:** Add Vybe draft-version attachment/published-version integration coverage and inactive-asset/non-admin denial tests; then implement frontend multipart upload and attachment controls. Backend attachment foundation is merged; frontend integration is not yet implemented.
+
+
+### 2026-12-01 — Vybe provider workspace read contracts
+
+- **Focus:** Close the backend read prerequisites for the Vybe provider workspace and draft editor.
+- **Backend PR:** [PR #60](https://github.com/Olexxee/Events/pull/60) — organization-scoped provider applications, approvals, managed offering list and draft detail.
+- **Authorization:** Every organization-scoped read requires an active OWNER/ADMIN membership. Application evidence storage references are excluded.
+- **Approval semantics:** The API returns persisted status plus an effective status that reports elapsed active approvals as EXPIRED without mutating data on GET.
+- **Offering semantics:** Managed list/detail reads are scoped to the provider profile's organization; detail returns the editable draft and its active relational media attachments, separate from the current published version.
+- **Pagination:** Managed offerings use a cursor scoped to the organization and stable creation-time ordering.
+- **Tests:** PostgreSQL integration coverage for organization authorization, evidence privacy, approval expiry projection, draft/published version separation, draft media attachments, pagination and cross-organization isolation; route validation coverage added.
+- **Product boundary:** No booking, inventory hold, checkout or payment behavior was introduced. Private provider evidence upload remains unsupported.
+- **CI at closeout:** Final exact-head verification pending after documentation updates.
+- **Merge at closeout:** PR #60 not yet merged.
+- **Exact next action:** Verify latest PR #60 head CI, merge only when all checks pass, then integrate these read contracts into the frontend provider workspace.
