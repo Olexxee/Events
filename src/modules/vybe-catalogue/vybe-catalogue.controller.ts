@@ -6,6 +6,7 @@ import { successResponse } from "../../shared/responses/success-response.js";
 import {
   createVybeOffering,
   discoverVybeOfferings,
+  discoverVybeOffering,
   publishVybeOffering,
   setVybeCategoryActivation,
   updateVybeOffering
@@ -112,6 +113,27 @@ export const activateVybeCategoryController: RequestHandler = async (
       actorUserId: auth.subjectId
     });
     return successResponse(res, { activation });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getVybeCatalogueOfferingController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const { id } = getValidatedRequest<IdParams>(res).params;
+    const offering = await discoverVybeOffering({ id });
+    if (!offering) {
+      throw new AppError(
+        "VYBE_OFFERING_NOT_FOUND",
+        "Offering was not found",
+        404
+      );
+    }
+    return successResponse(res, { offering });
   } catch (error) {
     return next(error);
   }

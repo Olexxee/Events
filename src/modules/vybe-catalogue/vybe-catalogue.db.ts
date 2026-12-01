@@ -441,6 +441,7 @@ function localCalendarDate(date: Date, timezone: string) {
 }
 
 export async function listPublicOfferings(input: {
+  id?: string;
   category?: VybeCategory;
   city?: string;
   state?: string;
@@ -459,7 +460,11 @@ export async function listPublicOfferings(input: {
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1)
   );
   const offerings = await prisma.vybeOffering.findMany({
-    where: { status: "PUBLISHED", category: { in: activeCategories } },
+    where: {
+      ...(input.id ? { id: input.id } : {}),
+      status: "PUBLISHED",
+      category: { in: activeCategories }
+    },
     include: {
       versions: true,
       accommodationRoomCategory: {
