@@ -495,7 +495,19 @@ export async function getPublicEvent(eventId: string) {
       },
       mediaAttachments: {
         where: { mediaAsset: { status: "ACTIVE" } },
-        include: { mediaAsset: { select: { id: true, resourceType: true, secureUrl: true, format: true, width: true, height: true, durationSeconds: true } } },
+        include: {
+          mediaAsset: {
+            select: {
+              id: true,
+              resourceType: true,
+              secureUrl: true,
+              format: true,
+              width: true,
+              height: true,
+              durationSeconds: true
+            }
+          }
+        },
         orderBy: [{ role: "asc" }, { sortOrder: "asc" }]
       },
       organization: { select: { name: true, slug: true } }
