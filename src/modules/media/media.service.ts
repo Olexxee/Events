@@ -88,7 +88,6 @@ export async function uploadMedia(input: {
       overwrite: false,
       unique_filename: false,
       use_filename: false,
-      filename_override: input.file.originalname
     });
     uploaded = true;
 
