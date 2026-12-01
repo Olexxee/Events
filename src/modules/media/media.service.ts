@@ -5,6 +5,7 @@ import {
   destroyCloudinaryAsset,
   getCloudinaryAsset,
   getCloudinaryCredentials,
+  buildAuthenticatedDeliveryUrl,
   signCloudinaryUpload,
   type CloudinaryResourceType
 } from "./media.cloudinary.js";
@@ -34,6 +35,7 @@ export async function createUploadIntent(input: {
     timestamp,
     public_id: publicId,
     overwrite: false,
+    type: "authenticated",
     upload_preset: input.resourceType === "IMAGE" ? credentials.imageUploadPreset : credentials.videoUploadPreset
   };
   const signed = signCloudinaryUpload(params);
@@ -95,11 +97,12 @@ export async function completeUpload(input: {
   const maxBytes = asset.resourceType === "IMAGE" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
   const format = String(remote.format ?? "").toLowerCase();
   const bytes = Number(remote.bytes ?? 0);
-  const secureUrl = String(remote.secure_url ?? "");
+  const secureUrl = buildAuthenticatedDeliveryUrl(asset.publicId, resourceType);
   const cloudinaryAssetId = String(remote.asset_id ?? "");
   const valid =
     remote.public_id === asset.publicId &&
     remote.resource_type === resourceType &&
+    remote.type === "authenticated" &&
     Boolean(secureUrl.startsWith("https://res.cloudinary.com/")) &&
     Boolean(cloudinaryAssetId) &&
     allowedFormats.has(format) &&
