@@ -1,6 +1,6 @@
 # Vybe Public Accommodation Room-Category Discovery
 
-**Status:** Backend implementation in progress  
+**Status:** Merged in backend PR #55  
 **Scope:** Public room-category discovery only; no date availability, holds or bookings
 
 ## Verified domain constraints
