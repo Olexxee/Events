@@ -26,7 +26,6 @@ import {
 
 export const vybeCatalogueRouter = Router();
 
-
 vybeCatalogueRouter.get(
   "/organizations/:organizationId/vybe/offerings",
   authenticateRequest,
