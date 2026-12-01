@@ -55,8 +55,11 @@ export async function replaceMediaAttachments(input: {
     const logos = input.attachments.filter(
       (item) => item.role === "BRAND_LOGO"
     );
+    const brandCovers = input.attachments.filter(
+      (item) => item.role === "BRAND_COVER"
+    );
 
-    if (covers.length > 1 || logos.length > 1) {
+    if (covers.length > 1 || logos.length > 1 || brandCovers.length > 1) {
       throw new AppError(
         "MEDIA_ATTACHMENT_CARDINALITY_INVALID",
         "Only one cover and one brand logo may be attached",
