@@ -6,6 +6,7 @@ import { successResponse } from "../../shared/responses/success-response.js";
 import {
   createVybeOffering,
   discoverVybeOfferings,
+  discoverVybeCategoryActivations,
   listManagedVybeOfferings,
   getManagedVybeOffering,
   discoverVybeOffering,
@@ -217,6 +218,19 @@ export const getManagedVybeOfferingController: RequestHandler = async (
       );
     }
     return successResponse(res, result);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const listVybeCategoryActivationsController: RequestHandler = async (
+  _req,
+  res,
+  next
+) => {
+  try {
+    const categories = await discoverVybeCategoryActivations();
+    return successResponse(res, { categories });
   } catch (error) {
     return next(error);
   }

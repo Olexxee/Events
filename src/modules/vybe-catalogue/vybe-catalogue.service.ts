@@ -4,6 +4,7 @@ import {
   createOfferingDraft,
   listPublicOfferings,
   listOrganizationVybeOfferings,
+  listVybeCategoryActivations,
   getOrganizationVybeOffering,
   publishOffering,
   updateOfferingDraft
@@ -77,4 +78,8 @@ export function getManagedVybeOffering(input: {
   offeringId: string;
 }) {
   return getOrganizationVybeOffering(input);
+}
+
+export function discoverVybeCategoryActivations() {
+  return listVybeCategoryActivations();
 }

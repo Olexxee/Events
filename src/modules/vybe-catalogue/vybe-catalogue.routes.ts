@@ -7,6 +7,7 @@ import {
   activateVybeCategoryController,
   createVybeOfferingController,
   listVybeCatalogueController,
+  listVybeCategoryActivationsController,
   getVybeCatalogueOfferingController,
   listManagedVybeOfferingsController,
   getManagedVybeOfferingController,
@@ -17,6 +18,7 @@ import {
   activateVybeCategorySchema,
   createVybeOfferingSchema,
   listVybeCatalogueSchema,
+  listVybeCategoryActivationsSchema,
   getVybeCatalogueOfferingSchema,
   listManagedVybeOfferingsSchema,
   getManagedVybeOfferingSchema,
@@ -40,6 +42,12 @@ vybeCatalogueRouter.get(
   requireAuthenticated,
   validateRequest(getManagedVybeOfferingSchema),
   getManagedVybeOfferingController
+);
+
+vybeCatalogueRouter.get(
+  "/vybe/catalogue/categories/activation",
+  validateRequest(listVybeCategoryActivationsSchema),
+  listVybeCategoryActivationsController
 );
 
 vybeCatalogueRouter.get(
