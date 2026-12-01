@@ -466,7 +466,15 @@ export async function listPublicOfferings(input: {
       category: { in: activeCategories }
     },
     include: {
-      versions: true,
+      versions: {
+        include: {
+          mediaAttachments: {
+            where: { mediaAsset: { status: "ACTIVE" } },
+            include: { mediaAsset: { select: { id: true, resourceType: true, secureUrl: true, format: true, width: true, height: true, durationSeconds: true } } },
+            orderBy: [{ sortOrder: "asc" }]
+          }
+        }
+      },
       accommodationRoomCategory: {
         include: {
           property: { select: { status: true, timezone: true } },
@@ -564,6 +572,17 @@ export async function listPublicOfferings(input: {
         providerName: offering.providerProfile.organization.name,
         version: version.version,
         content: version.content,
+        media: version.mediaAttachments.map((attachment) => ({
+          id: attachment.mediaAsset.id,
+          role: attachment.role,
+          sortOrder: attachment.sortOrder,
+          resourceType: attachment.mediaAsset.resourceType,
+          url: attachment.mediaAsset.secureUrl,
+          format: attachment.mediaAsset.format,
+          width: attachment.mediaAsset.width,
+          height: attachment.mediaAsset.height,
+          durationSeconds: attachment.mediaAsset.durationSeconds
+        })),
         publishedAt: version.publishedAt
       }
     ];
