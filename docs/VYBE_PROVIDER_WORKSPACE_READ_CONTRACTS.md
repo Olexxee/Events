@@ -69,3 +69,12 @@ The list cursor is accepted only when it belongs to an offering in the same orga
 
 
 **Merge:** [PR #60](https://github.com/Olexxee/Events/pull/60), merge commit 8c914949b4a12a2d3d2abccf1c6471225c83564d.
+
+## Category activation read
+
+The public category activation endpoint returns all six category identifiers with only:
+- category;
+- isActive;
+- activatedAt.
+
+Categories without an activation record are returned as inactive. The response deliberately excludes the internal launch checklist, evidence references, activation reason and actor. Provider approval does not imply that the platform has activated the category for public publication.
