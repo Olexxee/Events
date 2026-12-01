@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Prisma } from "@prisma/client";
+import type { VybeOfferingContent } from "../src/modules/vybe-catalogue/vybe-catalogue.validators.js";
 import {
   connectDatabase,
   disconnectDatabase,
@@ -288,9 +289,17 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
       ]
     });
 
-    const nextContent = {
-      ...contentDraft,
+    const nextContent: VybeOfferingContent = {
       title: "Updated dining draft",
+      description: "A complete updated dining draft for the provider editor.",
+      mediaRefs: [],
+      inclusions: [],
+      exclusions: [],
+      location: { city: "Ibadan", state: "Oyo", country: "Nigeria" },
+      eventAssociation: "PROVIDER_WIDE",
+      price: { amountMinor: "250000", currency: "NGN", unit: "PER_PERSON" },
+      cancellationTerms: "Customer cancellation terms are shown before booking.",
+      fulfilmentTerms: "The provider fulfils the dining experience as described.",
       attributes: {
         category: "DINING",
         cuisine: "Nigerian",
@@ -299,11 +308,11 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
         maxPartySize: 20,
         reservationDurationMinutes: 90
       }
-    } as Prisma.InputJsonValue;
+    };
     await updateOfferingDraft({
       offeringId: offering.id,
       actorUserId: user.id,
-      content: nextContent as never
+      content: nextContent
     });
 
     const result = await getOrganizationVybeOffering({
