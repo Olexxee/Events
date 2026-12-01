@@ -15,9 +15,7 @@ export const replaceMediaAttachmentsSchema = z.object({
     targetId: uuid
   }),
   query: z.object({}),
-  body: z
-    .object({ attachments: z.array(attachment).max(12) })
-    .strict()
+  body: z.object({ attachments: z.array(attachment).max(12) }).strict()
 });
 
 export const organizationBrandingMediaSchema = z.object({
