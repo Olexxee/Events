@@ -566,6 +566,9 @@ export async function listPublicOfferings(input: {
       if (!hasFutureSupply) return [];
     }
     const content = version.content as Record<string, unknown>;
+    const publicContent = Object.fromEntries(
+      Object.entries(content).filter(([key]) => key !== "mediaRefs")
+    );
     const loc = content.location as Record<string, unknown> | undefined;
     if (
       input.city &&
@@ -583,7 +586,7 @@ export async function listPublicOfferings(input: {
         category: offering.category,
         providerName: offering.providerProfile.organization.name,
         version: version.version,
-        content: version.content,
+        content: publicContent,
         media: version.mediaAttachments.map((attachment) => ({
           id: attachment.mediaAsset.id,
           role: attachment.role,
