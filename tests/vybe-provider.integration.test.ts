@@ -322,9 +322,7 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
     ]);
   });
 
-  it(
-    "lets active organization admins read application status without private storage references",
-    async () => {
+  it("lets active organization admins read application status without private storage references", async () => {
     const { user, organization } = await createApplicant();
     const admin = await prisma.user.create({
       data: { email: `vybe-org-admin-${crypto.randomUUID()}@events.test` }
@@ -359,9 +357,7 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
     });
   });
 
-  it(
-    "exposes current approvals and calculates expiry without mutating approval history",
-    async () => {
+  it("exposes current approvals and calculates expiry without mutating approval history", async () => {
     const { user, organization } = await createApplicant();
     const admin = await prisma.user.create({
       data: { email: `vybe-org-admin-${crypto.randomUUID()}@events.test` }
@@ -417,9 +413,7 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
     ).toEqual({ status: "ACTIVE" });
   });
 
-  it(
-    "denies organization-scoped provider reads to users without active owner/admin authority",
-    async () => {
+  it("denies organization-scoped provider reads to users without active owner/admin authority", async () => {
     const { organization } = await createApplicant();
     const outsider = await prisma.user.create({
       data: { email: `vybe-outsider-${crypto.randomUUID()}@events.test` }
