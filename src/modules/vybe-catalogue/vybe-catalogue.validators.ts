@@ -259,3 +259,18 @@ export const activateVybeCategorySchema = z.object({
 
 export type VybeOfferingContent = z.infer<typeof content>;
 export type VybeOfferingCategory = z.infer<typeof category>;
+
+export const listManagedVybeOfferingsSchema = z.object({
+  params: z.object({ organizationId: uuid }),
+  query: z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    cursor: uuid.optional()
+  }),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
+
+export const getManagedVybeOfferingSchema = z.object({
+  params: z.object({ organizationId: uuid, id: uuid }),
+  query: z.object({}),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});

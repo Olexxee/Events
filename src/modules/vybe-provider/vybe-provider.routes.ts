@@ -7,12 +7,15 @@ import {
   addVybeProviderEvidenceController,
   changeVybeProviderApprovalStatusController,
   myVybeProviderApplicationsController,
+  organizationVybeProviderApplicationsController,
+  organizationVybeProviderApprovalsController,
   reviewVybeProviderApplicationController,
   submitVybeProviderApplicationController,
   vybeProviderApplicationQueueController
 } from "./vybe-provider.controller.js";
 import {
   addVybeProviderEvidenceSchema,
+  organizationVybeProviderReadSchema,
   changeVybeProviderApprovalStatusSchema,
   reviewVybeProviderApplicationSchema,
   submitVybeProviderApplicationSchema
@@ -26,6 +29,22 @@ vybeProviderRouter.post(
   requireAuthenticated,
   validateRequest(submitVybeProviderApplicationSchema),
   submitVybeProviderApplicationController
+);
+
+vybeProviderRouter.get(
+  "/organizations/:organizationId/vybe/provider-applications",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(organizationVybeProviderReadSchema),
+  organizationVybeProviderApplicationsController
+);
+
+vybeProviderRouter.get(
+  "/organizations/:organizationId/vybe/provider-approvals",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(organizationVybeProviderReadSchema),
+  organizationVybeProviderApprovalsController
 );
 
 vybeProviderRouter.get(

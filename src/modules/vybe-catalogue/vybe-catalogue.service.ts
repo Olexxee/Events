@@ -3,6 +3,8 @@ import {
   activateCategory,
   createOfferingDraft,
   listPublicOfferings,
+  listOrganizationVybeOfferings,
+  getOrganizationVybeOffering,
   publishOffering,
   updateOfferingDraft
 } from "./vybe-catalogue.db.js";
@@ -58,4 +60,21 @@ export function discoverVybeOfferings(input: {
   state?: string;
 }) {
   return listPublicOfferings(input);
+}
+
+export function listManagedVybeOfferings(input: {
+  organizationId: string;
+  actorUserId: string;
+  limit: number;
+  cursor?: string;
+}) {
+  return listOrganizationVybeOfferings(input);
+}
+
+export function getManagedVybeOffering(input: {
+  organizationId: string;
+  actorUserId: string;
+  offeringId: string;
+}) {
+  return getOrganizationVybeOffering(input);
 }

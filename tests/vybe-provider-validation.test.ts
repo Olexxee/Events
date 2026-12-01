@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addVybeProviderEvidenceSchema,
+  organizationVybeProviderReadSchema,
   reviewVybeProviderApplicationSchema,
   submitVybeProviderApplicationSchema
 } from "../src/modules/vybe-provider/vybe-provider.validators.js";
@@ -111,5 +112,27 @@ describe("Vybe provider application validation", () => {
     });
 
     expect(result.success).toBe(true);
+  });
+});
+
+describe("Vybe organization provider read validation", () => {
+  it("accepts a UUID organization path and an empty GET body", () => {
+    expect(
+      organizationVybeProviderReadSchema.safeParse({
+        params: { organizationId },
+        query: {},
+        body: undefined
+      }).success
+    ).toBe(true);
+  });
+
+  it("rejects malformed organization identifiers", () => {
+    expect(
+      organizationVybeProviderReadSchema.safeParse({
+        params: { organizationId: "not-a-uuid" },
+        query: {},
+        body: undefined
+      }).success
+    ).toBe(false);
   });
 });

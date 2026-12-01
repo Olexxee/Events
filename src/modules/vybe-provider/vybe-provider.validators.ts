@@ -79,3 +79,9 @@ export const changeVybeProviderApprovalStatusSchema = z.object({
   params: z.object({ id: uuidSchema }),
   query: z.object({})
 });
+
+export const organizationVybeProviderReadSchema = z.object({
+  params: z.object({ organizationId: uuidSchema }),
+  query: z.object({}),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
