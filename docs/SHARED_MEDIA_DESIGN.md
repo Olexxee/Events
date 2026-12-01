@@ -106,7 +106,7 @@ Every asset must be ACTIVE, belong to the target organization, and have the expe
 
 ### Remaining work
 
-1. Add tests for cross-organization attachment attempts, inactive assets, purpose/type mismatch, duplicate IDs, role cardinality, replacement and public visibility.
+1. Extend integration coverage for Vybe draft-version attachments, inactive assets, non-admin denial and published-version visibility. Event cross-organization, purpose/type mismatch, replacement/public visibility, and organization branding are covered.
 2. Add owner-scoped media listing and safe detach/delete lifecycle with Cloudinary cleanup and audit/outbox behavior.
 3. Add reusable frontend multipart upload and attachment controls with progress, retry and cancellation.
 4. Add request rate limiting/concurrency controls and moderation/quarantine before broad public exposure.
