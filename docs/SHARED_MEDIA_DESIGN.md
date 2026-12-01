@@ -97,6 +97,8 @@ Every asset must be ACTIVE, belong to the target organization, and have the expe
 
 ### Persistence and reads
 
+Vybe offering content no longer accepts non-empty legacy `mediaRefs`; historical values are stripped from public content. Customer clients must use the top-level `media` array sourced from active relational attachments, never arbitrary provider-supplied URLs.
+
 `media_attachments` uses explicit nullable foreign keys to Event, VybeOfferingVersion or Organization, with a database check requiring exactly one target. This avoids an unchecked polymorphic resource ID. Attachments are ordered and use restrictive foreign keys; asset cleanup must detach or resolve references before deletion.
 
 - Managed and public Event reads include ordered media attachment metadata.
