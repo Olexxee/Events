@@ -146,27 +146,24 @@ export const getVybeTimeSlotAvailabilityController: RequestHandler = async (
   }
 };
 
-export const discoverVybePublicTimeSlotOccurrencesController: RequestHandler = async (
-  _req,
-  res,
-  next
-) => {
-  try {
-    const { offeringId } = getValidatedRequest<{
-      params: { offeringId: string };
-    }>(res).params;
-    const query = getValidatedRequest<{
-      query: { from: string; to: string; limit: number };
-    }>(res).query;
-    const result = await discoverVybePublicTimeSlotOccurrences({
-      offeringId,
-      ...query
-    });
-    return successResponse(res, result);
-  } catch (error) {
-    return next(error);
-  }
-};
+export const discoverVybePublicTimeSlotOccurrencesController: RequestHandler =
+  async (_req, res, next) => {
+    try {
+      const { offeringId } = getValidatedRequest<{
+        params: { offeringId: string };
+      }>(res).params;
+      const query = getValidatedRequest<{
+        query: { from: string; to: string; limit: number };
+      }>(res).query;
+      const result = await discoverVybePublicTimeSlotOccurrences({
+        offeringId,
+        ...query
+      });
+      return successResponse(res, result);
+    } catch (error) {
+      return next(error);
+    }
+  };
 
 export const createVybeTimeSlotCapacityHoldController: RequestHandler = async (
   req,
