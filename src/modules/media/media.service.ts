@@ -31,12 +31,13 @@ export async function createUploadIntent(input: {
   const timestamp = Math.floor(Date.now() / 1000);
   const expiresAt = new Date(Date.now() + UPLOAD_INTENT_TTL_MS);
   const publicId = `events/organizations/${input.organizationId}/${id}`;
+  const uploadPreset = input.resourceType === "IMAGE" ? credentials.imageUploadPreset : credentials.videoUploadPreset;
   const params = {
     timestamp,
     public_id: publicId,
     overwrite: false,
     type: "authenticated",
-    upload_preset: input.resourceType === "IMAGE" ? credentials.imageUploadPreset : credentials.videoUploadPreset
+    upload_preset: uploadPreset
   };
   const signed = signCloudinaryUpload(params);
   await db.createPendingMediaAsset({
@@ -53,7 +54,8 @@ export async function createUploadIntent(input: {
     assetId: id,
     cloudName: credentials.cloudName,
     apiKey: credentials.apiKey,
-    uploadPreset: credentials.uploadPreset,
+    uploadPreset,
+    type: "authenticated",
     timestamp,
     signature: signed.signature,
     publicId,
@@ -93,7 +95,8 @@ export async function completeUpload(input: {
     );
   }
 
-  const allowedFormats = asset.resourceType === "IMAGE" ? IMAGE_FORMATS : VIDEO_FORMATS;
+  const allowedFormats =
+    asset.resourceType === "IMAGE" ? IMAGE_FORMATS : VIDEO_FORMATS;
   const maxBytes = asset.resourceType === "IMAGE" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
   const format = String(remote.format ?? "").toLowerCase();
   const bytes = Number(remote.bytes ?? 0);
@@ -132,7 +135,11 @@ export async function completeUpload(input: {
     durationSeconds: typeof remote.duration === "number" ? remote.duration : null
   });
   if (!completed || completed.status !== "ACTIVE") {
-    throw new AppError("MEDIA_UPLOAD_FINALIZATION_FAILED", "Media upload could not be finalized", 409);
+    throw new AppError(
+      "MEDIA_UPLOAD_FINALIZATION_FAILED",
+      "Media upload could not be finalized",
+      409
+    );
   }
   return completed;
 }
