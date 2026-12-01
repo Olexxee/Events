@@ -332,7 +332,8 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
           where: { offeringVersionId: publishedVersion.id }
         })
       ).resolves.toBe(2);
-  });
+    }
+  );
 
   it("paginates with an organization-scoped cursor", async () => {
     const { user, organization, profile } = await createOrganization();
