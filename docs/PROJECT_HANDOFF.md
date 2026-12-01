@@ -338,4 +338,5 @@ Copy this template into the Session log at the end of each working session:
 - **Validation status:** Not yet verified by CI. The branch requires Prisma validation/migration deployment, typecheck, lint, formatting and tests before merge.
 - **Tests added:** PostgreSQL integration coverage for Event cross-organization rejection, purpose/type mismatch, atomic replacement, public visibility after publication, and organization branding retrieval. Request-schema validation tests cover malformed IDs and attachment limits.
 - **Vybe URL boundary:** Non-empty legacy `mediaRefs` are rejected on new/update content and stripped from public catalogue content. Public media is sourced from active relational attachments only.
-- **Remaining:** Add Vybe draft-version attachment/published-version integration coverage and inactive-asset/non-admin denial tests; then implement frontend multipart upload and attachment controls. Do not merge until exact-head CI passes.
+- **Merged:** [PR #59](https://github.com/Olexxee/Events/pull/59), merge commit `53bbf02ee5377a31678447b637ad0028f8d42aa2`.
+- **Remaining:** Add Vybe draft-version attachment/published-version integration coverage and inactive-asset/non-admin denial tests; then implement frontend multipart upload and attachment controls. Backend attachment foundation is merged; frontend integration is not yet implemented.
