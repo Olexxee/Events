@@ -7,6 +7,7 @@ import {
   createVybeAccommodationHold,
   getMyVybeAccommodationHold,
   getVybeAccommodationAvailability,
+  discoverVybePublicAccommodationRoomCategory,
   releaseMyVybeAccommodationHold,
   createVybeAccommodationAllocation,
   createVybeAccommodationProperty,
@@ -169,6 +170,21 @@ export const releaseVybeAccommodationAllocationController: RequestHandler =
         actorUserId: auth.subjectId
       });
       return successResponse(res, { allocation });
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+export const discoverVybeAccommodationRoomCategoryController: RequestHandler =
+  async (_req, res, next) => {
+    try {
+      const { offeringId } = getValidatedRequest<{
+        params: { offeringId: string };
+      }>(res).params;
+      const result = await discoverVybePublicAccommodationRoomCategory({
+        offeringId
+      });
+      return successResponse(res, result);
     } catch (error) {
       return next(error);
     }

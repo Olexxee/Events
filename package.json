@@ -27,7 +27,8 @@
     "express": "^5.1.0",
     "multer": "^2.5.0",
     "pino": "^9.14.0",
-    "zod": "^4.1.12"
+    "zod": "^4.1.12",
+    "cloudinary": "^2.11.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

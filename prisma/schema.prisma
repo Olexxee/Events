@@ -166,6 +166,23 @@ enum TicketHoldStatus {
   @@map("ticket_hold_status")
 }
 
+enum MediaResourceType {
+  IMAGE
+  VIDEO
+
+  @@map("media_resource_type")
+}
+
+enum MediaAssetStatus {
+  PENDING_UPLOAD
+  ACTIVE
+  EXPIRED
+  REJECTED
+  DELETED
+
+  @@map("media_asset_status")
+}
+
 enum VybeCategory {
   ACCOMMODATION
   DINING
@@ -417,6 +434,7 @@ model User {
   vybeApprovalsGranted                VybeProviderApproval[]                  @relation("VybeApprovalGrantor")
   vybeApprovalsSuspended              VybeProviderApproval[]                  @relation("VybeApprovalSuspender")
   vybeApprovalsRevoked                VybeProviderApproval[]                  @relation("VybeApprovalRevoker")
+  mediaAssetsOwned                    MediaAsset[]                             @relation("MediaAssetOwner")
   vybeOfferingsCreated                VybeOffering[]                          @relation("VybeOfferingCreator")
   vybeOfferingVersionsCreated         VybeOfferingVersion[]                   @relation("VybeOfferingVersionCreator")
   vybeCategoryActivations             VybeCategoryActivation[]                @relation("VybeCategoryActivationActor")
@@ -491,6 +509,7 @@ model Organization {
   vybeProviderProfile      VybeProviderProfile?
   vybeProviderApplications VybeProviderApplication[]
   vybeBookings             VybeBooking[]
+  mediaAssets              MediaAsset[]
 
   @@index([status, createdAt])
   @@map("organizations")
@@ -1488,4 +1507,32 @@ model IdentityActionRequest {
 
   @@index([emailHash, ipAddress, createdAt], map: "identity_action_requests_rate_idx")
   @@map("identity_action_requests")
+}
+
+
+model MediaAsset {
+  id               String            @id @default(uuid()) @db.Uuid
+  organizationId   String            @map("organization_id") @db.Uuid
+  ownerUserId      String            @map("owner_user_id") @db.Uuid
+  resourceType     MediaResourceType @map("resource_type")
+  purpose          String            @db.VarChar(60)
+  status           MediaAssetStatus  @default(PENDING_UPLOAD)
+  publicId         String            @unique @map("public_id") @db.VarChar(255)
+  cloudinaryAssetId String?           @unique @map("cloudinary_asset_id") @db.VarChar(255)
+  secureUrl        String?           @map("secure_url") @db.VarChar(2000)
+  format           String?           @db.VarChar(32)
+  bytes            Int?
+  width            Int?
+  height           Int?
+  durationSeconds  Float?            @map("duration_seconds")
+  expiresAt        DateTime          @map("expires_at") @db.Timestamptz(6)
+  uploadedAt       DateTime?         @map("uploaded_at") @db.Timestamptz(6)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  owner            User              @relation("MediaAssetOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status, createdAt])
+  @@index([ownerUserId, status, createdAt])
+  @@map("media_assets")
 }

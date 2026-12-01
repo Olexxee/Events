@@ -104,6 +104,36 @@ export const addVybeTimeSlotResourceGroupMemberSchema = z.object({
     .strict()
 });
 
+export const discoverPublicVybeTimeSlotOccurrencesSchema = z.object({
+  params: z.object({ offeringId: uuid }),
+  query: z
+    .object({
+      from: isoWithOffset,
+      to: isoWithOffset,
+      limit: z.coerce.number().int().min(1).max(100).default(50)
+    })
+    .superRefine((value, context) => {
+      const from = new Date(value.from).getTime();
+      const to = new Date(value.to).getTime();
+      if (!Number.isFinite(from) || !Number.isFinite(to) || from >= to) {
+        context.addIssue({
+          code: "custom",
+          path: ["to"],
+          message: "The end of the availability window must be after its start"
+        });
+        return;
+      }
+      if (to - from > 31 * 24 * 60 * 60 * 1000) {
+        context.addIssue({
+          code: "custom",
+          path: ["to"],
+          message: "Time-slot discovery windows cannot exceed 31 days"
+        });
+      }
+    }),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
+
 export const getVybeTimeSlotAvailabilitySchema = z.object({
   params: z.object({ occurrenceId: uuid }),
   query: z.object({}),

@@ -1,5 +1,6 @@
 import {
   createAccommodationHold as createHold,
+  discoverPublicAccommodationRoomCategory,
   getAccommodationAvailability as getAvailability,
   getMyAccommodationHold,
   releaseMyAccommodationHold
@@ -24,6 +25,8 @@ export const adjustVybeAccommodationAllocationNight = adjustAllocationNight;
 export const releaseVybeAccommodationAllocation = releaseAllocation;
 
 export const getVybeAccommodationAvailability = getAvailability;
+export const discoverVybePublicAccommodationRoomCategory =
+  discoverPublicAccommodationRoomCategory;
 export const createVybeAccommodationHold = createHold;
 export const getMyVybeAccommodationHold = getMyAccommodationHold;
 export const releaseMyVybeAccommodationHold = releaseMyAccommodationHold;

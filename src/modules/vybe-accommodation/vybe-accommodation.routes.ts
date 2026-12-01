@@ -8,6 +8,7 @@ import {
   createVybeAccommodationHoldController,
   getMyVybeAccommodationHoldController,
   getVybeAccommodationAvailabilityController,
+  discoverVybeAccommodationRoomCategoryController,
   releaseMyVybeAccommodationHoldController,
   createVybeAccommodationPropertyController,
   createVybeAccommodationRoomCategoryController,
@@ -21,6 +22,7 @@ import {
   createAccommodationHoldSchema,
   accommodationHoldIdSchema,
   getAccommodationAvailabilitySchema,
+  discoverAccommodationRoomCategorySchema,
   createAccommodationPropertySchema,
   createAccommodationRoomCategorySchema,
   releaseAccommodationAllocationSchema,
@@ -82,6 +84,12 @@ vybeAccommodationRouter.post(
   requireAuthenticated,
   validateRequest(releaseAccommodationAllocationSchema),
   releaseVybeAccommodationAllocationController
+);
+
+vybeAccommodationRouter.get(
+  "/vybe/accommodation/offerings/:offeringId/room-category",
+  validateRequest(discoverAccommodationRoomCategorySchema),
+  discoverVybeAccommodationRoomCategoryController
 );
 
 vybeAccommodationRouter.get(
