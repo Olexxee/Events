@@ -773,6 +773,47 @@ export async function assertOfferingAvailabilityAccess(
   return offering;
 }
 
+export async function discoverPublicTimeSlotOccurrences(input: {
+  offeringId: string;
+  from: string;
+  to: string;
+  limit: number;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertOfferingAvailabilityAccess(tx, input.offeringId);
+    const from = new Date(input.from);
+    const to = new Date(input.to);
+    const occurrences = await tx.vybeTimeSlotOccurrence.findMany({
+      where: {
+        offeringId: input.offeringId,
+        status: "ACTIVE",
+        serviceStartsAt: { gte: from, lt: to }
+      },
+      orderBy: { serviceStartsAt: "asc" },
+      take: input.limit,
+      select: {
+        id: true,
+        inventoryMode: true,
+        timezone: true,
+        serviceStartsAt: true,
+        serviceEndsAt: true
+      }
+    });
+    return {
+      occurrences: occurrences.map((occurrence) => ({
+        id: occurrence.id,
+        inventoryMode: occurrence.inventoryMode,
+        timezone: occurrence.timezone,
+        serviceStartsAt: occurrence.serviceStartsAt.toISOString(),
+        serviceEndsAt: occurrence.serviceEndsAt.toISOString()
+      })),
+      window: { from: from.toISOString(), to: to.toISOString() },
+      limit: input.limit
+    };
+  });
+}
+
 export async function getTimeSlotCapacityAvailability(occurrenceId: string) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {

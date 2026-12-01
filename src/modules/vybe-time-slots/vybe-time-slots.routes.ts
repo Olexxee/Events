@@ -9,6 +9,7 @@ import {
   createVybeTimeSlotResourceController,
   createVybeTimeSlotResourceGroupController,
   getVybeTimeSlotAvailabilityController,
+  discoverVybePublicTimeSlotOccurrencesController,
   getVybeTimeSlotResourceAvailabilityController,
   createVybeTimeSlotResourceHoldController,
   releaseVybeTimeSlotCapacityHoldController
@@ -20,12 +21,19 @@ import {
   createVybeTimeSlotResourceGroupSchema,
   createVybeTimeSlotResourceSchema,
   getVybeTimeSlotAvailabilitySchema,
+  discoverPublicVybeTimeSlotOccurrencesSchema,
   getVybeTimeSlotResourceAvailabilitySchema,
   createVybeTimeSlotResourceHoldSchema,
   releaseVybeTimeSlotCapacityHoldSchema
 } from "./vybe-time-slots.validators.js";
 
 export const vybeTimeSlotsRouter = Router();
+
+vybeTimeSlotsRouter.get(
+  "/vybe/offerings/:offeringId/time-slots",
+  validateRequest(discoverPublicVybeTimeSlotOccurrencesSchema),
+  discoverVybePublicTimeSlotOccurrencesController
+);
 
 vybeTimeSlotsRouter.get(
   "/vybe/time-slots/:occurrenceId/availability",
