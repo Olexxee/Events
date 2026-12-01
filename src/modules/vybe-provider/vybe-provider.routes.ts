@@ -31,7 +31,6 @@ vybeProviderRouter.post(
   submitVybeProviderApplicationController
 );
 
-
 vybeProviderRouter.get(
   "/organizations/:organizationId/vybe/provider-applications",
   authenticateRequest,
