@@ -510,6 +510,7 @@ model Organization {
   vybeProviderApplications VybeProviderApplication[]
   vybeBookings             VybeBooking[]
   mediaAssets              MediaAsset[]
+  brandingMediaAttachments MediaAttachment[]
 
   @@index([status, createdAt])
   @@map("organizations")
@@ -612,6 +613,7 @@ model Event {
   accessHolds      EventAccessHold[]
   ticketTypes      TicketType[]
   ticketHolds      TicketHold[]
+  mediaAttachments MediaAttachment[]
 
   @@unique([organizationId, slug])
   @@index([status, visibility, moderationStatus, publishedAt])
@@ -996,6 +998,7 @@ model VybeOfferingVersion {
   publishedAt     DateTime?                 @map("published_at") @db.Timestamptz(6)
   offering        VybeOffering              @relation(fields: [offeringId], references: [id], onDelete: Restrict)
   creator         User                      @relation("VybeOfferingVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  mediaAttachments MediaAttachment[]
 
   @@unique([offeringId, version], map: "vybe_offering_versions_offering_version_key")
   @@index([offeringId, status, version], map: "vybe_offering_versions_offering_status_version_idx")
@@ -1531,8 +1534,32 @@ model MediaAsset {
   updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
   organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   owner            User              @relation("MediaAssetOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  attachments      MediaAttachment[]
 
   @@index([organizationId, status, createdAt])
   @@index([ownerUserId, status, createdAt])
   @@map("media_assets")
+}
+
+model MediaAttachment {
+  id                    String               @id @default(uuid()) @db.Uuid
+  mediaAssetId          String               @map("media_asset_id") @db.Uuid
+  eventId               String?              @map("event_id") @db.Uuid
+  offeringVersionId     String?              @map("offering_version_id") @db.Uuid
+  organizationId        String?              @map("organization_id") @db.Uuid
+  role                  String               @db.VarChar(24)
+  sortOrder             Int                  @default(0) @map("sort_order")
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  mediaAsset            MediaAsset           @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
+  event                 Event?               @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  offeringVersion       VybeOfferingVersion? @relation(fields: [offeringVersionId], references: [id], onDelete: Restrict)
+  organization          Organization?        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, mediaAssetId])
+  @@unique([offeringVersionId, mediaAssetId])
+  @@unique([organizationId, mediaAssetId])
+  @@index([eventId, role, sortOrder])
+  @@index([offeringVersionId, role, sortOrder])
+  @@index([organizationId, role, sortOrder])
+  @@map("media_attachments")
 }
