@@ -39,6 +39,7 @@ At the end of every working session:
 - Customer hold APIs exist for quantity pools, CAPACITY/EXCLUSIVE time slots and accommodation. Durable booking conversion is internal-only and requires a trusted verifier.
 - The booking aggregate still excludes accommodation. The Commerce/Payments service and API contract are not identified in this repository. Do not add checkout or browser-confirmation behavior.
 - See [Vybe Customer Booking Readiness Audit](VYBE_CUSTOMER_BOOKING_READINESS_AUDIT.md) for the complete gap matrix and safe implementation order.
+- Shared Media browser upload intents are being replaced by server-managed multipart uploads in [PR #58](https://github.com/Olexxee/Events/pull/58); exact-head CI is pending. No production Cloudinary settings were changed.
 
 ### Verified repository snapshot
 
@@ -261,6 +262,21 @@ For older backend PRs, use the [repository pull request history](https://github.
 - **Failures / risks:** Offering media references still have no configured storage/public URL resolver. No external Commerce/Payments repository, service name or API contract has been identified.
 - **Stopped at:** All customer availability views are read-only and merged. The booking conversion and external checkout boundary is the next blocker.
 - **Exact next action:** Identify the external Commerce owner/repository or authorize defining its API contract first. Then implement the server-to-server verifier adapter and customer booking handoff; keep accommodation booking as a separate design gate.
+
+### 2026-12-01 — Server-managed Cloudinary upload refactor
+
+- **Focus:** Replace browser-to-Cloudinary signed upload intents with a backend-managed Multer and Cloudinary SDK pipeline.
+- **Starting backend main SHA:** `1f8f40f5c46535db077d29f9f1846b488f3ea27c`.
+- **Completed:** Added authenticated multipart endpoint `POST /api/v1/media/upload`, one-file Multer parsing, signature-based content checks, purpose-to-folder routing, server-generated Cloudinary IDs, authenticated delivery, Admin API verification, metadata persistence and failure cleanup.
+- **Files/modules changed:** Shared Media routes/controller/service/Cloudinary adapter, upload/process middleware, media validation/signature utilities, media tests, `.env.example`, README and [Shared Media design](SHARED_MEDIA_DESIGN.md).
+- **PR:** [#58](https://github.com/Olexxee/Events/pull/58).
+- **Branch / head SHA:** `feat/server-managed-cloudinary-media` / `17d66e486068f53bcb33e90a224da416d37f0fb2`.
+- **CI:** PENDING — no exact-head workflow run was visible at closeout. Do not merge until CI runs and passes.
+- **Merge:** NOT MERGED.
+- **Decisions preserved:** Upload OWNER/ADMIN authorization remains in the database contract; upload permission does not grant event/offering attachment permission. Payment and booking flows remain untouched.
+- **Failures / risks:** Multer memory storage buffers one file up to 100 MiB; rate limiting and concurrency controls are still required before high-volume public exposure. No production Cloudinary credentials or Render settings were changed.
+- **Stopped at:** PR opened; exact-head CI pending.
+- **Exact next action:** Review and fix all exact-head CI failures, then update this handoff with the final head SHA and CI run before considering merge.
 
 ## 9. Next actions
 

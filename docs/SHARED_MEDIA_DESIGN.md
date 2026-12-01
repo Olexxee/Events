@@ -1,105 +1,82 @@
-# Shared Media — Cloudinary Foundation
+# Shared Media — Server-managed Cloudinary Uploads
 
-**Status:** Phase 1 implementation in progress  
-**Provider:** Cloudinary Node.js SDK `cloudinary@^2.11.0`  
-**Scope:** Platform-wide image/video asset upload and metadata lifecycle
+**Status:** Server-side multipart upload foundation  
+**Provider:** Cloudinary Node.js SDK  
+**Scope:** Platform-wide image/video upload, destination routing and metadata lifecycle
 
 ## Decision
 
-Events uses Cloudinary as its managed media storage, transformation and delivery provider. The backend uses Cloudinary's official Node.js SDK. Domain modules must not call Cloudinary directly; they consume the shared Media module.
+All media files are uploaded to the Events API as multipart form data. The backend parses the file with Multer, validates the actual file signature, selects a destination from a server-owned purpose map, streams the buffer to Cloudinary, verifies the stored asset through Cloudinary's Admin API and persists authoritative metadata in PostgreSQL.
 
-The Cloudinary API secret is server-only. Browser uploads use short-lived, server-signed upload parameters and go directly to Cloudinary. Unsigned uploads are not used.
+The browser never receives Cloudinary credentials, signatures, presets, public IDs or upload URLs. Domain modules must not call Cloudinary directly.
 
-## Ownership boundaries
+## Upload API
 
-- **Media module:** upload authorization, signed upload intents, Cloudinary verification, asset metadata, lifecycle state, delivery metadata and future processing.
-- **Events/Vybe/Ticketing/Organizations:** authorize whether an asset may be attached to a particular domain record and own the attachment role/order.
-- **Cloudinary:** binary storage, image/video transformation and delivery.
-- **PostgreSQL:** authoritative ownership, purpose, status, Cloudinary asset ID, dimensions, format, size and timestamps. Binary files are never stored in PostgreSQL.
+`POST /api/v1/media/upload`
 
-A generic upload permission does not grant permission to attach media to arbitrary records. Domain-specific attachment adapters are a separate implementation slice.
+Authenticated multipart request. Include exactly one file in the `file` field and these text fields:
 
-## Phase 1 API
+- `organizationId`: organization UUID
+- `resourceType`: `IMAGE` or `VIDEO`
+- `purpose`: `EVENT_COVER`, `EVENT_GALLERY`, `ORGANIZATION_BRANDING` or `VYBE_OFFERING`
 
-### Create signed upload intent
+The request is limited to one file. Images are limited to 12 MiB; videos are limited to 100 MiB. The upload parser has a 100 MiB hard request limit.
 
-`POST /api/v1/media/upload-intents`
+## Middleware pipeline
 
-Authenticated. Requires an active organization OWNER or ADMIN.
+1. Authentication middleware establishes the user identity.
+2. `uploadMiddleware` uses Multer memory storage, accepts one `file`, and enforces multipart count, field and size limits.
+3. `processMediaMiddleware` validates metadata, checks file signatures, applies purpose routing, and calls the shared Media service.
+4. The Media service creates a pending database record. This calls the organization authorization contract and requires OWNER or ADMIN before any Cloudinary write.
+5. The service streams the buffer to Cloudinary using a server-generated public ID and authenticated delivery type.
+6. The service re-reads the asset through Cloudinary's Admin API, verifies resource type, authenticated delivery, format, size and asset ID, then marks the record ACTIVE and writes the existing audit record.
+7. If upload or finalization fails, the service attempts Cloudinary cleanup and marks the pending metadata REJECTED.
 
-Request:
+## Server-controlled destinations
 
-```json
-{
-  "organizationId": "uuid",
-  "resourceType": "IMAGE",
-  "purpose": "VYBE_OFFERING"
-}
-```
+The client chooses only a validated purpose. It cannot supply a Cloudinary folder, public ID, transformation, delivery type or overwrite behavior.
 
-Allowed purposes currently: `EVENT_COVER`, `EVENT_GALLERY`, `ORGANIZATION_BRANDING`, `VYBE_OFFERING`.
+| Purpose | Destination suffix |
+|---|---|
+| `EVENT_COVER` | `events/covers` |
+| `EVENT_GALLERY` | `events/gallery` |
+| `ORGANIZATION_BRANDING` | `organizations/branding` |
+| `VYBE_OFFERING` | `vybe/offerings` |
 
-Response includes the asset ID, Cloudinary upload URL, cloud name, API key, signed timestamp/signature, preset, public ID, resource type, maximum bytes and expiry. It never includes the API secret.
+The full path is rooted under `events/organizations/{organizationId}/` and ends in a server-generated UUID.
 
-Upload intents expire after 15 minutes. Public IDs are server-generated and scoped under the organization path. The organization cannot choose the public ID or overwrite an existing asset.
+Organization OWNER/ADMIN permission authorizes upload into that organization's media space. It does **not** grant permission to attach the resulting asset to an arbitrary event or offering. Domain-specific attachment services must separately authorize the target record and own attachment ordering/roles.
 
-### Upload from browser
+## Cloudinary and Render configuration
 
-The browser posts the file and signed parameters to the returned Cloudinary upload URL, including `type=authenticated`. It must use the matching signed image or video preset. Do not send the file through the Events API. The authenticated delivery type keeps the asset inaccessible through ordinary public URLs before server verification.
+Only three server-side environment variables are required:
 
-### Finalize upload
-
-`POST /api/v1/media/assets/:id/complete`
-
-Authenticated and owner-scoped. The server fetches the Cloudinary asset through the Admin API and verifies the exact public ID, resource type, HTTPS delivery URL, Cloudinary asset ID, file format and byte limit before marking the database record ACTIVE.
-
-The client cannot submit a URL, format, dimensions, file size or Cloudinary asset ID as trusted metadata. The server reads those values from Cloudinary. After verification, the backend generates a signed authenticated delivery URL with the SDK and persists that URL; it does not trust or return an unsigned Cloudinary URL.
-
-## Cloudinary console configuration
-
-Create two **signed** upload presets in the same Cloudinary product environment. Both presets must use the **authenticated** delivery type so newly uploaded files cannot be fetched through public URLs before server verification:
-
-| Setting | Image preset | Video preset |
-|---|---|---|
-| Allowed formats | jpg, jpeg, png, webp, avif | mp4, mov, webm |
-| Maximum file size | 12 MiB | 100 MiB |
-| Overwrite | Disabled | Disabled |
-| Resource type | Image | Video |
-| Delivery | Authenticated (signed delivery URL after server verification) | Authenticated (signed delivery URL after server verification) |
-
-Set the matching preset names in `CLOUDINARY_IMAGE_UPLOAD_PRESET` and `CLOUDINARY_VIDEO_UPLOAD_PRESET`.
-
-Configure Render environment variables:
 - `CLOUDINARY_CLOUD_NAME`
 - `CLOUDINARY_API_KEY`
 - `CLOUDINARY_API_SECRET`
-- `CLOUDINARY_IMAGE_UPLOAD_PRESET`
-- `CLOUDINARY_VIDEO_UPLOAD_PRESET`
 
-Never add real credentials to Git, frontend build variables, client bundles, logs or PR descriptions. The API will return 503 until all five values are configured.
+Do not expose these values to the frontend or commit real credentials. The API returns 503 if Cloudinary is not configured.
 
 ## Security and lifecycle
 
-- Only authenticated organization OWNER/ADMIN members can request uploads.
-- Intent ownership is bound to the requesting user and organization.
-- Signed upload parameters expire and are scoped to a server-generated public ID.
-- Distinct signed presets enforce image/video format and size limits at Cloudinary.
-- Finalization verifies metadata server-side; browser response data is not trusted.
-- Images above 12 MiB and videos above 100 MiB are rejected and deletion is attempted.
-- Pending intents can expire; rejected assets are not exposed as active media.
-- Signed authenticated delivery URLs are stored only after successful verification.
-- Private provider evidence, identity documents and other restricted files are deliberately excluded from this public-media phase. They require a separate authenticated/private delivery design.
-- No domain attachment endpoint is exposed yet. An ACTIVE asset is not automatically attached to an event or Vybe offering.
+- Actual file signatures are checked; the multipart MIME header is not trusted.
+- Supported image formats: JPEG, PNG, WebP and AVIF.
+- Supported video formats: MP4, MOV and WebM.
+- Image maximum: 12 MiB. Video maximum: 100 MiB.
+- Cloudinary public IDs are generated by the server and overwrite is disabled.
+- Assets are stored with authenticated delivery and only signed delivery URLs are persisted after verification.
+- PostgreSQL remains authoritative for ownership, purpose, status, Cloudinary asset ID, dimensions, format, size and timestamps. Binary files remain in Cloudinary.
+- Private provider evidence, identity documents and restricted files are excluded. They require a separate private-media policy and authorization model.
+- This endpoint uploads and records media; it does not attach media to an event or Vybe offering.
+
+## Operational note
+
+Multer memory storage buffers the request before processing. The route intentionally accepts one file per request and enforces a 100 MiB hard cap. Add request rate limiting and concurrency controls at the API edge before opening high-volume public uploads. Frontends should upload multiple assets sequentially rather than batching them in one request.
 
 ## Next slices
 
 1. Add domain-specific attachment contracts and authorization for Event covers/gallery, organization branding and Vybe offering galleries.
 2. Add owner-scoped media listing, detach and delete lifecycle with safe Cloudinary cleanup and audit/outbox behavior.
-3. Add responsive image/video transformation presets and reusable frontend uploader/gallery components.
-4. Add moderation/quarantine workflows before allowing user-generated media to appear in public catalogue results.
-5. Design private media for provider evidence separately.
-6. Add operational cleanup for expired pending intents and orphaned Cloudinary uploads.
-
-## Explicit non-goals
-
-This phase does not implement private documents, arbitrary file uploads, audio, media moderation automation, ticket QR codes, ticket documents, event/Vybe attachment writes, or direct Cloudinary SDK use in domain modules.
+3. Add reusable frontend upload controls with progress, retry and cancellation.
+4. Add moderation/quarantine before public catalogue delivery.
+5. Design private provider evidence separately.

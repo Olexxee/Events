@@ -1,30 +1,17 @@
 import { Router } from "express";
 import { authenticateRequest } from "../identity/identity.authentication.js";
 import { requireAuthenticated } from "../../shared/middleware/authentication.js";
-import { validateRequest } from "../../shared/middleware/validate-request.js";
-import {
-  completeMediaUploadController,
-  createMediaUploadIntentController
-} from "./media.controller.js";
-import {
-  completeMediaUploadSchema,
-  createMediaUploadIntentSchema
-} from "./media.validators.js";
+import { uploadMediaController } from "./media.controller.js";
+import { processMediaMiddleware } from "./middleware/process-media.middleware.js";
+import { uploadMiddleware } from "./middleware/upload.middleware.js";
 
 export const mediaRouter = Router();
 
 mediaRouter.post(
-  "/media/upload-intents",
+  "/media/upload",
   authenticateRequest,
   requireAuthenticated,
-  validateRequest(createMediaUploadIntentSchema),
-  createMediaUploadIntentController
-);
-
-mediaRouter.post(
-  "/media/assets/:id/complete",
-  authenticateRequest,
-  requireAuthenticated,
-  validateRequest(completeMediaUploadSchema),
-  completeMediaUploadController
+  uploadMiddleware,
+  processMediaMiddleware,
+  uploadMediaController
 );

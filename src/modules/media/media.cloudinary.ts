@@ -1,30 +1,15 @@
 import { v2 as cloudinary } from "cloudinary";
+import type { UploadApiOptions, UploadApiResponse } from "cloudinary";
 import { AppError } from "../../shared/errors/app-error.js";
 
 export type CloudinaryResourceType = "image" | "video";
 
-export interface CloudinaryCredentials {
-  cloudName: string;
-  apiKey: string;
-  apiSecret: string;
-  imageUploadPreset: string;
-  videoUploadPreset: string;
-}
-
-export function getCloudinaryCredentials(): CloudinaryCredentials {
+export function configureCloudinary() {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
-  const imageUploadPreset = process.env.CLOUDINARY_IMAGE_UPLOAD_PRESET;
-  const videoUploadPreset = process.env.CLOUDINARY_VIDEO_UPLOAD_PRESET;
 
-  if (
-    !cloudName ||
-    !apiKey ||
-    !apiSecret ||
-    !imageUploadPreset ||
-    !videoUploadPreset
-  ) {
+  if (!cloudName || !apiKey || !apiSecret) {
     throw new AppError(
       "MEDIA_PROVIDER_NOT_CONFIGURED",
       "Cloudinary media storage is not configured",
@@ -38,28 +23,35 @@ export function getCloudinaryCredentials(): CloudinaryCredentials {
     api_secret: apiSecret,
     secure: true
   });
-
-  return {
-    cloudName,
-    apiKey,
-    apiSecret,
-    imageUploadPreset,
-    videoUploadPreset
-  };
 }
 
-export function signCloudinaryUpload(
-  params: Record<string, string | number | boolean>
-) {
-  const credentials = getCloudinaryCredentials();
-  return cloudinary.utils.api_sign_request(params, credentials.apiSecret);
+export function uploadCloudinaryBuffer(
+  buffer: Buffer,
+  options: UploadApiOptions & { resource_type: CloudinaryResourceType }
+): Promise<UploadApiResponse> {
+  configureCloudinary();
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      options,
+      (error, result) => {
+        if (error) return reject(error);
+        if (!result) {
+          return reject(
+            new Error("Cloudinary returned an empty upload result")
+          );
+        }
+        return resolve(result);
+      }
+    );
+    stream.end(buffer);
+  });
 }
 
 export function getCloudinaryAsset(
   publicId: string,
   resourceType: CloudinaryResourceType
 ) {
-  getCloudinaryCredentials();
+  configureCloudinary();
   return cloudinary.api.resource(publicId, {
     resource_type: resourceType,
     type: "authenticated"
@@ -70,7 +62,7 @@ export function destroyCloudinaryAsset(
   publicId: string,
   resourceType: CloudinaryResourceType
 ) {
-  getCloudinaryCredentials();
+  configureCloudinary();
   return cloudinary.uploader.destroy(publicId, {
     resource_type: resourceType,
     type: "authenticated",
@@ -82,7 +74,7 @@ export function buildAuthenticatedDeliveryUrl(
   publicId: string,
   resourceType: CloudinaryResourceType
 ) {
-  getCloudinaryCredentials();
+  configureCloudinary();
   return cloudinary.url(publicId, {
     resource_type: resourceType,
     type: "authenticated",
