@@ -730,7 +730,6 @@ export async function changeProviderApprovalStatus(input: {
   });
 }
 
-
 export async function listOrganizationProviderApplications(input: {
   organizationId: string;
   actorUserId: string;
