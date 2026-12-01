@@ -249,7 +249,9 @@ describe("Vybe category activation reads", () => {
   it("returns every category as inactive when no activation records exist", () => {
     const categories = buildVybeCategoryActivationSnapshot([]);
     expect(categories).toHaveLength(6);
-    expect(categories.every((category) => category.isActive === false)).toBe(true);
+    expect(categories.every((category) => category.isActive === false)).toBe(
+      true
+    );
     expect(categories.map((category) => category.category)).toEqual([
       "ACCOMMODATION",
       "DINING",
@@ -272,11 +274,15 @@ describe("Vybe category activation reads", () => {
     const categories = buildVybeCategoryActivationSnapshot([
       internalActivation
     ]);
-    const dining = categories.find((category) => category.category === "DINING");
+    const dining = categories.find(
+      (category) => category.category === "DINING"
+    );
     expect(dining).toEqual({ category: "DINING", isActive: true, activatedAt });
     expect(dining).not.toHaveProperty("checklist");
     expect(dining).not.toHaveProperty("reason");
-    expect(categories.find((category) => category.category === "DRINKS")?.isActive).toBe(false);
+    expect(
+      categories.find((category) => category.category === "DRINKS")?.isActive
+    ).toBe(false);
   });
 
   it("accepts the public activation read route's empty request shape", () => {
