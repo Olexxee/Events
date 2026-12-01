@@ -52,9 +52,10 @@ The public discovery service reuses the accommodation availability eligibility g
 - Provider organization is active.
 - Provider has a current active ACCOMMODATION approval covering the property's city/state/country.
 - ACCOMMODATION category activation is enabled.
+- At least one active future room-night allocation exists on or after the property's current local calendar date, with a release cutoff still in the future.
 - Property timezone is a valid IANA timezone.
 
-The consistency check matters because a provider may publish a new offering version after creating the operational room category. A stale room-category mapping must not be silently shown as a valid public listing.
+The consistency check matters because a provider may publish a new offering version after creating the operational room category. A stale room-category mapping must not be silently shown as a valid public listing. The future-supply check also mirrors the catalogue gate: a published room category with no secured future Vybe allocation is not a customer-visible accommodation listing.
 
 ## Stay-date and timezone rules
 
