@@ -49,9 +49,7 @@ export async function replaceMediaAttachments(input: {
       }
     }
 
-    const covers = input.attachments.filter(
-      (item) => item.role === "COVER"
-    );
+    const covers = input.attachments.filter((item) => item.role === "COVER");
     const logos = input.attachments.filter(
       (item) => item.role === "BRAND_LOGO"
     );
@@ -78,10 +76,7 @@ export async function replaceMediaAttachments(input: {
       );
     }
 
-    if (
-      input.targetType === "VYBE_OFFERING" &&
-      input.attachments.length > 12
-    ) {
+    if (input.targetType === "VYBE_OFFERING" && input.attachments.length > 12) {
       throw new AppError(
         "MEDIA_ATTACHMENT_LIMIT_EXCEEDED",
         "A Vybe offering may have at most 12 media assets",
@@ -89,10 +84,7 @@ export async function replaceMediaAttachments(input: {
       );
     }
 
-    if (
-      input.targetType === "ORGANIZATION" &&
-      input.attachments.length > 2
-    ) {
+    if (input.targetType === "ORGANIZATION" && input.attachments.length > 2) {
       throw new AppError(
         "MEDIA_ATTACHMENT_LIMIT_EXCEEDED",
         "An organization may have one logo and one cover",
