@@ -6,6 +6,8 @@ import { successResponse } from "../../shared/responses/success-response.js";
 import {
   createVybeOffering,
   discoverVybeOfferings,
+  listManagedVybeOfferings,
+  getManagedVybeOffering,
   discoverVybeOffering,
   publishVybeOffering,
   setVybeCategoryActivation,
@@ -154,6 +156,64 @@ export const listVybeCatalogueController: RequestHandler = async (
     }>(res).query;
     const offerings = await discoverVybeOfferings(query);
     return successResponse(res, { offerings });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+type OrganizationOfferingParams = {
+  params: { organizationId: string; id?: string };
+};
+
+type ManagedOfferingsQuery = {
+  query: { limit: number; cursor?: string };
+};
+
+export const listManagedVybeOfferingsController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { organizationId } =
+      getValidatedRequest<OrganizationOfferingParams>(res).params;
+    const { limit, cursor } =
+      getValidatedRequest<ManagedOfferingsQuery>(res).query;
+    const result = await listManagedVybeOfferings({
+      organizationId,
+      actorUserId: auth.subjectId,
+      limit,
+      ...(cursor ? { cursor } : {})
+    });
+    return successResponse(res, result);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getManagedVybeOfferingController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { organizationId, id } =
+      getValidatedRequest<OrganizationOfferingParams>(res).params;
+    const result = await getManagedVybeOffering({
+      organizationId,
+      actorUserId: auth.subjectId,
+      offeringId: id ?? ""
+    });
+    if (!result) {
+      throw new AppError(
+        "VYBE_OFFERING_NOT_FOUND",
+        "Offering was not found",
+        404
+      );
+    }
+    return successResponse(res, result);
   } catch (error) {
     return next(error);
   }
