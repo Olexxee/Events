@@ -59,15 +59,16 @@ describe("public Vybe time-slot discovery validation", () => {
       },
       body: {}
     });
-    const excessiveLimit = discoverPublicVybeTimeSlotOccurrencesSchema.safeParse({
-      params: { offeringId },
-      query: {
-        from: "2026-12-01T00:00:00Z",
-        to: "2026-12-02T00:00:00Z",
-        limit: "101"
-      },
-      body: {}
-    });
+    const excessiveLimit =
+      discoverPublicVybeTimeSlotOccurrencesSchema.safeParse({
+        params: { offeringId },
+        query: {
+          from: "2026-12-01T00:00:00Z",
+          to: "2026-12-02T00:00:00Z",
+          limit: "101"
+        },
+        body: {}
+      });
     expect(invalidDate.success).toBe(false);
     expect(excessiveLimit.success).toBe(false);
   });
