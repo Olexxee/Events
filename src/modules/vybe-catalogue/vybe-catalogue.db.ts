@@ -683,7 +683,7 @@ export async function listOrganizationVybeOfferings(input: {
               version.version === offering.currentPublishedVersion
           ) ?? null
       })),
-      nextCursor: hasMore ? page[page.length - 1]?.id ?? null : null
+      nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null
     };
   });
 }
@@ -752,8 +752,7 @@ export async function getOrganizationVybeOffering(input: {
         updatedAt: offering.updatedAt
       },
       draftVersion:
-        offering.versions.find((version) => version.status === "DRAFT") ??
-        null,
+        offering.versions.find((version) => version.status === "DRAFT") ?? null,
       publishedVersion:
         offering.versions.find(
           (version) =>
