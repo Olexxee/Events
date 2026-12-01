@@ -89,7 +89,9 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
     });
   }
 
-  it("lists only the organization's offerings with current draft and published versions", async () => {
+  it(
+    "lists only the organization's offerings with current draft and published versions",
+    async () => {
     const { user, organization, profile } = await createOrganization();
     const offering = await createOffering(profile.id, user.id);
 
@@ -110,7 +112,9 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
     });
   });
 
-  it("returns the current draft with its active relational media attachments", async () => {
+  it(
+    "returns the current draft with its active relational media attachments",
+    async () => {
     const { user, organization, profile } = await createOrganization();
     const offering = await createOffering(profile.id, user.id);
     const draft = offering.versions.find(
@@ -359,7 +363,9 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
     expect(second.nextCursor).toBeNull();
   });
 
-  it("does not disclose another organization's offering and rejects invalid cursors", async () => {
+  it(
+    "does not disclose another organization's offering and rejects invalid cursors",
+    async () => {
     const first = await createOrganization();
     const second = await createOrganization();
     const offering = await createOffering(first.profile.id, first.user.id);
