@@ -135,9 +135,7 @@ export async function uploadMedia(input: {
     return asset;
   } catch (error) {
     // The upload may have reached Cloudinary even if the stream callback failed.
-    await destroyCloudinaryAsset(publicId, resourceType).catch(
-      () => undefined
-    );
+    await destroyCloudinaryAsset(publicId, resourceType).catch(() => undefined);
     await db
       .rejectPendingMediaAsset(id, input.ownerUserId)
       .catch(() => undefined);
