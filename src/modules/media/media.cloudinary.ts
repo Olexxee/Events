@@ -51,7 +51,7 @@ export async function getCloudinaryAsset(
   getCloudinaryCredentials();
   return cloudinary.api.resource(publicId, {
     resource_type: resourceType,
-    type: "upload"
+    type: "authenticated"
   });
 }
 
@@ -62,7 +62,21 @@ export async function destroyCloudinaryAsset(
   getCloudinaryCredentials();
   return cloudinary.uploader.destroy(publicId, {
     resource_type: resourceType,
-    type: "upload",
+    type: "authenticated",
     invalidate: true
+  });
+}
+
+export function buildAuthenticatedDeliveryUrl(
+  publicId: string,
+  resourceType: CloudinaryResourceType
+) {
+  getCloudinaryCredentials();
+  return cloudinary.url(publicId, {
+    resource_type: resourceType,
+    type: "authenticated",
+    secure: true,
+    sign_url: true,
+    transformation: [{ quality: "auto", fetch_format: "auto" }]
   });
 }
