@@ -79,7 +79,6 @@ export async function uploadMedia(input: {
     expiresAt
   });
 
-  let uploaded = false;
   try {
     await uploadCloudinaryBuffer(input.file.buffer, {
       resource_type: resourceType,
@@ -89,8 +88,6 @@ export async function uploadMedia(input: {
       unique_filename: false,
       use_filename: false
     });
-    uploaded = true;
-
     const remote = await getCloudinaryAsset(publicId, resourceType);
     const format = String(remote.format ?? "").toLowerCase();
     const bytes = Number(remote.bytes ?? 0);
@@ -137,11 +134,10 @@ export async function uploadMedia(input: {
     }
     return asset;
   } catch (error) {
-    if (uploaded) {
-      await destroyCloudinaryAsset(publicId, resourceType).catch(
-        () => undefined
-      );
-    }
+    // The upload may have reached Cloudinary even if the stream callback failed.
+    await destroyCloudinaryAsset(publicId, resourceType).catch(
+      () => undefined
+    );
     await db
       .rejectPendingMediaAsset(id, input.ownerUserId)
       .catch(() => undefined);
