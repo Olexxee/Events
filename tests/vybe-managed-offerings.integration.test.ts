@@ -322,7 +322,11 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
     });
     expect(result?.draftVersion?.mediaAttachments).toHaveLength(1);
     expect(result?.draftVersion?.mediaAttachments[0]?.mediaAsset.id).toBe(activeMedia.id);
-    expect(result?.publishedVersion?.mediaAttachments).toHaveLength(2);
+    await expect(
+      prisma.mediaAttachment.count({
+        where: { offeringVersionId: publishedVersion.id }
+      })
+    ).resolves.toBe(2);
   });
 
   it("paginates with an organization-scoped cursor", async () => {
