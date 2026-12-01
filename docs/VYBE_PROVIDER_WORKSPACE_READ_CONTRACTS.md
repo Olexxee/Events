@@ -1,6 +1,6 @@
 # Vybe Provider Workspace — Read API Contracts
 
-**Status:** Backend read-contract implementation in progress  
+**Status:** Implemented in backend PR #60; awaiting merge  
 **Scope:** Organization-scoped provider applications, active approvals and managed offering drafts  
 **Boundary:** These reads enable the provider workspace/editor. They do not authorize customer booking or payment actions.
 
