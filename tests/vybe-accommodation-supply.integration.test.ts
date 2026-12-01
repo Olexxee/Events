@@ -7,6 +7,7 @@ import {
 import { listPublicOfferings } from "../src/modules/vybe-catalogue/vybe-catalogue.db.js";
 import {
   createAccommodationHold,
+  discoverPublicAccommodationRoomCategory,
   getAccommodationAvailability,
   getMyAccommodationHold,
   releaseMyAccommodationHold
@@ -266,6 +267,51 @@ describe.skipIf(!enabled)(
           }
         })
       ).not.toBeNull();
+    });
+
+    it("discovers a public room category with property-local timezone and no provider internals", async () => {
+      const fixture = await createFixture();
+      await withAccommodationActivation(fixture.user.id, async () => {
+        const { roomCategory } = await createPropertyAndCategory(fixture);
+        await createAllocation(fixture, roomCategory.id, [8, 8]);
+        const result = await discoverPublicAccommodationRoomCategory({
+          offeringId: fixture.offering.id
+        });
+
+        expect(result.roomCategory).toMatchObject({
+          id: roomCategory.id,
+          name: "Standard",
+          maxOccupancy: 2,
+          property: {
+            name: "Vybe Test Hotel",
+            city: "Ile-Ife",
+            state: "Osun",
+            country: "Nigeria",
+            timezone: "Africa/Lagos"
+          }
+        });
+        expect(result.roomCategory).not.toHaveProperty("providerProfileId");
+        expect(result.roomCategory).not.toHaveProperty("providerCategoryKey");
+        expect(result.roomCategory).not.toHaveProperty("physicalUnitCount");
+        expect(result.roomCategory).not.toHaveProperty(
+          "physicalUnitCountEvidenceReference"
+        );
+        expect(result.roomCategory).not.toHaveProperty("allocations");
+      });
+    });
+
+    it("does not expose an accommodation room category before future room-night supply exists", async () => {
+      const fixture = await createFixture();
+      await withAccommodationActivation(fixture.user.id, async () => {
+        await createPropertyAndCategory(fixture);
+        await expect(
+          discoverPublicAccommodationRoomCategory({
+            offeringId: fixture.offering.id
+          })
+        ).rejects.toMatchObject({
+          code: "VYBE_ACCOMMODATION_UNAVAILABLE"
+        });
+      });
     });
 
     it("does not advertise an accommodation offering before room-night supply is allocated", async () => {

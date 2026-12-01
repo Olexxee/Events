@@ -161,6 +161,7 @@ async function assertAccommodationCategoryAvailable(
     category.physicalUnitCount === null ||
     !category.physicalUnitCountEvidenceReference ||
     category.offering.status !== "PUBLISHED" ||
+    category.offering.category !== "ACCOMMODATION" ||
     !category.offering.currentPublishedVersion
   ) {
     fail(
@@ -201,6 +202,55 @@ async function assertAccommodationCategoryAvailable(
       404
     );
   }
+  const publishedContent = version.content;
+  const content =
+    publishedContent && typeof publishedContent === "object" && !Array.isArray(publishedContent)
+      ? (publishedContent as Record<string, Prisma.JsonValue>)
+      : null;
+  const location =
+    content?.location && typeof content.location === "object" && !Array.isArray(content.location)
+      ? (content.location as Record<string, Prisma.JsonValue>)
+      : null;
+  const attributes =
+    content?.attributes && typeof content.attributes === "object" && !Array.isArray(content.attributes)
+      ? (content.attributes as Record<string, Prisma.JsonValue>)
+      : null;
+  const publishedMaxOccupancy = Number(attributes?.maxOccupancy);
+  if (
+    !location ||
+    !attributes ||
+    attributes.category !== "ACCOMMODATION" ||
+    String(attributes.roomCategory ?? "").trim().toLowerCase() !==
+      category.name.trim().toLowerCase() ||
+    !Number.isInteger(publishedMaxOccupancy) ||
+    publishedMaxOccupancy < 1 ||
+    publishedMaxOccupancy > category.maxOccupancy ||
+    !sameLocation(
+      {
+        city: String(location.city ?? ""),
+        state: String(location.state ?? ""),
+        country: String(location.country ?? "")
+      },
+      category.property
+    )
+  ) {
+    fail(
+      "VYBE_ACCOMMODATION_UNAVAILABLE",
+      "The published accommodation details no longer match this room category",
+      404
+    );
+  }
+  try {
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: category.property.timezone
+    });
+  } catch {
+    fail(
+      "VYBE_ACCOMMODATION_UNAVAILABLE",
+      "The accommodation property timezone is invalid",
+      404
+    );
+  }
   const activation = await tx.vybeCategoryActivation.findUnique({
     where: { category: "ACCOMMODATION" },
     select: { isActive: true }
@@ -209,6 +259,40 @@ async function assertAccommodationCategoryAvailable(
     fail(
       "VYBE_CATEGORY_INACTIVE",
       "Accommodation bookings are not enabled at this time",
+      404
+    );
+  }
+
+  const now = new Date();
+  const localDateParts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: category.property.timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    })
+      .formatToParts(now)
+      .map((part) => [part.type, part.value])
+  );
+  const localToday = `${localDateParts.year}-${localDateParts.month}-${localDateParts.day}`;
+  const futureSupply = await tx.vybeAccommodationAllocation.findFirst({
+    where: {
+      roomCategoryId: category.id,
+      status: "ACTIVE",
+      releaseCutoffAt: { gt: now },
+      nights: {
+        some: {
+          stayDate: { gte: dateOnly(localToday) },
+          allocatedQuantity: { gt: 0 }
+        }
+      }
+    },
+    select: { id: true }
+  });
+  if (!futureSupply) {
+    fail(
+      "VYBE_ACCOMMODATION_UNAVAILABLE",
+      "This accommodation has no active future room-night allocation",
       404
     );
   }
@@ -244,6 +328,44 @@ async function assertAccommodationCategoryAvailable(
     );
   }
   return { category, version };
+}
+
+export async function discoverPublicAccommodationRoomCategory(input: {
+  offeringId: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const candidate = await tx.vybeAccommodationRoomCategory.findUnique({
+      where: { offeringId: input.offeringId },
+      select: { id: true }
+    });
+    if (!candidate) {
+      fail(
+        "VYBE_ACCOMMODATION_UNAVAILABLE",
+        "This accommodation is not currently available",
+        404
+      );
+    }
+    const { category } = await assertAccommodationCategoryAvailable(
+      tx,
+      candidate.id
+    );
+    return {
+      roomCategory: {
+        id: category.id,
+        name: category.name,
+        description: category.description,
+        maxOccupancy: category.maxOccupancy,
+        property: {
+          name: category.property.name,
+          city: category.property.city,
+          state: category.property.state,
+          country: category.property.country,
+          timezone: category.property.timezone
+        }
+      }
+    };
+  });
 }
 
 async function lockCategoryAndNights(

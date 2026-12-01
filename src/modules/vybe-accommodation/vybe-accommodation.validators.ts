@@ -190,3 +190,9 @@ export type GetAccommodationAvailabilityQuery = z.infer<
 export type CreateAccommodationHoldBody = z.infer<
   typeof createAccommodationHoldSchema
 >["body"];
+
+export const discoverAccommodationRoomCategorySchema = z.object({
+  params: z.object({ offeringId: uuid }),
+  query: z.object({}).strict(),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
