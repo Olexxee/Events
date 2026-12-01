@@ -191,7 +191,6 @@ export type CreateAccommodationHoldBody = z.infer<
   typeof createAccommodationHoldSchema
 >["body"];
 
-
 export const discoverAccommodationRoomCategorySchema = z.object({
   params: z.object({ offeringId: uuid }),
   query: z.object({}).strict(),
