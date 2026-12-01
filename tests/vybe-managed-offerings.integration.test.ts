@@ -212,14 +212,11 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
   });
 
   it("requires active organization owner/admin authority", async () => {
-    const { organization, profile } = await createOrganization();
+    const { user, organization, profile } = await createOrganization();
     const outsider = await prisma.user.create({
       data: { email: `vybe-managed-outsider-${crypto.randomUUID()}@events.test` }
     });
-    await createOffering(profile.id, (await prisma.organizationMembership.findFirstOrThrow({
-      where: { organizationId: organization.id, role: "OWNER" },
-      select: { userId: true }
-    })).userId);
+    await createOffering(profile.id, user.id);
 
     await expect(
       listOrganizationVybeOfferings({
