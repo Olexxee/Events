@@ -622,9 +622,7 @@ export async function listOrganizationVybeOfferings(input: {
       const cursorOffering = await tx.vybeOffering.findFirst({
         where: {
           id: input.cursor,
-          providerProfile: {
-            is: { organizationId: input.organizationId }
-          }
+          providerProfile: { is: { organizationId: input.organizationId } }
         },
         select: { id: true }
       });
