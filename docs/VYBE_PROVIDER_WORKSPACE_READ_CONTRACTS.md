@@ -1,0 +1,68 @@
+# Vybe Provider Workspace — Read API Contracts
+
+**Status:** Backend read-contract implementation in progress  
+**Scope:** Organization-scoped provider applications, active approvals and managed offering drafts  
+**Boundary:** These reads enable the provider workspace/editor. They do not authorize customer booking or payment actions.
+
+## Authorization
+
+Every route requires an authenticated user and an active organization membership with role OWNER or ADMIN. The backend checks the membership and organization status for every request. Frontend route guards are not an authorization boundary.
+
+A user who submitted an application is not the only person allowed to see its organization-level status. Any currently authorized owner/admin can read the organization's provider application state.
+
+## Routes
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | /api/v1/organizations/:organizationId/vybe/provider-applications | List applications submitted for the organization |
+| GET | /api/v1/organizations/:organizationId/vybe/provider-approvals | List current and historical category approvals |
+| GET | /api/v1/organizations/:organizationId/vybe/offerings?limit=20&cursor=:id | Cursor-paginated managed offering list |
+| GET | /api/v1/organizations/:organizationId/vybe/offerings/:id | Read one managed offering and its editable draft |
+
+Existing applicant-scoped GET /api/v1/vybe/provider-applications/mine remains available and unchanged.
+
+## Application response boundary
+
+Organization application reads include:
+- application ID, organization ID, applicant user ID, category and lifecycle status;
+- service description, supply-authority statement/attestation and submitted/reviewed timestamps;
+- requested locations;
+- evidence metadata, status and review reason;
+- review action/reason history.
+
+They deliberately exclude storageReference and private document URLs. The public media uploader is not a provider-evidence storage system. Do not build private evidence upload or expose storage references until a dedicated private evidence storage/access contract exists.
+
+## Approval response boundary
+
+Approval reads include:
+- approval/application IDs and category;
+- persisted approval status and computed effectiveStatus;
+- approved locations and approval conditions;
+- approval timestamp and optional expiry;
+- suspension/revocation timestamps and reasons.
+
+effectiveStatus is EXPIRED when the persisted status is ACTIVE but expiresAt is in the past. This is a read-time projection only; the read does not mutate approval history or replace the existing expiry lifecycle.
+
+## Managed offering response boundary
+
+The list is scoped by provider profile organization and returns:
+- offering ID, category, lifecycle status and timestamps;
+- current published version number;
+- latest draft version metadata/content, if present;
+- current published version metadata/content, if present;
+- a nextCursor for bounded pagination.
+
+Detail returns the managed offering plus its current draft and current published version. Each version includes only active relational media attachments and their public delivery metadata. The editor must use the draft version and its attachment set; public catalogue detail is not a draft-editing contract.
+
+The list cursor is accepted only when it belongs to an offering in the same organization. Cross-organization offering IDs return not-found from detail reads rather than disclosing that another organization's offering exists.
+
+## Invariants
+
+- Owner/admin authorization is checked server-side on every organization-scoped read.
+- Application evidence storage references remain private.
+- Historical application approval is not a substitute for current approval state.
+- Expired approvals are reported accurately without mutating records during GET requests.
+- Managed offering detail is organization-scoped and never falls back to public catalogue reads.
+- Draft media comes from the draft version's relational MediaAttachment records; inactive assets are excluded.
+- Published versions remain immutable and separate from the editable draft.
+- These read APIs do not create inventory, holds, bookings, orders or payment state.
