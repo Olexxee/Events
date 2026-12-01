@@ -603,3 +603,164 @@ export async function listPublicOfferings(input: {
     ];
   });
 }
+
+
+export async function listOrganizationVybeOfferings(input: {
+  organizationId: string;
+  actorUserId: string;
+  limit: number;
+  cursor?: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertOrganizationAuthority(tx, {
+      organizationId: input.organizationId,
+      userId: input.actorUserId,
+      allowedRoles: ["OWNER", "ADMIN"]
+    });
+
+    if (input.cursor) {
+      const cursorOffering = await tx.vybeOffering.findFirst({
+        where: {
+          id: input.cursor,
+          providerProfile: { is: { organizationId: input.organizationId } }
+        },
+        select: { id: true }
+      });
+      if (!cursorOffering) {
+        fail(
+          "VYBE_OFFERING_CURSOR_INVALID",
+          "The offering cursor is invalid for this organization",
+          400
+        );
+      }
+    }
+
+    const rows = await tx.vybeOffering.findMany({
+      where: {
+        providerProfile: { is: { organizationId: input.organizationId } }
+      },
+      ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1,
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        category: true,
+        status: true,
+        currentPublishedVersion: true,
+        createdAt: true,
+        updatedAt: true,
+        versions: {
+          orderBy: { version: "desc" },
+          take: 2,
+          select: {
+            version: true,
+            status: true,
+            createdAt: true,
+            publishedAt: true,
+            content: true
+          }
+        }
+      }
+    });
+
+    const hasMore = rows.length > input.limit;
+    const page = rows.slice(0, input.limit);
+    return {
+      offerings: page.map((offering) => ({
+        id: offering.id,
+        category: offering.category,
+        status: offering.status,
+        currentPublishedVersion: offering.currentPublishedVersion,
+        createdAt: offering.createdAt,
+        updatedAt: offering.updatedAt,
+        draftVersion:
+          offering.versions.find((version) => version.status === "DRAFT") ??
+          null,
+        publishedVersion:
+          offering.versions.find(
+            (version) =>
+              version.status === "PUBLISHED" &&
+              version.version === offering.currentPublishedVersion
+          ) ?? null
+      })),
+      nextCursor: hasMore ? page[page.length - 1]?.id ?? null : null
+    };
+  });
+}
+
+export async function getOrganizationVybeOffering(input: {
+  organizationId: string;
+  actorUserId: string;
+  offeringId: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertOrganizationAuthority(tx, {
+      organizationId: input.organizationId,
+      userId: input.actorUserId,
+      allowedRoles: ["OWNER", "ADMIN"]
+    });
+
+    const offering = await tx.vybeOffering.findFirst({
+      where: {
+        id: input.offeringId,
+        providerProfile: { is: { organizationId: input.organizationId } }
+      },
+      select: {
+        id: true,
+        category: true,
+        status: true,
+        currentPublishedVersion: true,
+        createdAt: true,
+        updatedAt: true,
+        versions: {
+          where: { status: { in: ["DRAFT", "PUBLISHED"] } },
+          orderBy: { version: "desc" },
+          take: 2,
+          include: {
+            mediaAttachments: {
+              where: { mediaAsset: { status: "ACTIVE" } },
+              include: {
+                mediaAsset: {
+                  select: {
+                    id: true,
+                    resourceType: true,
+                    secureUrl: true,
+                    format: true,
+                    width: true,
+                    height: true,
+                    durationSeconds: true
+                  }
+                }
+              },
+              orderBy: [{ sortOrder: "asc" }, { id: "asc" }]
+            }
+          }
+        }
+      }
+    });
+
+    if (!offering) return null;
+
+    return {
+      offering: {
+        id: offering.id,
+        category: offering.category,
+        status: offering.status,
+        currentPublishedVersion: offering.currentPublishedVersion,
+        createdAt: offering.createdAt,
+        updatedAt: offering.updatedAt
+      },
+      draftVersion:
+        offering.versions.find((version) => version.status === "DRAFT") ??
+        null,
+      publishedVersion:
+        offering.versions.find(
+          (version) =>
+            version.status === "PUBLISHED" &&
+            version.version === offering.currentPublishedVersion
+        ) ?? null
+    };
+  });
+}
