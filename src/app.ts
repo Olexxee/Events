@@ -17,6 +17,7 @@ import { vybeTimeSlotsRouter } from "./modules/vybe-time-slots/vybe-time-slots.r
 import { vybeAccommodationRouter } from "./modules/vybe-accommodation/vybe-accommodation.routes.js";
 import { vybeBookingReadsRouter } from "./modules/vybe-bookings/vybe-bookings.reads.routes.js";
 import { vybeBookingCancellationsRouter } from "./modules/vybe-bookings/vybe-bookings.cancellations.routes.js";
+import { mediaRouter } from "./modules/media/media.routes.js";
 
 export interface AppDependencies {
   databasePing?: () => Promise<void>;
@@ -50,6 +51,7 @@ export function createApp(dependencies: AppDependencies = {}): Express {
   app.use(prefix, vybeAccommodationRouter);
   app.use(prefix, vybeBookingReadsRouter);
   app.use(prefix, vybeBookingCancellationsRouter);
+  app.use(prefix, mediaRouter);
 
   app.get(`${prefix}/health/ready`, async (_req, res) => {
     await databasePing();
