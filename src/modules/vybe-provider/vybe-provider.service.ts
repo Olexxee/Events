@@ -2,6 +2,8 @@ import {
   addProviderApplicationEvidence,
   changeProviderApprovalStatus,
   listMyProviderApplications,
+  listOrganizationProviderApplications,
+  listOrganizationProviderApprovals,
   listProviderApplications,
   reviewProviderApplication,
   submitProviderApplication
@@ -37,4 +39,18 @@ export async function updateVybeProviderApprovalStatus(
   input: Parameters<typeof changeProviderApprovalStatus>[0]
 ) {
   return changeProviderApprovalStatus(input);
+}
+
+export async function getOrganizationVybeProviderApplications(input: {
+  organizationId: string;
+  actorUserId: string;
+}) {
+  return listOrganizationProviderApplications(input);
+}
+
+export async function getOrganizationVybeProviderApprovals(input: {
+  organizationId: string;
+  actorUserId: string;
+}) {
+  return listOrganizationProviderApprovals(input);
 }
