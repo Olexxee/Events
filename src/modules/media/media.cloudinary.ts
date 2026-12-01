@@ -18,7 +18,13 @@ export function getCloudinaryCredentials(): CloudinaryCredentials {
   const imageUploadPreset = process.env.CLOUDINARY_IMAGE_UPLOAD_PRESET;
   const videoUploadPreset = process.env.CLOUDINARY_VIDEO_UPLOAD_PRESET;
 
-  if (!cloudName || !apiKey || !apiSecret || !imageUploadPreset || !videoUploadPreset) {
+  if (
+    !cloudName ||
+    !apiKey ||
+    !apiSecret ||
+    !imageUploadPreset ||
+    !videoUploadPreset
+  ) {
     throw new AppError(
       "MEDIA_PROVIDER_NOT_CONFIGURED",
       "Cloudinary media storage is not configured",
@@ -33,18 +39,23 @@ export function getCloudinaryCredentials(): CloudinaryCredentials {
     secure: true
   });
 
-  return { cloudName, apiKey, apiSecret, imageUploadPreset, videoUploadPreset };
-}
-
-export function signCloudinaryUpload(params: Record<string, string | number | boolean>) {
-  const credentials = getCloudinaryCredentials();
   return {
-    credentials,
-    signature: cloudinary.utils.api_sign_request(params, credentials.apiSecret)
+    cloudName,
+    apiKey,
+    apiSecret,
+    imageUploadPreset,
+    videoUploadPreset
   };
 }
 
-export async function getCloudinaryAsset(
+export function signCloudinaryUpload(
+  params: Record<string, string | number | boolean>
+) {
+  const credentials = getCloudinaryCredentials();
+  return cloudinary.utils.api_sign_request(params, credentials.apiSecret);
+}
+
+export function getCloudinaryAsset(
   publicId: string,
   resourceType: CloudinaryResourceType
 ) {
@@ -55,7 +66,7 @@ export async function getCloudinaryAsset(
   });
 }
 
-export async function destroyCloudinaryAsset(
+export function destroyCloudinaryAsset(
   publicId: string,
   resourceType: CloudinaryResourceType
 ) {
