@@ -1,11 +1,4 @@
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it
-} from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   connectDatabase,
   disconnectDatabase,
@@ -91,12 +84,14 @@ describe.skipIf(!enabled)("Domain media attachment integration", () => {
     });
   }
 
-  async function createAsset(input: {
-    organizationId?: string;
-    ownerUserId?: string;
-    purpose?: string;
-    resourceType?: "IMAGE" | "VIDEO";
-  } = {}) {
+  async function createAsset(
+    input: {
+      organizationId?: string;
+      ownerUserId?: string;
+      purpose?: string;
+      resourceType?: "IMAGE" | "VIDEO";
+    } = {}
+  ) {
     return prisma.mediaAsset.create({
       data: {
         organizationId: input.organizationId ?? organizationId,
@@ -105,7 +100,8 @@ describe.skipIf(!enabled)("Domain media attachment integration", () => {
         purpose: input.purpose ?? "EVENT_COVER",
         status: "ACTIVE",
         publicId: `events/organizations/${organizationId}/test/${crypto.randomUUID()}`,
-        secureUrl: "https://res.cloudinary.com/test/image/upload/s--signed--/test.jpg",
+        secureUrl:
+          "https://res.cloudinary.com/test/image/upload/s--signed--/test.jpg",
         format: input.resourceType === "VIDEO" ? "mp4" : "jpg",
         bytes: 1024,
         width: 1200,
@@ -223,7 +219,6 @@ describe.skipIf(!enabled)("Domain media attachment integration", () => {
       statusCode: 400
     });
   });
-
 
   it("attaches and publicly retrieves organization branding", async () => {
     const logo = await createAsset({ purpose: "ORGANIZATION_BRANDING" });
