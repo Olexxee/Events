@@ -16,7 +16,9 @@ const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 const IMAGE_FORMATS = new Set(["jpg", "jpeg", "png", "webp", "avif"]);
 const VIDEO_FORMATS = new Set(["mp4", "mov", "webm"]);
 
-function cloudinaryType(resourceType: "IMAGE" | "VIDEO"): CloudinaryResourceType {
+function cloudinaryType(
+  resourceType: "IMAGE" | "VIDEO"
+): CloudinaryResourceType {
   return resourceType === "IMAGE" ? "image" : "video";
 }
 
@@ -31,7 +33,10 @@ export async function createUploadIntent(input: {
   const timestamp = Math.floor(Date.now() / 1000);
   const expiresAt = new Date(Date.now() + UPLOAD_INTENT_TTL_MS);
   const publicId = `events/organizations/${input.organizationId}/${id}`;
-  const uploadPreset = input.resourceType === "IMAGE" ? credentials.imageUploadPreset : credentials.videoUploadPreset;
+  const uploadPreset =
+    input.resourceType === "IMAGE"
+      ? credentials.imageUploadPreset
+      : credentials.videoUploadPreset;
   const params = {
     timestamp,
     public_id: publicId,
@@ -61,7 +66,8 @@ export async function createUploadIntent(input: {
     publicId,
     resourceType: input.resourceType.toLowerCase(),
     uploadUrl: `https://api.cloudinary.com/v1_1/${credentials.cloudName}/${input.resourceType.toLowerCase()}/upload`,
-    maxBytes: input.resourceType === "IMAGE" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES,
+    maxBytes:
+      input.resourceType === "IMAGE" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES,
     expiresAt
   };
 }
@@ -72,15 +78,27 @@ export async function completeUpload(input: {
 }) {
   const asset = await db.findOwnedMediaAsset(input.assetId, input.ownerUserId);
   if (!asset) {
-    throw new AppError("MEDIA_ASSET_NOT_FOUND", "Media asset was not found", 404);
+    throw new AppError(
+      "MEDIA_ASSET_NOT_FOUND",
+      "Media asset was not found",
+      404
+    );
   }
   if (asset.status === "ACTIVE") return asset;
   if (asset.status !== "PENDING_UPLOAD") {
-    throw new AppError("MEDIA_UPLOAD_NOT_PENDING", "This upload is no longer pending", 409);
+    throw new AppError(
+      "MEDIA_UPLOAD_NOT_PENDING",
+      "This upload is no longer pending",
+      409
+    );
   }
   if (asset.expiresAt.getTime() <= Date.now()) {
     await db.expirePendingMediaAsset(asset.id, input.ownerUserId);
-    throw new AppError("MEDIA_UPLOAD_INTENT_EXPIRED", "The upload intent has expired", 410);
+    throw new AppError(
+      "MEDIA_UPLOAD_INTENT_EXPIRED",
+      "The upload intent has expired",
+      410
+    );
   }
 
   const resourceType = cloudinaryType(asset.resourceType);
@@ -97,7 +115,8 @@ export async function completeUpload(input: {
 
   const allowedFormats =
     asset.resourceType === "IMAGE" ? IMAGE_FORMATS : VIDEO_FORMATS;
-  const maxBytes = asset.resourceType === "IMAGE" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
+  const maxBytes =
+    asset.resourceType === "IMAGE" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
   const format = String(remote.format ?? "").toLowerCase();
   const bytes = Number(remote.bytes ?? 0);
   const secureUrl = buildAuthenticatedDeliveryUrl(asset.publicId, resourceType);
