@@ -263,6 +263,40 @@ async function assertAccommodationCategoryAvailable(
     );
   }
 
+  const now = new Date();
+  const localDateParts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: category.property.timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    })
+      .formatToParts(now)
+      .map((part) => [part.type, part.value])
+  );
+  const localToday = `${localDateParts.year}-${localDateParts.month}-${localDateParts.day}`;
+  const futureSupply = await tx.vybeAccommodationAllocation.findFirst({
+    where: {
+      roomCategoryId: category.id,
+      status: "ACTIVE",
+      releaseCutoffAt: { gt: now },
+      nights: {
+        some: {
+          stayDate: { gte: dateOnly(localToday) },
+          allocatedQuantity: { gt: 0 }
+        }
+      }
+    },
+    select: { id: true }
+  });
+  if (!futureSupply) {
+    fail(
+      "VYBE_ACCOMMODATION_UNAVAILABLE",
+      "This accommodation has no active future room-night allocation",
+      404
+    );
+  }
+
   const organizationLock = await tx.$queryRaw<Array<{ id: string }>>(
     Prisma.sql`SELECT id FROM organizations
       WHERE id = ${category.providerProfile.organization.id}::uuid
