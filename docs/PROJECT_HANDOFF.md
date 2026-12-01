@@ -362,3 +362,12 @@ Copy this template into the Session log at the end of each working session:
 - **Merged:** [PR #60](https://github.com/Olexxee/Events/pull/60), merge commit `8c914949b4a12a2d3d2abccf1c6471225c83564d`.
 - **Exact-head CI:** Run [#525](https://github.com/Olexxee/Events/actions/runs/46617084900) passed Prisma validation/generation/migrations, typecheck, lint, format check, PostgreSQL-backed tests and build.
 - **Next:** Implement the provider application/status workspace and managed offering list/editor in the separate event-frontend repository, using the merged organization-scoped read contracts.
+
+
+### 2026-12-01 — Category activation read and inventory audit
+
+- **Merged:** [PR #61](https://github.com/Olexxee/Events/pull/61), merge commit `8e2a6c142745ec527357f47bcb2be1dac622c799`.
+- **Exact-head CI:** Run [#533](https://github.com/Olexxee/Events/actions/runs/46620735592) passed Prisma validation/generation/migrations, typecheck, lint, format check, tests and build.
+- **New public contract:** GET `/api/v1/vybe/catalogue/categories/activation` returns all six categories with only `category`, `isActive` and `activatedAt`; internal checklist/evidence/reason data remains private.
+- **Inventory audit:** `docs/VYBE_PROVIDER_INVENTORY_MANAGEMENT_AUDIT.md` documents missing organization-scoped inventory/time-slot/accommodation reads, incomplete schedule/resource lifecycle, evidence-reference constraints and the missing publish-readiness gate.
+- **Safe next step:** Build content-only offering drafts and media attachments. Keep publish and inventory management hidden until provider inventory read/lifecycle, private evidence and readiness contracts exist.
