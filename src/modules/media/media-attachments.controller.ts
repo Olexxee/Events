@@ -11,11 +11,7 @@ export const replaceMediaAttachmentsController: RequestHandler = async (
 ) => {
   try {
     if (!req.auth) {
-      throw new AppError(
-        "UNAUTHENTICATED",
-        "Authentication is required",
-        401
-      );
+      throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
     }
     const params = getValidatedRequest<{
       params: {
