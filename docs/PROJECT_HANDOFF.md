@@ -30,6 +30,16 @@ At the end of every working session:
 
 ## 2. Current state
 
+### Latest verified snapshot — 2026-12-01
+
+- Backend `main`: `e14c918e3b60861baa2f991e9888d7e1002f518e`. Backend PR #55 latest-head CI [run #458](https://github.com/Olexxee/Events/actions/runs/46582954526) passed all checks and merged. Backend PR #54 public time-slot discovery is also merged.
+- Frontend `main`: `121f3133657cd975c30fdc6b29cc5f5f2d123e6a`. Frontend PR #30 latest-head CI [run #89](https://github.com/Olexxee/event-frontend/actions/runs/46583600890) passed tests, typecheck and build; Vercel preview check passed. Frontend PR #29 time-slot discovery is also merged. Production deployment was not verified.
+- Backend PRs #54 and #55 are merged. Frontend PRs #29 and #30 are merged. No claim is made here about post-merge production deployment.
+- Vybe customer detail now covers quantity-pool availability, timestamp-based time-slot availability and property-local accommodation room-night availability. All are read-only; no hold or booking is created by those screens.
+- Customer hold APIs exist for quantity pools, CAPACITY/EXCLUSIVE time slots and accommodation. Durable booking conversion is internal-only and requires a trusted verifier.
+- The booking aggregate still excludes accommodation. The Commerce/Payments service and API contract are not identified in this repository. Do not add checkout or browser-confirmation behavior.
+- See [Vybe Customer Booking Readiness Audit](VYBE_CUSTOMER_BOOKING_READINESS_AUDIT.md) for the complete gap matrix and safe implementation order.
+
 ### Verified repository snapshot
 
 - Backend main branch at this handoff update (2026-11-30): `78e147157f9492e5547f33414e8ef196f6522c85`.
@@ -124,13 +134,13 @@ This table tracks real integration maturity, not merely whether two modules exis
 | Ticketing ↔ Commerce | Not integrated | Ticket inventory holds and documented checkout boundary | Stable hold/commit/release contract and order-item idempotency |
 | Vybe catalogue ↔ provider governance | Implemented foundation | Provider approval, category gates, offering drafts and immutable versions | Operational rollout and category-by-category readiness |
 | Vybe catalogue ↔ inventory | Implemented foundation | Inventory models and offering/source relationships | Verify complete public discovery and purchase path per category |
-| Vybe inventory ↔ Vybe bookings | Implemented | Quantity-pool, capacity-session and exclusive-resource hold conversion | Continue lifecycle regression and operational coverage |
-| Vybe accommodation supply ↔ availability/holds | Implemented | Allocation, per-night availability and atomic multi-night holds | Room-night booking is a separate future design/approval gate |
+| Vybe inventory ↔ Vybe bookings | Internal conversion implemented | Quantity-pool, capacity-session and exclusive-resource holds convert atomically through an internal verifier port | Commerce/Payments verifier adapter and service-to-service confirmation boundary are not implemented; no customer confirmation route |
+| Vybe accommodation supply ↔ availability/holds | Implemented read-only customer discovery | Allocation, per-night availability, public room-category discovery and atomic multi-night holds | Room-night booking remains excluded from the approved booking aggregate and requires a separate design gate |
 | Vybe bookings ↔ customer cancellation | Implemented | Customer read, immutable policy snapshot, atomic cancellation and inventory release | Provider/platform cancellation remains a separate design gate |
 | Vybe bookings ↔ provider/platform cancellation | Design proposal merged; implementation not approved | [PR #43 design proposal](https://github.com/Olexxee/Events/pull/43) | Explicitly approve all nine product decisions, then implement and test |
-| Frontend ↔ backend API | Partially integrated | Public event discovery/details, identity/session handling, organization list/create, organizer application submission/status, organization context selection, managed event listing, draft creation/editing and gated publishing are integrated through typed feature API clients and the shared API client. Frontend PRs [#7](https://github.com/Olexxee/event-frontend/pull/7) through [#11](https://github.com/Olexxee/event-frontend/pull/11) are merged | Add customer attendee access/registration, ticketing/admission journeys and broader end-to-end coverage |
-| Ticketing / Vybe ↔ Payments | Not integrated | Architectural boundary and payment-verification requirements documented | Payments contracts, verified payment events and late-payment handling |
-| Commerce ↔ Payments | Not implemented | Ownership boundary defined | Checkout/payment orchestration and reconciliation contract |
+| Frontend ↔ backend API | Partially integrated | Public event discovery/details, identity/session handling, organizer workspace, Vybe catalogue/detail, quantity-pool availability, time-slot availability and accommodation room-night availability are integrated through typed API clients | Customer hold/checkout/booking journeys remain blocked on Commerce integration; customer booking list/detail/cancellation UI is not implemented |
+| Ticketing / Vybe ↔ Payments | Not integrated | Architectural boundary and payment-verification requirements documented; internal Vybe booking verifier port exists | Identify the separate Commerce/Payments service and define authenticated verification, idempotency, late-payment compensation and order-item contracts |
+| Commerce ↔ Payments | Not implemented | Ownership boundary defined; no Commerce or Payments module/service configured in Events | Identify Commerce owner/repository and define checkout/payment orchestration and reconciliation contract outside Events |
 | Payments ↔ Finance | Not implemented | Independent ownership direction | Payment settlement facts, ledger posting and reconciliation contracts |
 | Commerce ↔ Finance | Not implemented | Domain ownership direction | Order-level financial allocations and immutable commercial snapshots |
 | Events / Vybe ↔ Notifications | Not implemented end-to-end | Transactional outbox foundations and domain event patterns | Notification service, templates, delivery providers, retries and preferences |
@@ -158,6 +168,8 @@ Never claim two modules are integrated merely because they share a database or i
 
 ## 6. Important design documents
 
+- [Vybe Customer Booking Readiness Audit](VYBE_CUSTOMER_BOOKING_READINESS_AUDIT.md) — current customer hold/booking API coverage, missing Commerce/Payments integration, accommodation exclusion and implementation order.
+
 | Document | Purpose / state |
 |---|---|
 | [Product blueprint](../README.md) | Product direction, decisions and delivery phases |
@@ -173,7 +185,7 @@ Never claim two modules are integrated merely because they share a database or i
 
 ## 7. Pull request and CI ledger
 
-The backend repository has merged PRs #1–#43 and #45; PR #44 was closed without merge. The following recent PRs are especially relevant to the current handoff:
+The backend repository has merged PRs #1–#43, #45, #54 and #55; PR #44 was closed without merge. The following recent PRs are especially relevant to the current handoff:
 
 | PR | Scope | Status / evidence |
 |---|---|---|
@@ -188,6 +200,8 @@ The backend repository has merged PRs #1–#43 and #45; PR #44 was closed withou
 | [#42](https://github.com/Olexxee/Events/pull/42) | Cancellation concurrency and regression hardening | Merged |
 | [#43](https://github.com/Olexxee/Events/pull/43) | Provider/platform cancellation design gate | Merged as proposal; exact-head CI run [#403 passed](https://github.com/Olexxee/Events/actions/runs/45989662103) |
 | [#45](https://github.com/Olexxee/Events/pull/45) | Refresh project handoff and integration register | Merged; exact-head CI run [#406 passed](https://github.com/Olexxee/Events/actions/runs/45994320701) |
+| [#54](https://github.com/Olexxee/Events/pull/54) | Public time-slot occurrence discovery | Merged |
+| [#55](https://github.com/Olexxee/Events/pull/55) | Public accommodation room-category discovery and eligibility gate | Merged; exact-head CI [#458 passed](https://github.com/Olexxee/Events/actions/runs/46582954526) |
 
 Separate frontend repository delivery is tracked in [event-frontend PR #7](https://github.com/Olexxee/event-frontend/pull/7) (session restoration resilience; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408034300)), [PR #8](https://github.com/Olexxee/event-frontend/pull/8) (lockfile and `npm ci`; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408658551)), [PR #9](https://github.com/Olexxee/event-frontend/pull/9) (organizer onboarding; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46409552398)), [PR #10](https://github.com/Olexxee/event-frontend/pull/10) (organization context, managed events and gated publishing; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46410684169)), and [PR #11](https://github.com/Olexxee/event-frontend/pull/11) (event draft create/edit and timezone conversion; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46411870700)). All five are merged. Frontend main CI [run #43](https://github.com/Olexxee/event-frontend/actions/runs/46411960248) also passed.
 
@@ -233,24 +247,38 @@ For older backend PRs, use the [repository pull request history](https://github.
 - Vybe provider governance, catalogue, quantity-pool inventory, time-slot inventory, accommodation supply/availability/holds and booking lifecycle slices implemented.
 - Detailed decisions and PR history are retained in the linked design documents and GitHub PR history. Add precise session dates and stop points when verified; do not fabricate historical entries.
 
+### 2026-12-01 — Vybe customer discovery and booking readiness
+
+- **Focus:** Finish the customer-facing read-only availability paths across quantity-pool, time-slot and accommodation inventory; audit the remaining customer booking boundary.
+- **Starting backend main SHA:** `4421a56fc78cba009c321127827dcb61c502e07a`.
+- **Backend PR #54:** Public offering-scoped time-slot occurrence discovery merged. Latest fix head passed schema/migration validation, typecheck, lint, format, tests and build.
+- **Backend PR #55:** Public offering-scoped accommodation room-category discovery merged at `e14c918e3b60861baa2f991e9888d7e1002f518e). Exact-head CI [run #458](https://github.com/Olexxee/Events/actions/runs/46582954526) passed. The shared eligibility gate now verifies current published accommodation content, property timezone, active category/provider/location approval and active future room-night supply.
+- **Frontend PR #29:** Customer time-slot discovery and availability merged at `62c62e26cfeb63c785d6d60fb1381a9ffd3b7f96`.
+- **Frontend PR #30:** Property-local accommodation date selection and per-night availability merged at `121f3133657cd975c30fdc6b29cc5f5f2d123e6a`. Exact-head CI [run #89](https://github.com/Olexxee/event-frontend/actions/runs/46583600890) passed tests, typecheck and build; Vercel preview check passed. Production deployment was not verified.
+- **Customer booking audit:** Hold APIs exist for quantity-pool, capacity-session, exclusive-resource and accommodation inventory. Durable booking conversion remains internal-only and requires the trusted verifier port. There is no Commerce/Payments adapter or public booking confirmation route. The approved booking aggregate excludes accommodation room-night conversion.
+- **Decisions preserved:** No checkout/payment implementation inside Events; no browser-supplied booking confirmation; no booking controls until the trusted Commerce/Payments boundary exists; accommodation stays remain read-only under the approved MVP booking scope.
+- **Failures / risks:** Offering media references still have no configured storage/public URL resolver. No external Commerce/Payments repository, service name or API contract has been identified.
+- **Stopped at:** All customer availability views are read-only and merged. The booking conversion and external checkout boundary is the next blocker.
+- **Exact next action:** Identify the external Commerce owner/repository or authorize defining its API contract first. Then implement the server-to-server verifier adapter and customer booking handoff; keep accommodation booking as a separate design gate.
+
 ## 9. Next actions
 
 ### Immediate
 
-1. **Approve or revise the nine provider/platform cancellation product decisions** recorded in the merged PR #43 design document. No implementation before approval.
-2. **Fix CI formatting behavior.** Remove the selected-file `prettier --write` step from CI; CI should only check formatting.
-3. **Enforce repository governance.** Configure branch protection/ruleset for `main`, requiring the CI checks and preventing unreviewed direct changes as appropriate.
+1. Identify the separate Commerce owner/repository and its current API contract, or explicitly authorize defining the Commerce API contract before integration. Do not invent endpoints, auth or payment states.
+2. Keep the Vybe booking confirmation verifier internal. Define authenticated server-to-server confirmation, order-item idempotency, zero-value order verification, paid-payment verification and late-payment-after-hold-expiry compensation before adding any confirmation route.
+3. Keep accommodation room-night booking excluded from the current booking aggregate until its separate multi-night conversion/release design is approved.
+4. Keep customer booking controls hidden until the Commerce/Payments handoff can create a real durable booking.
 
 ### After the immediate work
 
-4. Implement provider/platform cancellation only after the design decisions are approved.
-5. Audit remaining Vybe provider operations and category activation readiness.
-6. Complete Ticketing issuance, transfer, QR admission and check-in.
-7. Design Commerce as the cross-domain checkout/order coordinator.
-8. Design and implement independent Payments after Commerce contracts are stable.
-9. Design Finance independently from Payments.
-10. Plan Connect and operational support/trust workflows.
-11. Continue the separate frontend integration by defining and implementing the customer attendee access/registration journey against the existing Event Access and Ticketing contracts. Do not add checkout/payment until the separate payment system is approved and integrated.
+5. Implement the approved Commerce/Payments adapter and trusted server-to-server booking confirmation boundary.
+6. Build the customer hold/checkout handoff and booking list/detail/cancellation UI against the real contracts.
+7. Resolve Vybe media delivery after selecting/configuring a storage provider; never treat arbitrary `mediaRefs` strings as public URLs.
+8. Implement provider/platform cancellation only after the product decisions in PR #43 are approved.
+9. Complete Ticketing issuance, transfer, QR admission and check-in.
+10. Design Finance independently from Payments.
+11. Continue Event attendee access/registration and organizer operations; plan Connect and support/trust workflows separately.
 
 ## 10. Session closeout template
 
