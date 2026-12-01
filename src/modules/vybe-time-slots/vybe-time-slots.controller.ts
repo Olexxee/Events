@@ -9,6 +9,7 @@ import {
   createVybeTimeSlotResource,
   createVybeTimeSlotResourceGroup,
   getVybeTimeSlotAvailability,
+  discoverVybePublicTimeSlotOccurrences,
   getVybeTimeSlotResourceAvailability,
   createVybeTimeSlotResourceHold,
   releaseVybeTimeSlotHold
@@ -140,6 +141,28 @@ export const getVybeTimeSlotAvailabilityController: RequestHandler = async (
     }>(res).params;
     const availability = await getVybeTimeSlotAvailability(occurrenceId);
     return successResponse(res, { availability });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const discoverVybePublicTimeSlotOccurrencesController: RequestHandler = async (
+  _req,
+  res,
+  next
+) => {
+  try {
+    const { offeringId } = getValidatedRequest<{
+      params: { offeringId: string };
+    }>(res).params;
+    const query = getValidatedRequest<{
+      query: { from: string; to: string; limit: number };
+    }>(res).query;
+    const result = await discoverVybePublicTimeSlotOccurrences({
+      offeringId,
+      ...query
+    });
+    return successResponse(res, result);
   } catch (error) {
     return next(error);
   }
