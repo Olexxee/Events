@@ -274,7 +274,7 @@ describe.skipIf(!enabled)("Ticketing organizer management PostgreSQL integration
         newCapacity: 12,
         reason: "Verified venue capacity increase"
       });
-    expect(increased.status).toBe(201);
+    expect(increased.status).toBe(200);
     expect(increased.body.data.ticketType.capacity).toBe(12);
 
     const stale = await request(app)
