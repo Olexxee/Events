@@ -13,6 +13,10 @@ Updated: 2026-12-02
 - [ ] Wire trusted Commerce commit/release and provider fulfilment only after the reservation contract is implemented; do not expose commit as a customer API.
 - [ ] Keep alcoholic beverages, delivery, event allocations, variable-weight items, batch/expiry tracking and payments out of this slice.
 
+- [x] Add organization-scoped, cursor-paginated provider reads for locations, sellable variants/current price versions, stock balances and movement history in this phase.
+- [ ] Build the provider-side inventory workspace UI on top of these APIs.
+- [ ] Add location/variant pause and update lifecycle operations, with active holds protected from unsafe changes.
+
 This is the implementation queue, not a statement that listed capabilities already exist. Keep work dependency-ordered and update this file as items are merged.
 
 ## Completed: Ticketing inventory, organizer API, and organizer UI

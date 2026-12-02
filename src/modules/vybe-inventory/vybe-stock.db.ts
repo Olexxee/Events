@@ -599,3 +599,250 @@ export async function listVybeProviderStock(input: {
     });
   });
 }
+
+
+async function getAuthorizedStockProviderProfile(
+  tx: Prisma.TransactionClient,
+  input: { organizationId: string; actorUserId: string }
+) {
+  await assertOrganizationAuthority(tx, {
+    organizationId: input.organizationId,
+    userId: input.actorUserId,
+    allowedRoles: ["OWNER", "ADMIN"]
+  });
+  const profile = await tx.vybeProviderProfile.findUnique({
+    where: { organizationId: input.organizationId }
+  });
+  if (!profile || profile.status !== "ACTIVE") {
+    fail(
+      "VYBE_PROVIDER_PROFILE_REQUIRED",
+      "An active Vybe provider profile is required",
+      403
+    );
+  }
+  return profile;
+}
+
+export async function listVybeProviderLocations(input: {
+  organizationId: string;
+  actorUserId: string;
+  status?: "ACTIVE" | "PAUSED";
+  cursor?: string;
+  limit: number;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const profile = await getAuthorizedStockProviderProfile(tx, input);
+    const where = {
+      providerProfileId: profile.id,
+      ...(input.status ? { status: input.status } : {})
+    };
+    if (input.cursor) {
+      const cursor = await tx.vybeFulfilmentLocation.findFirst({
+        where: { id: input.cursor, ...where },
+        select: { id: true }
+      });
+      if (!cursor) {
+        fail("INVALID_CURSOR", "The location cursor is not valid", 400);
+      }
+    }
+    const records = await tx.vybeFulfilmentLocation.findMany({
+      where,
+      ...(input.cursor
+        ? { cursor: { id: input.cursor }, skip: 1 }
+        : {}),
+      take: input.limit + 1,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        addressLine: true,
+        city: true,
+        state: true,
+        country: true,
+        timezone: true,
+        fulfilmentMode: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true
+      }
+    });
+    const hasMore = records.length > input.limit;
+    const items = hasMore ? records.slice(0, input.limit) : records;
+    return {
+      items,
+      nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null,
+      hasMore
+    };
+  });
+}
+
+export async function listVybeProviderVariants(input: {
+  organizationId: string;
+  actorUserId: string;
+  status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
+  offeringId?: string;
+  cursor?: string;
+  limit: number;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const profile = await getAuthorizedStockProviderProfile(tx, input);
+    const where = {
+      offering: {
+        providerProfileId: profile.id,
+        ...(input.offeringId ? { id: input.offeringId } : {})
+      },
+      ...(input.status ? { status: input.status } : {})
+    };
+    if (input.cursor) {
+      const cursor = await tx.vybeSellableVariant.findFirst({
+        where: { id: input.cursor, ...where },
+        select: { id: true }
+      });
+      if (!cursor) {
+        fail("INVALID_CURSOR", "The variant cursor is not valid", 400);
+      }
+    }
+    const records = await tx.vybeSellableVariant.findMany({
+      where,
+      ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        offeringId: true,
+        sku: true,
+        name: true,
+        unitLabel: true,
+        unitsPerSellable: true,
+        currentVersion: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        offering: {
+          select: {
+            id: true,
+            category: true,
+            status: true,
+            currentPublishedVersion: true
+          }
+        },
+        versions: {
+          orderBy: { version: "desc" },
+          take: 1,
+          select: {
+            id: true,
+            version: true,
+            name: true,
+            unitLabel: true,
+            unitsPerSellable: true,
+            amountMinor: true,
+            currency: true,
+            pricingUnit: true,
+            createdAt: true
+          }
+        },
+        stockBalances: {
+          orderBy: { updatedAt: "desc" },
+          select: {
+            id: true,
+            onHandQuantity: true,
+            quarantinedQuantity: true,
+            heldQuantity: true,
+            committedQuantity: true,
+            createdAt: true,
+            updatedAt: true,
+            location: {
+              select: {
+                id: true,
+                code: true,
+                name: true,
+                status: true,
+                city: true,
+                state: true,
+                country: true
+              }
+            }
+          }
+        }
+      }
+    });
+    const hasMore = records.length > input.limit;
+    const page = hasMore ? records.slice(0, input.limit) : records;
+    const items = page.map((variant) => {
+      const { versions, ...record } = variant;
+      const currentPriceVersion = versions[0]
+        ? {
+            ...versions[0],
+            amountMinor: versions[0].amountMinor.toString()
+          }
+        : null;
+      return { ...record, currentPriceVersion };
+    });
+    return {
+      items,
+      nextCursor: hasMore ? (page.at(-1)?.id ?? null) : null,
+      hasMore
+    };
+  });
+}
+
+export async function listVybeStockMovements(input: {
+  organizationId: string;
+  actorUserId: string;
+  variantId?: string;
+  locationId?: string;
+  movementType?: StockMovementType;
+  cursor?: string;
+  limit: number;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const profile = await getAuthorizedStockProviderProfile(tx, input);
+    const where = {
+      variant: { offering: { providerProfileId: profile.id } },
+      location: { providerProfileId: profile.id },
+      ...(input.variantId ? { variantId: input.variantId } : {}),
+      ...(input.locationId ? { locationId: input.locationId } : {}),
+      ...(input.movementType ? { movementType: input.movementType } : {})
+    };
+    if (input.cursor) {
+      const cursor = await tx.vybeStockMovement.findFirst({
+        where: { id: input.cursor, ...where },
+        select: { id: true }
+      });
+      if (!cursor) {
+        fail("INVALID_CURSOR", "The stock movement cursor is not valid", 400);
+      }
+    }
+    const records = await tx.vybeStockMovement.findMany({
+      where,
+      ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        balanceId: true,
+        variantId: true,
+        locationId: true,
+        actorUserId: true,
+        movementType: true,
+        quantity: true,
+        reason: true,
+        createdAt: true,
+        actor: { select: { id: true } },
+        variant: { select: { id: true, sku: true, name: true } },
+        location: { select: { id: true, code: true, name: true } }
+      }
+    });
+    const hasMore = records.length > input.limit;
+    const items = hasMore ? records.slice(0, input.limit) : records;
+    return {
+      items,
+      nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null,
+      hasMore
+    };
+  });
+}
