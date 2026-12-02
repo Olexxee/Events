@@ -33,11 +33,16 @@ Both P1 defects, the P2 hold-lifecycle findings, and the organizer management AP
 | Public/current-user catalogue read | `GET /events/:eventId/ticket-types` | Implemented |
 | Hold creation | `POST /events/:eventId/ticket-holds` | Implemented |
 | Hold release | `POST /ticket-holds/:id/release` | Implemented |
-| Price/benefit version 1 | `TicketTypeVersion` | Implemented |
+| Immutable version update | `POST /managed/events/:eventId/ticket-types/:ticketTypeId/versions` | Implemented in PR #72 |
+| Sales-rule update | `PATCH /managed/events/:eventId/ticket-types/:ticketTypeId/sales-rules` | Implemented in PR #72 |
+| Ticket-type lifecycle | `PATCH /managed/events/:eventId/ticket-types/:ticketTypeId/status` | Implemented in PR #72 |
+| Capacity adjustment | `POST /managed/events/:eventId/ticket-types/:ticketTypeId/capacity-adjustments` | Implemented in PR #72 |
+| Organizer hold inspection | `GET /managed/events/:eventId/ticket-holds` | Implemented in PR #72 |
+| Price/benefit versions | `TicketTypeVersion` | Immutable snapshots; version updates create a new row |
 | Inventory availability | capacity − issued quantity − active unexpired holds | Derived |
 | Atomic multi-type hold | Serializable transaction; sorted `FOR UPDATE` locks | Implemented |
 | Hold expiry | Ten-minute hold; stale holds expired synchronously during allocation | Implemented |
-| Audit/outbox | Creation and release transitions | Implemented |
+| Audit/outbox | Creation, release, version, sales-rule, lifecycle, and capacity transitions | Implemented |
 
 The Ticketing router is mounted under the API version prefix in `src/app.ts`. The route handlers authenticate the caller and validate request bodies before invoking the service/database layer.
 
