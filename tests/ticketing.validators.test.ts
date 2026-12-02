@@ -3,7 +3,11 @@ import { createTicketTypeSchema } from "../src/modules/ticketing/ticketing.valid
 
 const validRequest = {
   params: { eventId: "d9428888-122b-4a0c-a6e3-6bb8cb84a6f2" },
-  body: { name: "General Admission", priceMinor: "250000", capacity: 100 }
+  body: {
+    name: "General Admission",
+    priceMinor: "250000",
+    capacity: 100
+  }
 };
 
 describe("ticket type request validation", () => {
