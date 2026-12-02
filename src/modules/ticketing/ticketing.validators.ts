@@ -81,7 +81,7 @@ export const createTicketTypeVersionSchema = z.object({
     name: z.string().trim().min(2).max(120),
     description: z.string().trim().max(2000).nullable().optional(),
     admissionClass: z.string().trim().max(120).nullable().optional(),
-    priceMinor: z.string().regex(/^\\d{1,18}$/),
+      priceMinor: z.string().regex(/^\d{1,18}$/),
     currency: z.literal("NGN").default("NGN"),
     benefits: z.array(benefitSchema).max(30).optional(),
     transferable: z.boolean().optional()
