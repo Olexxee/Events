@@ -59,7 +59,15 @@ Reserved seating, seat maps, section-level seat assignment, dynamic pricing, wai
 - Expiry is enforced synchronously on every allocation decision; a background worker is for cleanup and notifications, not correctness.
 - Repeated checkout/payment callbacks are idempotent and cannot duplicate holds, order items, tickets, or inventory consumption.
 
-A checkout containing multiple ticket types must either reserve all requested ticket quantities atomically or fail without leaving a partial hold. Mixed ticket + hospitality checkout belongs to Commerce orchestration and must coordinate independent domain holds with a compensating release strategy; it must not create a false atomicity claim across independent services.
+A checkout containing multiple ticket types must either reserve all requested ticket quantities atomically or fail without leaving a partial hold. A mixed Ticketing + Vybe checkout belongs to Commerce orchestration and must coordinate independent domain reservations with a compensating release strategy; it must not create a false atomicity claim across independent services.
+
+### Ticketing and Vybe integration boundary
+
+Vybe owns provider offerings and service fulfilment. Its inventory is intentionally category-specific: quantity pools for allocated stock, capacity/exclusive time-slot occurrences for scheduled services, and room-night availability for accommodation. Vybe holds and confirmed bookings are not ticket inventory and must not be represented by `TicketHold` or `Ticket` records.
+
+A future Commerce basket may contain both admission order items and Vybe booking order items. Commerce coordinates each domain through explicit service contracts, stores the returned reservation references against its own order items, and compensates by releasing successful reservations if another domain cannot reserve. It must not query or mutate Ticketing or Vybe tables directly, and neither module should import the other's persistence layer.
+
+After Commerce has a confirmed free order or Payments has verified a paid order item, Commerce invokes the owning module's idempotent fulfilment contract: Ticketing consumes its hold and issues admission credentials; Vybe converts its own source hold into a booking. Each module retains its own lifecycle, audit history, outbox events, cancellation rules, and operational permissions. Payment integration remains deferred until the separate Payments boundary is ready.
 
 ## 4. Access and purchase eligibility
 
@@ -220,7 +228,7 @@ Internal service contracts:
 - Assigned seating, seat maps, dynamic pricing, waitlists, ticket resale, and transfer fees.
 - Offline QR scanning and conflict resolution.
 - External ticket inventory integrations.
-- Hospitality inventory and combined ticket/hospitality checkout implementation.
+- Vybe inventory integration and combined Ticketing/Vybe checkout implementation.
 - Bulk guest lists, unregistered recipient claims, and identity-document KYC.
 - Advanced fraud scoring and device fingerprinting.
 
@@ -235,7 +243,7 @@ The following defaults are recommended for MVP. Approving them will authorize th
 5. **Transfer policy:** approve transfers only for eligible ISSUED tickets before admission cutoff, with recipient acceptance and regenerated QR credential; no resale or transfer fee in MVP.
 6. **Admission security:** approve online-only QR validation, one successful check-in per ticket, re-entry disabled by default, and event-scoped staff permissions.
 7. **Refund consequences:** approve that full refund/cancellation invalidates the affected ticket after Payments confirms the outcome; partial refunds must identify exact ticket/quantity impact; checked-in tickets require exception review.
-8. **Ticket benefits:** approve versioned ticket entitlements with quantity/time limits and atomic redemption; hospitality reservations remain a separate fulfilment record.
+8. **Ticket benefits:** approve versioned ticket entitlements with quantity/time limits and atomic redemption; Vybe reservations remain separate fulfilment records.
 9. **Ticket price changes:** approve immutable purchase snapshots; price/benefit changes after sales start create a new version and never alter prior purchases.
 10. **Currency:** approve NGN as the initial launch currency while keeping currency explicit on every price/order snapshot; multi-currency remains deferred.
 
