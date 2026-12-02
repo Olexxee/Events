@@ -4,9 +4,7 @@ import {
   disconnectDatabase,
   getPrismaClient
 } from "../src/infrastructure/database/prisma.js";
-import {
-  listOrganizationOrganizerApplications
-} from "../src/modules/organizers/organizers.db.js";
+import { listOrganizationOrganizerApplications } from "../src/modules/organizers/organizers.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
@@ -41,52 +39,49 @@ describe.skipIf(!enabled)(
       return { user, organization };
     }
 
-    it(
-      "allows active owners and admins to read organization application history",
-      async () => {
-        const { user, organization } = await createOrganization();
-        const admin = await prisma.user.create({
-          data: { email: `organizer-admin-${crypto.randomUUID()}@events.test` }
-        });
-        await prisma.organizationMembership.create({
-          data: {
-            organizationId: organization.id,
-            userId: admin.id,
-            role: "ADMIN",
-            status: "ACTIVE"
-          }
-        });
-        const application = await prisma.organizerApplication.create({
-          data: {
-            organizationId: organization.id,
-            applicantUserId: user.id,
-            applicationMessage:
-              "We organize recurring community and cultural events."
-          }
-        });
-
-        const [ownerResults, adminResults] = await Promise.all([
-          listOrganizationOrganizerApplications({
-            organizationId: organization.id,
-            actorUserId: user.id
-          }),
-          listOrganizationOrganizerApplications({
-            organizationId: organization.id,
-            actorUserId: admin.id
-          })
-        ]);
-
-        expect(ownerResults).toHaveLength(1);
-        expect(adminResults).toHaveLength(1);
-        expect(ownerResults[0]).toMatchObject({
-          id: application.id,
+    it("allows active owners and admins to read organization application history", async () => {
+      const { user, organization } = await createOrganization();
+      const admin = await prisma.user.create({
+        data: { email: `organizer-admin-${crypto.randomUUID()}@events.test` }
+      });
+      await prisma.organizationMembership.create({
+        data: {
           organizationId: organization.id,
-          status: "SUBMITTED"
-        });
-        expect(ownerResults[0]).not.toHaveProperty("applicationMessage");
-        expect(ownerResults[0]).not.toHaveProperty("applicantUserId");
-      }
-    );
+          userId: admin.id,
+          role: "ADMIN",
+          status: "ACTIVE"
+        }
+      });
+      const application = await prisma.organizerApplication.create({
+        data: {
+          organizationId: organization.id,
+          applicantUserId: user.id,
+          applicationMessage:
+            "We organize recurring community and cultural events."
+        }
+      });
+
+      const [ownerResults, adminResults] = await Promise.all([
+        listOrganizationOrganizerApplications({
+          organizationId: organization.id,
+          actorUserId: user.id
+        }),
+        listOrganizationOrganizerApplications({
+          organizationId: organization.id,
+          actorUserId: admin.id
+        })
+      ]);
+
+      expect(ownerResults).toHaveLength(1);
+      expect(adminResults).toHaveLength(1);
+      expect(ownerResults[0]).toMatchObject({
+        id: application.id,
+        organizationId: organization.id,
+        status: "SUBMITTED"
+      });
+      expect(ownerResults[0]).not.toHaveProperty("applicationMessage");
+      expect(ownerResults[0]).not.toHaveProperty("applicantUserId");
+    });
 
     it("rejects active members without owner or admin authority", async () => {
       const { organization } = await createOrganization();
