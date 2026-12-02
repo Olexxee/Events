@@ -8,7 +8,7 @@ const environmentSchema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     API_PREFIX: z
       .string()
-      .regex(/^\\/[a-zA-Z0-9/_-]*$/)
+      .regex(/^\/[a-zA-Z0-9/_-]*$/)
       .default("/api/v1"),
     DATABASE_URL: z
       .string()
