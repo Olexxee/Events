@@ -241,7 +241,9 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     await ticketType(10);
     for (const status of ["SALES_PAUSED", "ONGOING"] as const) {
       await prisma.event.update({ where: { id: eventId }, data: { status } });
-      await expect(listManagedTicketTypes(eventId, ownerId)).resolves.toHaveLength(1);
+      await expect(
+        listManagedTicketTypes(eventId, ownerId)
+      ).resolves.toHaveLength(1);
     }
     await prisma.event.update({
       where: { id: eventId },
