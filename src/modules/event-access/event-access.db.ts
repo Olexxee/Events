@@ -699,7 +699,9 @@ export async function issueInvitation(input: {
     const expiresAt = new Date(
       Math.min(
         Date.now() + Math.min(input.expiresInDays ?? 7, 7) * 86400000,
-        Math.max(...event.schedules.map((schedule) => schedule.endsAt.getTime()))
+        Math.max(
+          ...event.schedules.map((schedule) => schedule.endsAt.getTime())
+        )
       )
     );
     if (expiresAt <= new Date()) {
@@ -784,13 +786,23 @@ export async function resendInvitation(input: {
       }
     });
     if (!invitation) {
-      throw new AppError("INVITATION_NOT_FOUND", "Invitation was not found", 404);
+      throw new AppError(
+        "INVITATION_NOT_FOUND",
+        "Invitation was not found",
+        404
+      );
     }
     if (invitation.status !== "PENDING" || invitation.expiresAt <= new Date()) {
-      fail("INVITATION_NOT_RESENDABLE", "Only unexpired pending invitations can be resent");
+      fail(
+        "INVITATION_NOT_RESENDABLE",
+        "Only unexpired pending invitations can be resent"
+      );
     }
     if (invitation.deliveryStatus !== "FAILED") {
-      fail("INVITATION_DELIVERY_NOT_FAILED", "Only failed invitation deliveries can be resent");
+      fail(
+        "INVITATION_DELIVERY_NOT_FAILED",
+        "Only failed invitation deliveries can be resent"
+      );
     }
 
     const recentRetries = await tx.outboxMessage.count({
