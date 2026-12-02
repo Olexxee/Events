@@ -35,6 +35,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install --global npm@11
+      - name: Preview Nodemailer lockfile update
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          git diff -- package-lock.json
       - run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
       - run: npm rebuild esbuild @prisma/client prisma @prisma/engines
       - name: Validate Prisma schema
