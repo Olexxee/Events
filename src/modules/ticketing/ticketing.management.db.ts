@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { Prisma, type TicketHoldStatus, type TicketTypeStatus } from "@prisma/client";
+import {
+  Prisma,
+  type TicketHoldStatus,
+  type TicketTypeStatus
+} from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { assertEventManagerAccess } from "./ticketing.db.js";
@@ -11,10 +15,24 @@ function fail(code: string, message: string, status = 409): never {
 }
 
 function asManagedTicketType<
-  T extends { versions: { version: number; name: string; description: string | null; admissionClass: string | null; unitPriceMinor: bigint; currency: string; benefits: Prisma.JsonValue; transferable: boolean }[]; currentVersion: number }
+  T extends {
+    versions: {
+      version: number;
+      name: string;
+      description: string | null;
+      admissionClass: string | null;
+      unitPriceMinor: bigint;
+      currency: string;
+      benefits: Prisma.JsonValue;
+      transferable: boolean;
+    }[];
+    currentVersion: number;
+  }
 >(ticketType: T) {
   const { versions, ...rest } = ticketType;
-  const version = versions.find((item) => item.version === ticketType.currentVersion);
+  const version = versions.find(
+    (item) => item.version === ticketType.currentVersion
+  );
   return {
     ...rest,
     currentVersion: version ? asPublicVersion(version) : null
@@ -155,7 +173,9 @@ export async function createTicketTypeVersion(input: {
     const versionNumber = ticketType.currentVersion + 1;
     const price = BigInt(input.priceMinor);
     const description =
-      input.description === undefined ? previous.description : input.description;
+      input.description === undefined
+        ? previous.description
+        : input.description;
     const admissionClass =
       input.admissionClass === undefined
         ? previous.admissionClass
@@ -312,9 +332,13 @@ export async function changeTicketTypeStatus(input: {
       input.eventId,
       input.ticketTypeId
     );
-    if (ticketType.status === input.status) return asManagedTicketType(ticketType);
+    if (ticketType.status === input.status)
+      return asManagedTicketType(ticketType);
     if (ticketType.status === "ARCHIVED") {
-      fail("TICKET_TYPE_ARCHIVED", "Archived ticket types cannot be reactivated");
+      fail(
+        "TICKET_TYPE_ARCHIVED",
+        "Archived ticket types cannot be reactivated"
+      );
     }
 
     if (input.status === "ACTIVE") {
@@ -394,7 +418,8 @@ export async function adjustTicketTypeCapacity(input: {
         "Ticket capacity has changed; reload inventory before adjusting it"
       );
     }
-    if (ticketType.capacity === input.newCapacity) return asManagedTicketType(ticketType);
+    if (ticketType.capacity === input.newCapacity)
+      return asManagedTicketType(ticketType);
     if (input.newCapacity > ticketType.capacity) {
       if (
         ticketType.status === "ARCHIVED" ||
