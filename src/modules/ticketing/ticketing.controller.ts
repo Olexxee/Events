@@ -46,7 +46,7 @@ export const listTicketTypesController: RequestHandler = async (
       res
     ).params;
     return successResponse(res, {
-      ticketTypes: await service.listTicketTypes(eventId, actor(req))
+      ticketTypes: await service.listTicketTypes(eventId, req.auth?.subjectId ?? null)
     });
   } catch (error) {
     return next(error);
