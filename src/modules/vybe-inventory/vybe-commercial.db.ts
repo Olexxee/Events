@@ -378,7 +378,10 @@ export async function createVybeStockQuote(input: {
         }
       });
       const availableQuantity = balance
-        ? balance.onHandQuantity - balance.quarantinedQuantity
+        ? balance.onHandQuantity -
+          balance.quarantinedQuantity -
+          balance.heldQuantity -
+          balance.committedQuantity
         : 0;
       if (availableQuantity < input.quantity) {
         fail(

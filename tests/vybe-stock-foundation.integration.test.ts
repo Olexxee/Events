@@ -13,6 +13,11 @@ import {
   createVybeSellableVariantVersion,
   createVybeStockQuote
 } from "../src/modules/vybe-inventory/vybe-commercial.db.js";
+import {
+  createVybeStockReservation,
+  expireVybeStockReservations,
+  releaseVybeStockReservation
+} from "../src/modules/vybe-inventory/vybe-reservations.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
@@ -493,6 +498,186 @@ describe.skipIf(!enabled)(
       ).rejects.toMatchObject({
         code: "VYBE_AGE_RESTRICTED_DRINKS_UNSUPPORTED"
       });
+    });
+
+    it("holds quoted stock once and releases it exactly once", async () => {
+      await recordVybeStockMovement({
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        movementType: "RECEIPT",
+        quantity: 5,
+        idempotencyKey: `reservation-stock-${crypto.randomUUID()}`,
+        reason: "Initial stock for reservation test"
+      });
+      const quote = await createVybeStockQuote({
+        customerUserId: ownerId,
+        variantId,
+        locationId,
+        quantity: 2,
+        idempotencyKey: `reservation-quote-${crypto.randomUUID()}`
+      });
+      const idempotencyKey = `reservation-${crypto.randomUUID()}`;
+      const input = {
+        customerUserId: ownerId,
+        quoteReference: quote.quoteReference,
+        idempotencyKey
+      };
+      const first = await createVybeStockReservation(input);
+      const retry = await createVybeStockReservation(input);
+
+      expect(retry.reservation.id).toBe(first.reservation.id);
+      expect(first.reservation.status).toBe("ACTIVE_HOLD");
+      expect(first.balance.heldQuantity).toBe(2);
+      expect(first.balance.onHandQuantity).toBe(5);
+
+      const released = await releaseVybeStockReservation({
+        reservationId: first.reservation.id,
+        customerUserId: ownerId
+      });
+      const releaseRetry = await releaseVybeStockReservation({
+        reservationId: first.reservation.id,
+        customerUserId: ownerId
+      });
+      expect(released.reservation.status).toBe("RELEASED");
+      expect(releaseRetry.reservation.status).toBe("RELEASED");
+      expect(releaseRetry.balance.heldQuantity).toBe(0);
+      expect(releaseRetry.balance.onHandQuantity).toBe(5);
+    });
+
+    it("prevents concurrent quotes from overselling the same location stock", async () => {
+      await recordVybeStockMovement({
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        movementType: "RECEIPT",
+        quantity: 5,
+        idempotencyKey: `concurrent-reservation-stock-${crypto.randomUUID()}`,
+        reason: "Initial stock for concurrent reservation test"
+      });
+      const [firstQuote, secondQuote] = await Promise.all([
+        createVybeStockQuote({
+          customerUserId: ownerId,
+          variantId,
+          locationId,
+          quantity: 3,
+          idempotencyKey: `concurrent-quote-a-${crypto.randomUUID()}`
+        }),
+        createVybeStockQuote({
+          customerUserId: ownerId,
+          variantId,
+          locationId,
+          quantity: 3,
+          idempotencyKey: `concurrent-quote-b-${crypto.randomUUID()}`
+        })
+      ]);
+      const results = await Promise.allSettled([
+        createVybeStockReservation({
+          customerUserId: ownerId,
+          quoteReference: firstQuote.quoteReference,
+          idempotencyKey: `concurrent-hold-a-${crypto.randomUUID()}`
+        }),
+        createVybeStockReservation({
+          customerUserId: ownerId,
+          quoteReference: secondQuote.quoteReference,
+          idempotencyKey: `concurrent-hold-b-${crypto.randomUUID()}`
+        })
+      ]);
+
+      expect(
+        results.filter((result) => result.status === "fulfilled")
+      ).toHaveLength(1);
+      expect(
+        results.filter((result) => result.status === "rejected")
+      ).toHaveLength(1);
+      const balance = await prisma.vybeStockBalance.findUniqueOrThrow({
+        where: { variantId_locationId: { variantId, locationId } }
+      });
+      expect(balance.heldQuantity).toBe(3);
+      expect(balance.onHandQuantity).toBe(5);
+    });
+
+    it("releases expired holds through the independent reservation sweep", async () => {
+      await recordVybeStockMovement({
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        movementType: "RECEIPT",
+        quantity: 4,
+        idempotencyKey: `expiry-stock-${crypto.randomUUID()}`,
+        reason: "Initial stock for reservation expiry test"
+      });
+      const quote = await createVybeStockQuote({
+        customerUserId: ownerId,
+        variantId,
+        locationId,
+        quantity: 2,
+        idempotencyKey: `expiry-quote-${crypto.randomUUID()}`
+      });
+      const reservation = await createVybeStockReservation({
+        customerUserId: ownerId,
+        quoteReference: quote.quoteReference,
+        idempotencyKey: `expiry-hold-${crypto.randomUUID()}`
+      });
+      await prisma.$executeRaw`
+        UPDATE "vybe_stock_reservations"
+        SET "expires_at" = "created_at" + INTERVAL '1 millisecond'
+        WHERE "id" = ${reservation.reservation.id}::uuid
+      `;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      const result = await expireVybeStockReservations();
+      const expired = await prisma.vybeStockReservation.findUniqueOrThrow({
+        where: { id: reservation.reservation.id }
+      });
+      const balance = await prisma.vybeStockBalance.findUniqueOrThrow({
+        where: { id: reservation.balance.id }
+      });
+      expect(result.expired).toBe(1);
+      expect(expired.status).toBe("EXPIRED");
+      expect(balance.heldQuantity).toBe(0);
+    });
+
+    it("rejects holds against a stale variant price quote", async () => {
+      await recordVybeStockMovement({
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        movementType: "RECEIPT",
+        quantity: 4,
+        idempotencyKey: `stale-stock-${crypto.randomUUID()}`,
+        reason: "Initial stock for stale quote test"
+      });
+      const quote = await createVybeStockQuote({
+        customerUserId: ownerId,
+        variantId,
+        locationId,
+        quantity: 2,
+        idempotencyKey: `stale-quote-${crypto.randomUUID()}`
+      });
+      await createVybeSellableVariantVersion({
+        organizationId,
+        actorUserId: ownerId,
+        variantId,
+        name: "Cola 330ml",
+        unitLabel: "can",
+        unitsPerSellable: 1,
+        amountMinor: "2100",
+        currency: "NGN",
+        idempotencyKey: `stale-price-${crypto.randomUUID()}`
+      });
+
+      await expect(
+        createVybeStockReservation({
+          customerUserId: ownerId,
+          quoteReference: quote.quoteReference,
+          idempotencyKey: `stale-hold-${crypto.randomUUID()}`
+        })
+      ).rejects.toMatchObject({ code: "VYBE_QUOTE_STALE" });
+      const balance = await prisma.vybeStockBalance.findUniqueOrThrow({
+        where: { variantId_locationId: { variantId, locationId } }
+      });
+      expect(balance.heldQuantity).toBe(0);
     });
 
     it("rejects stock writes from non-members of the provider organization", async () => {
