@@ -17,7 +17,49 @@ import {
   releaseVybeInventoryHoldSchema
 } from "./vybe-inventory.validators.js";
 
+import {
+  createVybeFulfilmentLocationController,
+  createVybeSellableVariantController,
+  listVybeProviderStockController,
+  recordVybeStockMovementController
+} from "./vybe-stock.controller.js";
+import {
+  createVybeFulfilmentLocationSchema,
+  createVybeSellableVariantSchema,
+  listVybeProviderStockSchema,
+  recordVybeStockMovementSchema
+} from "./vybe-stock.validators.js";
+
 export const vybeInventoryRouter = Router();
+
+vybeInventoryRouter.get(
+  "/vybe/inventory/stock",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(listVybeProviderStockSchema),
+  listVybeProviderStockController
+);
+vybeInventoryRouter.post(
+  "/vybe/inventory/locations",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(createVybeFulfilmentLocationSchema),
+  createVybeFulfilmentLocationController
+);
+vybeInventoryRouter.post(
+  "/vybe/inventory/variants",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(createVybeSellableVariantSchema),
+  createVybeSellableVariantController
+);
+vybeInventoryRouter.post(
+  "/vybe/inventory/stock-movements",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(recordVybeStockMovementSchema),
+  recordVybeStockMovementController
+);
 
 vybeInventoryRouter.get(
   "/vybe/offerings/:offeringId/availability",

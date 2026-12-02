@@ -2,6 +2,16 @@
 
 Updated: 2026-12-02
 
+## Active implementation: Vybe food and beverage stock foundation
+
+- [x] Merge the food and beverage inventory design gate in [PR #78](https://github.com/Olexxee/Events/pull/78) after exact-head CI passed.
+- [ ] Implement organization-scoped sellable variants and approved fulfilment locations.
+- [ ] Implement location + variant stock balances and append-only movement ledger with database constraints.
+- [ ] Add PostgreSQL tests for movement idempotency, quarantine, stock non-negativity, authorization and audit/outbox atomicity.
+- [ ] Add stock reservations bound to variant, location and server-issued quote; this remains a separate next slice.
+- [ ] Wire trusted Commerce commit/release and provider fulfilment only after the reservation contract is implemented.
+- [ ] Keep alcoholic beverages, delivery, event allocations, variable-weight items, batch/expiry tracking and payments out of this slice.
+
 This is the implementation queue, not a statement that listed capabilities already exist. Keep work dependency-ordered and update this file as items are merged.
 
 ## Completed: Ticketing inventory, organizer API, and organizer UI
