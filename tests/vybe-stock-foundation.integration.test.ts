@@ -318,7 +318,6 @@ describe.skipIf(!enabled)(
       ).rejects.toBeDefined();
     });
 
-
     it("quotes immutable variant prices and preserves old quote snapshots", async () => {
       await recordVybeStockMovement({
         actorUserId: ownerId,

@@ -21,15 +21,15 @@ function normalized(value: string) {
   return value.trim().replace(/\s+/g, " ");
 }
 
-function assertNonAgeRestrictedDrinks(offering: Awaited<ReturnType<typeof assertOfferingCanTrade>>) {
+function assertNonAgeRestrictedDrinks(
+  offering: Awaited<ReturnType<typeof assertOfferingCanTrade>>
+) {
   if (offering.category !== "DRINKS") return;
   const published = offering.versions.find(
     (version) => version.version === offering.currentPublishedVersion
   );
   const content = published?.content as Record<string, unknown> | undefined;
-  const attributes = content?.attributes as
-    | Record<string, unknown>
-    | undefined;
+  const attributes = content?.attributes as Record<string, unknown> | undefined;
   if (attributes?.ageRestricted !== false) {
     fail(
       "VYBE_AGE_RESTRICTED_DRINKS_UNSUPPORTED",

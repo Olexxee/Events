@@ -25,9 +25,7 @@ function assertNonAgeRestrictedDrinks(
     (version) => version.version === offering.currentPublishedVersion
   );
   const content = published?.content as Record<string, unknown> | undefined;
-  const attributes = content?.attributes as
-    | Record<string, unknown>
-    | undefined;
+  const attributes = content?.attributes as Record<string, unknown> | undefined;
   if (attributes?.ageRestricted !== false) {
     fail(
       "VYBE_AGE_RESTRICTED_DRINKS_UNSUPPORTED",
@@ -50,8 +48,7 @@ function assertLocationMatchesOffering(
   );
   const content = published?.content as Record<string, unknown> | undefined;
   const offeringLocation = content?.location as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   if (
     String(offeringLocation?.city ?? "").toLowerCase() !==
       location.city.toLowerCase() ||
@@ -119,10 +116,12 @@ async function recordCommercialEvent(
   });
 }
 
-function serializeQuote<T extends {
-  unitAmountMinor: bigint;
-  lineAmountMinor: bigint;
-}>(quote: T) {
+function serializeQuote<
+  T extends {
+    unitAmountMinor: bigint;
+    lineAmountMinor: bigint;
+  }
+>(quote: T) {
   return {
     ...quote,
     unitAmountMinor: quote.unitAmountMinor.toString(),
@@ -161,7 +160,11 @@ export async function createVybeSellableVariantVersion(input: {
       include: { offering: { include: { providerProfile: true } } }
     });
     if (!variant) {
-      fail("VYBE_STOCK_VARIANT_NOT_FOUND", "The sellable variant was not found", 404);
+      fail(
+        "VYBE_STOCK_VARIANT_NOT_FOUND",
+        "The sellable variant was not found",
+        404
+      );
     }
 
     await assertOrganizationAuthority(tx, {
@@ -171,7 +174,9 @@ export async function createVybeSellableVariantVersion(input: {
     });
     const offering = await assertOfferingCanTrade(tx, variant.offeringId);
     assertNonAgeRestrictedDrinks(offering);
-    if (variant.offering.providerProfile.organizationId !== input.organizationId) {
+    if (
+      variant.offering.providerProfile.organizationId !== input.organizationId
+    ) {
       fail(
         "VYBE_INVENTORY_FORBIDDEN",
         "Only the offering's provider organization may version its variants",
@@ -301,170 +306,168 @@ export async function createVybeStockQuote(input: {
 
   try {
     return await prisma.$transaction(async (tx) => {
-    const prior = await tx.vybeStockQuote.findUnique({
-      where: {
-        customerUserId_idempotencyKey: {
-          customerUserId: input.customerUserId,
-          idempotencyKey: input.idempotencyKey
+      const prior = await tx.vybeStockQuote.findUnique({
+        where: {
+          customerUserId_idempotencyKey: {
+            customerUserId: input.customerUserId,
+            idempotencyKey: input.idempotencyKey
+          }
         }
+      });
+      if (prior) {
+        if (prior.requestHash !== requestHash) {
+          fail(
+            "IDEMPOTENCY_KEY_REUSED",
+            "This idempotency key was already used for a different quote"
+          );
+        }
+        return serializeQuote(prior);
       }
-    });
-    if (prior) {
-      if (prior.requestHash !== requestHash) {
+
+      const variant = await tx.vybeSellableVariant.findUnique({
+        where: { id: input.variantId },
+        include: { offering: { include: { providerProfile: true } } }
+      });
+      const location = await tx.vybeFulfilmentLocation.findUnique({
+        where: { id: input.locationId }
+      });
+      if (!variant || !location) {
         fail(
-          "IDEMPOTENCY_KEY_REUSED",
-          "This idempotency key was already used for a different quote"
+          "VYBE_STOCK_RESOURCE_NOT_FOUND",
+          "The sellable variant or fulfilment location was not found",
+          404
         );
       }
-      return serializeQuote(prior);
-    }
-
-    const variant = await tx.vybeSellableVariant.findUnique({
-      where: { id: input.variantId },
-      include: { offering: { include: { providerProfile: true } } }
-    });
-    const location = await tx.vybeFulfilmentLocation.findUnique({
-      where: { id: input.locationId }
-    });
-    if (!variant || !location) {
-      fail(
-        "VYBE_STOCK_RESOURCE_NOT_FOUND",
-        "The sellable variant or fulfilment location was not found",
-        404
-      );
-    }
-    if (
-      variant.status !== "ACTIVE" ||
-      location.status !== "ACTIVE" ||
-      variant.offering.providerProfileId !== location.providerProfileId
-    ) {
-      fail(
-        "VYBE_STOCK_RESOURCE_UNAVAILABLE",
-        "The active variant and fulfilment location must belong to the same provider"
-      );
-    }
-
-    const offering = await assertOfferingCanTrade(tx, variant.offeringId);
-    assertNonAgeRestrictedDrinks(offering);
-    assertLocationMatchesOffering(offering, location);
-
-    const version = await tx.vybeSellableVariantVersion.findUnique({
-      where: {
-        variantId_version: {
-          variantId: variant.id,
-          version: variant.currentVersion
-        }
+      if (
+        variant.status !== "ACTIVE" ||
+        location.status !== "ACTIVE" ||
+        variant.offering.providerProfileId !== location.providerProfileId
+      ) {
+        fail(
+          "VYBE_STOCK_RESOURCE_UNAVAILABLE",
+          "The active variant and fulfilment location must belong to the same provider"
+        );
       }
-    });
-    if (!version) {
-      fail(
-        "VYBE_VARIANT_PRICE_VERSION_REQUIRED",
-        "The sellable variant has no current commercial version",
-        409
-      );
-    }
 
-    const balance = await tx.vybeStockBalance.findUnique({
-      where: {
-        variantId_locationId: {
-          variantId: variant.id,
-          locationId: location.id
+      const offering = await assertOfferingCanTrade(tx, variant.offeringId);
+      assertNonAgeRestrictedDrinks(offering);
+      assertLocationMatchesOffering(offering, location);
+
+      const version = await tx.vybeSellableVariantVersion.findUnique({
+        where: {
+          variantId_version: {
+            variantId: variant.id,
+            version: variant.currentVersion
+          }
         }
+      });
+      if (!version) {
+        fail(
+          "VYBE_VARIANT_PRICE_VERSION_REQUIRED",
+          "The sellable variant has no current commercial version",
+          409
+        );
       }
-    });
-    const availableQuantity = balance
-      ? balance.onHandQuantity - balance.quarantinedQuantity
-      : 0;
-    if (availableQuantity < input.quantity) {
-      fail(
-        "VYBE_STOCK_INSUFFICIENT_AVAILABLE",
-        "There is not enough available stock at the selected fulfilment location"
-      );
-    }
 
-    const unitAmountMinor = version.amountMinor;
-    const lineAmountMinor = unitAmountMinor * BigInt(input.quantity);
-    if (lineAmountMinor > MAX_LINE_AMOUNT_MINOR) {
-      fail(
-        "VYBE_QUOTE_AMOUNT_OUT_OF_RANGE",
-        "The calculated quote exceeds the supported NGN amount range",
-        422
-      );
-    }
+      const balance = await tx.vybeStockBalance.findUnique({
+        where: {
+          variantId_locationId: {
+            variantId: variant.id,
+            locationId: location.id
+          }
+        }
+      });
+      const availableQuantity = balance
+        ? balance.onHandQuantity - balance.quarantinedQuantity
+        : 0;
+      if (availableQuantity < input.quantity) {
+        fail(
+          "VYBE_STOCK_INSUFFICIENT_AVAILABLE",
+          "There is not enough available stock at the selected fulfilment location"
+        );
+      }
 
-    const quoteReference = `VYQ-${randomUUID()
-      .replace(/-/g, "")
-      .slice(0, 24)
-      .toUpperCase()}`;
-    const expiresAt = new Date(
-      Date.now() + QUOTE_TTL_SECONDS * 1000
-    );
-    const snapshot = {
-      quoteReference,
-      offeringSnapshot: getOfferingCommercialSnapshot(offering),
-      customerUserId: input.customerUserId,
-      offeringId: offering.id,
-      offeringVersion: offering.currentPublishedVersion,
-      variantId: variant.id,
-      variantVersion: version.version,
-      sku: variant.sku,
-      name: version.name,
-      unitLabel: version.unitLabel,
-      unitsPerSellable: version.unitsPerSellable,
-      locationId: location.id,
-      locationName: location.name,
-      fulfilmentMode: location.fulfilmentMode,
-      quantity: input.quantity,
-      unitAmountMinor: unitAmountMinor.toString(),
-      lineAmountMinor: lineAmountMinor.toString(),
-      currency: version.currency,
-      pricingUnit: version.pricingUnit,
-      expiresAt: expiresAt.toISOString()
-    };
+      const unitAmountMinor = version.amountMinor;
+      const lineAmountMinor = unitAmountMinor * BigInt(input.quantity);
+      if (lineAmountMinor > MAX_LINE_AMOUNT_MINOR) {
+        fail(
+          "VYBE_QUOTE_AMOUNT_OUT_OF_RANGE",
+          "The calculated quote exceeds the supported NGN amount range",
+          422
+        );
+      }
 
-    const quote = await tx.vybeStockQuote.create({
-      data: {
+      const quoteReference = `VYQ-${randomUUID()
+        .replace(/-/g, "")
+        .slice(0, 24)
+        .toUpperCase()}`;
+      const expiresAt = new Date(Date.now() + QUOTE_TTL_SECONDS * 1000);
+      const snapshot = {
         quoteReference,
+        offeringSnapshot: getOfferingCommercialSnapshot(offering),
         customerUserId: input.customerUserId,
         offeringId: offering.id,
-        offeringVersion: offering.currentPublishedVersion!,
+        offeringVersion: offering.currentPublishedVersion,
         variantId: variant.id,
         variantVersion: version.version,
+        sku: variant.sku,
+        name: version.name,
+        unitLabel: version.unitLabel,
+        unitsPerSellable: version.unitsPerSellable,
         locationId: location.id,
+        locationName: location.name,
+        fulfilmentMode: location.fulfilmentMode,
         quantity: input.quantity,
-        unitAmountMinor,
-        lineAmountMinor,
-        currency: version.currency,
-        pricingUnit: version.pricingUnit,
-        idempotencyKey: input.idempotencyKey,
-        requestHash,
-        snapshot,
-        expiresAt
-      }
-    });
-
-    await recordCommercialEvent(tx, {
-      actorUserId: input.customerUserId,
-      action: "vybe.stock.quote_issued",
-      resourceType: "vybe_stock_quote",
-      resourceId: quote.id,
-      aggregateType: "vybe_stock_quote",
-      aggregateId: quote.id,
-      eventType: "vybe.stock.quote_issued.v1",
-      key: `vybe.stock.quote:${quote.id}:issued`,
-      payload: {
-        quoteReference: quote.quoteReference,
-        variantId: variant.id,
-        variantVersion: version.version,
-        locationId: location.id,
-        quantity: input.quantity,
+        unitAmountMinor: unitAmountMinor.toString(),
         lineAmountMinor: lineAmountMinor.toString(),
         currency: version.currency,
+        pricingUnit: version.pricingUnit,
         expiresAt: expiresAt.toISOString()
-      }
-    });
+      };
 
-    return serializeQuote(quote);
+      const quote = await tx.vybeStockQuote.create({
+        data: {
+          quoteReference,
+          customerUserId: input.customerUserId,
+          offeringId: offering.id,
+          offeringVersion: offering.currentPublishedVersion!,
+          variantId: variant.id,
+          variantVersion: version.version,
+          locationId: location.id,
+          quantity: input.quantity,
+          unitAmountMinor,
+          lineAmountMinor,
+          currency: version.currency,
+          pricingUnit: version.pricingUnit,
+          idempotencyKey: input.idempotencyKey,
+          requestHash,
+          snapshot,
+          expiresAt
+        }
+      });
+
+      await recordCommercialEvent(tx, {
+        actorUserId: input.customerUserId,
+        action: "vybe.stock.quote_issued",
+        resourceType: "vybe_stock_quote",
+        resourceId: quote.id,
+        aggregateType: "vybe_stock_quote",
+        aggregateId: quote.id,
+        eventType: "vybe.stock.quote_issued.v1",
+        key: `vybe.stock.quote:${quote.id}:issued`,
+        payload: {
+          quoteReference: quote.quoteReference,
+          variantId: variant.id,
+          variantVersion: version.version,
+          locationId: location.id,
+          quantity: input.quantity,
+          lineAmountMinor: lineAmountMinor.toString(),
+          currency: version.currency,
+          expiresAt: expiresAt.toISOString()
+        }
+      });
+
+      return serializeQuote(quote);
     });
   } catch (error) {
     if (

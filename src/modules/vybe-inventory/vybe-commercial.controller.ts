@@ -14,32 +14,29 @@ function requireAuth(req: Parameters<RequestHandler>[0]) {
   return req.auth;
 }
 
-export const createVybeSellableVariantVersionController: RequestHandler = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const auth = requireAuth(req);
-    const { variantId } = getValidatedRequest<{
-      params: { variantId: string };
-    }>(res).params;
-    const body = getValidatedRequest<{
-      body: Omit<
-        Parameters<typeof createVybeSellableVariantVersion>[0],
-        "actorUserId" | "variantId"
-      >;
-    }>(res).body;
-    const version = await createVybeSellableVariantVersion({
-      ...body,
-      variantId,
-      actorUserId: auth.subjectId
-    });
-    return successResponse(res, { version }, 201);
-  } catch (error) {
-    return next(error);
-  }
-};
+export const createVybeSellableVariantVersionController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { variantId } = getValidatedRequest<{
+        params: { variantId: string };
+      }>(res).params;
+      const body = getValidatedRequest<{
+        body: Omit<
+          Parameters<typeof createVybeSellableVariantVersion>[0],
+          "actorUserId" | "variantId"
+        >;
+      }>(res).body;
+      const version = await createVybeSellableVariantVersion({
+        ...body,
+        variantId,
+        actorUserId: auth.subjectId
+      });
+      return successResponse(res, { version }, 201);
+    } catch (error) {
+      return next(error);
+    }
+  };
 
 export const createVybeStockQuoteController: RequestHandler = async (
   req,
@@ -49,10 +46,7 @@ export const createVybeStockQuoteController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const body = getValidatedRequest<{
-      body: Omit<
-        Parameters<typeof createVybeStockQuote>[0],
-        "customerUserId"
-      >;
+      body: Omit<Parameters<typeof createVybeStockQuote>[0], "customerUserId">;
     }>(res).body;
     const quote = await createVybeStockQuote({
       ...body,
