@@ -227,7 +227,10 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     await ticketType(10);
     await prisma.eventSchedule.updateMany({
       where: { eventId },
-      data: { endsAt: new Date(Date.now() - 60_000) }
+      data: {
+        startsAt: new Date(Date.now() - 120_000),
+        endsAt: new Date(Date.now() - 60_000)
+      }
     });
     await expect(listTicketTypes(eventId, ownerId)).rejects.toMatchObject({
       code: "EVENT_ADMISSION_CLOSED"
