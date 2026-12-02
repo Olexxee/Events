@@ -252,7 +252,6 @@ async function processMessage(
       await tx.eventInvitation.updateMany({
         where: {
           id: invitation.id,
-          status: "PENDING",
           deliveryStatus: "QUEUED"
         },
         data: {
