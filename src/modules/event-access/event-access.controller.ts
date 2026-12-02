@@ -64,12 +64,7 @@ export const listInvitationsController = run(async (req, res) => {
     query: {
       cursor?: string;
       limit: number;
-      status?:
-        | "PENDING"
-        | "ACCEPTED"
-        | "DECLINED"
-        | "EXPIRED"
-        | "REVOKED";
+      status?: "PENDING" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "REVOKED";
     };
   }>(res);
   const page = await service.listInvitations(
