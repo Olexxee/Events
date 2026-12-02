@@ -165,7 +165,7 @@ export async function createTicketType(input: {
   });
 }
 
-export async function listTicketTypes(eventId: string, userId: string) {
+export async function listTicketTypes(eventId: string, userId: string | null) {
   return prisma.$transaction(async (tx) => {
     const event = await tx.event.findUnique({
       where: { id: eventId },
@@ -183,6 +183,16 @@ export async function listTicketTypes(eventId: string, userId: string) {
     if (!event || event.status === "DRAFT")
       throw new AppError("EVENT_NOT_FOUND", "Event was not found", 404);
     if (
+      !userId &&
+      (event.visibility !== "PUBLIC" || event.accessPolicy !== "OPEN")
+    ) {
+      fail(
+        "AUTHENTICATION_REQUIRED",
+        "Sign in to view ticket options for this event",
+        401
+      );
+    }
+    if (
       event.status !== "PUBLISHED" ||
       event.moderationStatus !== "CLEAR" ||
       event.organization.status !== "ACTIVE" ||
@@ -196,13 +206,22 @@ export async function listTicketTypes(eventId: string, userId: string) {
     );
     if (!latestScheduleEnd || latestScheduleEnd <= new Date())
       fail("EVENT_ADMISSION_CLOSED", "The event admission window has ended");
-    const user = await tx.user.findUnique({
-      where: { id: userId },
-      select: { status: true }
-    });
-    if (!user || user.status !== "ACTIVE")
-      fail("ACCOUNT_INACTIVE", "An active account is required", 403);
+    if (userId) {
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { status: true }
+      });
+      if (!user || user.status !== "ACTIVE")
+        fail("ACCOUNT_INACTIVE", "An active account is required", 403);
+    }
     if (requiresTicketAccessGrant(event)) {
+      if (!userId) {
+        fail(
+          "AUTHENTICATION_REQUIRED",
+          "Sign in with an approved account to view ticket options",
+          401
+        );
+      }
       const allowedSources = allowedTicketGrantSources(event);
       const grant = await tx.eventAccessGrant.findFirst({
         where: {
