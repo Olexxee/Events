@@ -28,7 +28,9 @@ describe("ticketing request validation", () => {
   it.each(["", "-1", "+1", "1.00", " 250000", "250000 ", "1000000000000000000", "\\d250"])(
     "rejects invalid minor-unit price %j",
     (priceMinor) => {
-      expect(createTicketTypeSchema.safeParse(ticketTypePayload(priceMinor)).success).toBe(false);
+      expect(
+        createTicketTypeSchema.safeParse(ticketTypePayload(priceMinor)).success
+      ).toBe(false);
     }
   );
 });
