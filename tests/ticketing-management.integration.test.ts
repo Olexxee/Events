@@ -276,9 +276,7 @@ describe.skipIf(!enabled)("Ticketing management integration", () => {
         reason: "Reduce oversupply"
       });
     expect(rejected.status).toBe(409);
-    expect(rejected.body.error.code).toBe(
-      "TICKET_CAPACITY_BELOW_COMMITTED"
-    );
+    expect(rejected.body.error.code).toBe("TICKET_CAPACITY_BELOW_COMMITTED");
 
     const increased = await request(app)
       .post(`${typePath()}/capacity-adjustments`)
