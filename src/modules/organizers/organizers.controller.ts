@@ -5,6 +5,7 @@ import { successResponse } from "../../shared/responses/success-response.js";
 import {
   applyForOrganizerAccess,
   getMyOrganizerApplications,
+  getOrganizationOrganizerApplications,
   getOrganizerApplications,
   reviewOrganizerApplication
 } from "./organizers.service.js";
@@ -89,3 +90,26 @@ export const decideOrganizerApplicationController: RequestHandler = async (
     return next(error);
   }
 };
+
+export const organizationOrganizerApplicationsController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      if (!req.auth) {
+        throw new AppError(
+          "UNAUTHENTICATED",
+          "Authentication is required",
+          401
+        );
+      }
+      const { organizationId } = getValidatedRequest<{
+        params: { organizationId: string };
+      }>(res).params;
+      const applications = await getOrganizationOrganizerApplications({
+        organizationId,
+        actorUserId: req.auth.subjectId
+      });
+      return successResponse(res, { applications });
+    } catch (error) {
+      return next(error);
+    }
+  };

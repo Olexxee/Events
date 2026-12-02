@@ -21,6 +21,12 @@ export const submitOrganizerApplicationSchema = z.object({
   query: z.object({})
 });
 
+export const organizationOrganizerApplicationReadSchema = z.object({
+  params: z.object({ organizationId: uuidSchema }),
+  query: z.object({}),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
+
 export const decideOrganizerApplicationSchema = z.object({
   body: z.object({
     decision: z.enum(["APPROVED", "REJECTED"]),

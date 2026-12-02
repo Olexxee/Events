@@ -1,6 +1,7 @@
 import {
   decideOrganizerApplication as decideApplication,
   listMyOrganizerApplications,
+  listOrganizationOrganizerApplications,
   listOrganizerApplications,
   submitOrganizerApplication
 } from "./organizers.db.js";
@@ -29,4 +30,11 @@ export async function reviewOrganizerApplication(input: {
   reason: string;
 }) {
   return decideApplication(input);
+}
+
+export async function getOrganizationOrganizerApplications(input: {
+  organizationId: string;
+  actorUserId: string;
+}) {
+  return listOrganizationOrganizerApplications(input);
 }

@@ -1,6 +1,7 @@
 import type { OrganizerApplicationStatus } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
+import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 
 const ACTIVE_APPLICATION_STATUSES: OrganizerApplicationStatus[] = [
   "SUBMITTED",
@@ -232,5 +233,32 @@ export async function decideOrganizerApplication(input: {
     });
 
     return application;
+  });
+}
+
+export async function listOrganizationOrganizerApplications(input: {
+  organizationId: string;
+  actorUserId: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertOrganizationAuthority(tx, {
+      organizationId: input.organizationId,
+      userId: input.actorUserId,
+      allowedRoles: ["OWNER", "ADMIN"]
+    });
+
+    return tx.organizerApplication.findMany({
+      where: { organizationId: input.organizationId },
+      select: {
+        id: true,
+        organizationId: true,
+        status: true,
+        submittedAt: true,
+        reviewedAt: true,
+        decisionReason: true
+      },
+      orderBy: [{ submittedAt: "desc" }, { id: "desc" }]
+    });
   });
 }
