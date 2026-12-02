@@ -68,7 +68,6 @@ export const holdSchema = z.object({
 });
 export const holdIdSchema = z.object({ params: z.object({ id: uuid }) });
 
-
 const ticketTypeStatusSchema = z.enum(["ACTIVE", "PAUSED", "ARCHIVED"]);
 export const ticketTypeManagementParamsSchema = z.object({
   params: z.object({ eventId: uuid, ticketTypeId: uuid })
@@ -92,14 +91,21 @@ export const updateTicketTypeSalesRulesSchema = z.object({
   params: z.object({ eventId: uuid, ticketTypeId: uuid }),
   body: z
     .object({
-      salesStartsAt: z.string().datetime({ offset: true }).nullable().optional(),
+      salesStartsAt: z
+        .string()
+        .datetime({ offset: true })
+        .nullable()
+        .optional(),
       salesEndsAt: z.string().datetime({ offset: true }).nullable().optional(),
       minPerOrder: z.number().int().min(1).max(100).optional(),
       maxPerOrder: z.number().int().min(1).max(100).optional()
     })
-    .refine((value) => Object.values(value).some((item) => item !== undefined), {
-      message: "At least one sales rule must be supplied"
-    })
+    .refine(
+      (value) => Object.values(value).some((item) => item !== undefined),
+      {
+        message: "At least one sales rule must be supplied"
+      }
+    )
     .refine(
       (value) =>
         !value.salesStartsAt ||
