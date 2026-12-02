@@ -267,6 +267,39 @@ enum VybeInventoryPoolStatus {
   @@map("vybe_inventory_pool_status")
 }
 
+enum VybeSellableVariantStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+
+  @@map("vybe_sellable_variant_status")
+}
+
+enum VybeFulfilmentLocationStatus {
+  ACTIVE
+  PAUSED
+
+  @@map("vybe_fulfilment_location_status")
+}
+
+enum VybeFulfilmentMode {
+  PICKUP
+  ONSITE_SERVICE
+
+  @@map("vybe_fulfilment_mode")
+}
+
+enum VybeStockMovementType {
+  RECEIPT
+  ADJUSTMENT_IN
+  ADJUSTMENT_OUT
+  QUARANTINE
+  RELEASE_QUARANTINE
+  WASTE
+
+  @@map("vybe_stock_movement_type")
+}
+
 enum VybeInventoryHoldStatus {
   ACTIVE
   RELEASED
@@ -867,6 +900,7 @@ model VybeProviderProfile {
   accommodationProperties     VybeAccommodationProperty[]
   accommodationRoomCategories VybeAccommodationRoomCategory[]
   bookings                    VybeBooking[]
+  fulfilmentLocations         VybeFulfilmentLocation[]
 
   @@map("vybe_provider_profiles")
 }
@@ -994,6 +1028,7 @@ model VybeOffering {
   bookings                  VybeBooking[]
   timeSlotResourceGroups    VybeTimeSlotResourceGroup[]
   accommodationRoomCategory VybeAccommodationRoomCategory?
+  sellableVariants          VybeSellableVariant[]
 
   @@unique([id, providerProfileId], map: "vybe_offerings_id_provider_profile_key")
   @@index([providerProfileId, category, status], map: "vybe_offerings_provider_category_status_idx")
@@ -1309,6 +1344,89 @@ model VybeCategoryActivation {
   activatedBy       User?        @relation("VybeCategoryActivationActor", fields: [activatedByUserId], references: [id], onDelete: Restrict)
 
   @@map("vybe_category_activations")
+}
+
+model VybeSellableVariant {
+  id                String                    @id @default(uuid()) @db.Uuid
+  offeringId        String                    @map("offering_id") @db.Uuid
+  sku               String                    @db.VarChar(80)
+  name              String                    @db.VarChar(160)
+  unitLabel         String                    @map("unit_label") @db.VarChar(40)
+  unitsPerSellable  Int                       @default(1) @map("units_per_sellable")
+  status            VybeSellableVariantStatus @default(ACTIVE)
+  createdByUserId   String                    @map("created_by_user_id") @db.Uuid
+  createdAt         DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  offering          VybeOffering              @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  stockBalances     VybeStockBalance[]
+  stockMovements    VybeStockMovement[]
+
+  @@unique([offeringId, sku], map: "vybe_sellable_variants_offering_sku_key")
+  @@index([offeringId, status, createdAt], map: "vybe_sellable_variants_offering_status_idx")
+  @@map("vybe_sellable_variants")
+}
+
+model VybeFulfilmentLocation {
+  id                String                         @id @default(uuid()) @db.Uuid
+  providerProfileId String                         @map("provider_profile_id") @db.Uuid
+  code              String                         @db.VarChar(80)
+  name              String                         @db.VarChar(160)
+  addressLine       String?                        @map("address_line") @db.VarChar(300)
+  city              String                         @db.VarChar(100)
+  state             String                         @db.VarChar(100)
+  country           String                         @db.VarChar(100)
+  timezone          String                         @db.VarChar(80)
+  fulfilmentMode   VybeFulfilmentMode              @default(PICKUP) @map("fulfilment_mode")
+  status            VybeFulfilmentLocationStatus   @default(ACTIVE)
+  createdByUserId   String                         @map("created_by_user_id") @db.Uuid
+  createdAt         DateTime                       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  providerProfile   VybeProviderProfile            @relation(fields: [providerProfileId], references: [id], onDelete: Restrict)
+  stockBalances    VybeStockBalance[]
+  stockMovements   VybeStockMovement[]
+
+  @@unique([providerProfileId, code], map: "vybe_fulfilment_locations_provider_code_key")
+  @@index([providerProfileId, status, city], map: "vybe_fulfilment_locations_provider_status_idx")
+  @@map("vybe_fulfilment_locations")
+}
+
+model VybeStockBalance {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  variantId           String                 @map("variant_id") @db.Uuid
+  locationId          String                 @map("location_id") @db.Uuid
+  onHandQuantity      Int                    @default(0) @map("on_hand_quantity")
+  quarantinedQuantity Int                    @default(0) @map("quarantined_quantity")
+  createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  variant             VybeSellableVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  location            VybeFulfilmentLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  movements           VybeStockMovement[]
+
+  @@unique([variantId, locationId], map: "vybe_stock_balances_variant_location_key")
+  @@index([locationId, updatedAt], map: "vybe_stock_balances_location_updated_idx")
+  @@map("vybe_stock_balances")
+}
+
+model VybeStockMovement {
+  id               String                @id @default(uuid()) @db.Uuid
+  balanceId        String                @map("balance_id") @db.Uuid
+  variantId        String                @map("variant_id") @db.Uuid
+  locationId       String                @map("location_id") @db.Uuid
+  actorUserId      String                @map("actor_user_id") @db.Uuid
+  movementType     VybeStockMovementType @map("movement_type")
+  quantity         Int
+  idempotencyKey   String                @map("idempotency_key") @db.VarChar(128)
+  reason           String                @db.VarChar(1000)
+  evidenceReference String?              @map("evidence_reference") @db.VarChar(1000)
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  balance          VybeStockBalance      @relation(fields: [balanceId], references: [id], onDelete: Restrict)
+  variant          VybeSellableVariant   @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  location         VybeFulfilmentLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@unique([actorUserId, idempotencyKey], map: "vybe_stock_movements_actor_idempotency_key")
+  @@index([balanceId, createdAt], map: "vybe_stock_movements_balance_created_idx")
+  @@index([variantId, locationId, createdAt], map: "vybe_stock_movements_variant_location_created_idx")
+  @@map("vybe_stock_movements")
 }
 
 model VybeInventoryPool {

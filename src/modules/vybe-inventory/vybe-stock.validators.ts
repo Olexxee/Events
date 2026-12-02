@@ -1,0 +1,66 @@
+import { z } from "zod";
+
+const uuid = z.string().uuid();
+const shortText = (max: number) => z.string().trim().min(1).max(max);
+
+export const createVybeFulfilmentLocationSchema = z.object({
+  params: z.object({}),
+  query: z.object({}),
+  body: z
+    .object({
+      organizationId: uuid,
+      code: shortText(80),
+      name: shortText(160),
+      addressLine: z.string().trim().max(300).optional(),
+      city: shortText(100),
+      state: shortText(100),
+      country: shortText(100),
+      timezone: shortText(80),
+      fulfilmentMode: z.enum(["PICKUP", "ONSITE_SERVICE"]).default("PICKUP")
+    })
+    .strict()
+});
+
+export const createVybeSellableVariantSchema = z.object({
+  params: z.object({}),
+  query: z.object({}),
+  body: z
+    .object({
+      organizationId: uuid,
+      offeringId: uuid,
+      sku: shortText(80),
+      name: shortText(160),
+      unitLabel: shortText(40),
+      unitsPerSellable: z.number().int().min(1).max(10000).default(1)
+    })
+    .strict()
+});
+
+export const recordVybeStockMovementSchema = z.object({
+  params: z.object({}),
+  query: z.object({}),
+  body: z
+    .object({
+      variantId: uuid,
+      locationId: uuid,
+      movementType: z.enum([
+        "RECEIPT",
+        "ADJUSTMENT_IN",
+        "ADJUSTMENT_OUT",
+        "QUARANTINE",
+        "RELEASE_QUARANTINE",
+        "WASTE"
+      ]),
+      quantity: z.number().int().min(1).max(100000),
+      idempotencyKey: z.string().trim().min(16).max(128),
+      reason: z.string().trim().min(15).max(1000),
+      evidenceReference: z.string().trim().min(5).max(1000).optional()
+    })
+    .strict()
+});
+
+export const listVybeProviderStockSchema = z.object({
+  params: z.object({}),
+  query: z.object({ organizationId: uuid }),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
