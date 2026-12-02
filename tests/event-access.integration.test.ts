@@ -146,9 +146,12 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
     expect(retry.id).not.toBe(firstSuccess.value.id);
 
     await submitRequest(eventId, secondRequester.id, "Second requester.");
-    const firstRequestPage = await listRequests(eventId, organization.id, ownerId, {
-      limit: 1
-    });
+    const firstRequestPage = await listRequests(
+      eventId,
+      organization.id,
+      ownerId,
+      { limit: 1 }
+    );
     expect(firstRequestPage.items).toHaveLength(1);
     expect(firstRequestPage.pageInfo.hasMore).toBe(true);
     expect(firstRequestPage.pageInfo.nextCursor).toBeTruthy();
@@ -161,20 +164,25 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
     expect(secondRequestPage.items).toHaveLength(1);
     expect(secondRequestPage.pageInfo.hasMore).toBe(false);
 
+    const requesterEmail = (
+      await prisma.user.findUniqueOrThrow({
+        where: { id: requesterId },
+        select: { email: true }
+      })
+    ).email;
     const issued = await issueInvitation({
       eventId,
       organizationId: organization.id,
       actorId: ownerId,
-      recipientEmail: (await prisma.user.findUniqueOrThrow({
-        where: { id: requesterId },
-        select: { email: true }
-      })).email
+      recipientEmail: requesterEmail
     });
     const invitations = await listInvitations(eventId, organization.id, ownerId, {
       limit: 10,
       status: "PENDING"
     });
-    expect(invitations.items.some((item) => item.id === issued.invitation.id)).toBe(true);
+    expect(
+      invitations.items.some((item) => item.id === issued.invitation.id)
+    ).toBe(true);
     expect(invitations.items[0]).not.toHaveProperty("tokenDigest");
 
     await respondToInvitation(issued.token, requesterId, "ACCEPTED");
@@ -183,6 +191,8 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
       status: "ACTIVE"
     });
     expect(grants.items.some((item) => item.user.id === requesterId)).toBe(true);
-    expect(grants.items.find((item) => item.user.id === requesterId)?.canCheckout).toBe(false);
+    expect(
+      grants.items.find((item) => item.user.id === requesterId)?.canCheckout
+    ).toBe(false);
   });
 });
