@@ -7,7 +7,11 @@ import {
 } from "../src/infrastructure/database/prisma.js";
 import { createSession } from "../src/modules/identity/identity.db.js";
 import { createDraft, publishDraft } from "../src/modules/events/events.db.js";
-import { createTicketType, createHold, releaseHold } from "../src/modules/ticketing/ticketing.db.js";
+import {
+  createTicketType,
+  createHold,
+  releaseHold
+} from "../src/modules/ticketing/ticketing.db.js";
 import { createApp } from "../src/app.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -29,10 +33,14 @@ describe.skipIf(!enabled)("Ticketing management integration", () => {
 
   beforeEach(async () => {
     const owner = await prisma.user.create({
-      data: { email: `ticket-management-owner-${crypto.randomUUID()}@events.test` }
+      data: {
+        email: `ticket-management-owner-${crypto.randomUUID()}@events.test`
+      }
     });
     const member = await prisma.user.create({
-      data: { email: `ticket-management-member-${crypto.randomUUID()}@events.test` }
+      data: {
+        email: `ticket-management-member-${crypto.randomUUID()}@events.test`
+      }
     });
     ownerId = owner.id;
     memberId = member.id;
@@ -63,13 +71,17 @@ describe.skipIf(!enabled)("Ticketing management integration", () => {
       title: "Ticket Management Test Event",
       slug: `ticket-management-event-${crypto.randomUUID()}`,
       summary: "An event for organizer ticket management tests.",
-      description: "A PostgreSQL-backed event for ticket management verification.",
+      description:
+        "A PostgreSQL-backed event for ticket management verification.",
       format: "ONLINE",
       visibility: "PUBLIC",
       accessPolicy: "OPEN",
       timezone: "Africa/Lagos",
       schedules: [
-        { startsAt: "2027-04-10T09:00:00Z", endsAt: "2027-04-10T17:00:00Z" }
+        {
+          startsAt: "2027-04-10T09:00:00Z",
+          endsAt: "2027-04-10T17:00:00Z"
+        }
       ]
     });
     eventId = event.id;
@@ -264,7 +276,9 @@ describe.skipIf(!enabled)("Ticketing management integration", () => {
         reason: "Reduce oversupply"
       });
     expect(rejected.status).toBe(409);
-    expect(rejected.body.error.code).toBe("TICKET_CAPACITY_BELOW_COMMITTED");
+    expect(rejected.body.error.code).toBe(
+      "TICKET_CAPACITY_BELOW_COMMITTED"
+    );
 
     const increased = await request(app)
       .post(`${typePath()}/capacity-adjustments`)
@@ -339,7 +353,9 @@ describe.skipIf(!enabled)("Ticketing management integration", () => {
     });
 
     const first = await request(app)
-      .get(`/api/v1/managed/events/${eventId}/ticket-holds?limit=1&status=ACTIVE`)
+      .get(
+        `/api/v1/managed/events/${eventId}/ticket-holds?limit=1&status=ACTIVE`
+      )
       .set("Authorization", `Bearer ${ownerToken}`);
     expect(first.status).toBe(200);
     expect(first.body.data.holds.items).toHaveLength(1);
@@ -350,9 +366,13 @@ describe.skipIf(!enabled)("Ticketing management integration", () => {
     expect(serialized).not.toContain("checkoutReference");
     expect(serialized).not.toContain("internal-checkout-secret");
 
-    const cursor = encodeURIComponent(first.body.data.holds.pageInfo.nextCursor);
+    const cursor = encodeURIComponent(
+      first.body.data.holds.pageInfo.nextCursor
+    );
     const second = await request(app)
-      .get(`/api/v1/managed/events/${eventId}/ticket-holds?limit=1&status=ACTIVE&cursor=${cursor}`)
+      .get(
+        `/api/v1/managed/events/${eventId}/ticket-holds?limit=1&status=ACTIVE&cursor=${cursor}`
+      )
       .set("Authorization", `Bearer ${ownerToken}`);
     expect(second.status).toBe(200);
     expect(second.body.data.holds.items).toHaveLength(1);
