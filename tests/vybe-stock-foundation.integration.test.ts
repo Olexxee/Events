@@ -241,7 +241,6 @@ describe.skipIf(!enabled)(
       ).toBe(1);
     });
 
-
     it("serializes concurrent receipts against the same stock balance", async () => {
       await Promise.all([
         recordVybeStockMovement({
