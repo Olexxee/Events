@@ -25,10 +25,7 @@ describe("event invitation token encryption", () => {
     expect(JSON.stringify(encrypted)).not.toContain(token);
     expect(decryptInvitationToken(encrypted, invitationId)).toBe(token);
     expect(() =>
-      decryptInvitationToken(
-        encrypted,
-        "b44f73ab-c8e0-4cbb-98f4-944b9b83a5e1"
-      )
+      decryptInvitationToken(encrypted, "b44f73ab-c8e0-4cbb-98f4-944b9b83a5e1")
     ).toThrowError("Invitation token could not be decrypted");
   });
 
