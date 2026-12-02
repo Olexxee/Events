@@ -215,18 +215,19 @@ export async function listTicketTypes(eventId: string, userId: string | null) {
         fail("ACCOUNT_INACTIVE", "An active account is required", 403);
     }
     if (requiresTicketAccessGrant(event)) {
-      if (!userId) {
-        fail(
+      if (userId === null) {
+        throw new AppError(
           "AUTHENTICATION_REQUIRED",
           "Sign in with an approved account to view ticket options",
           401
         );
       }
+      const authenticatedUserId: string = userId;
       const allowedSources = allowedTicketGrantSources(event);
       const grant = await tx.eventAccessGrant.findFirst({
         where: {
           eventId,
-          userId,
+          userId: authenticatedUserId,
           status: "ACTIVE",
           canCheckout: true,
           expiresAt: { gt: new Date() },
@@ -246,7 +247,11 @@ export async function listTicketTypes(eventId: string, userId: string | null) {
         grant.source === "INVITATION"
       ) {
         const request = await tx.eventAccessRequest.findFirst({
-          where: { eventId, requesterUserId: userId, status: "APPROVED" },
+          where: {
+            eventId,
+            requesterUserId: authenticatedUserId,
+            status: "APPROVED"
+          },
           select: { id: true }
         });
         if (!request)
