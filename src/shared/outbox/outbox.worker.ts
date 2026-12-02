@@ -68,8 +68,9 @@ function safeErrorCode(error: unknown): string {
 async function claimMessages(
   batchSize: number
 ): Promise<ClaimedOutboxMessage[]> {
-  return prisma.$transaction((tx) =>
-    tx.$queryRaw<ClaimedOutboxMessage[]>`
+  return prisma.$transaction(
+    (tx) =>
+      tx.$queryRaw<ClaimedOutboxMessage[]>`
       WITH candidates AS (
         SELECT id
         FROM outbox_messages
