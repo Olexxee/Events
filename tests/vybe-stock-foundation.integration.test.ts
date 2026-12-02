@@ -210,6 +210,14 @@ describe.skipIf(!enabled)(
 
       expect(retry.movement.id).toBe(first.movement.id);
       expect(retry.balance.onHandQuantity).toBe(3);
+      await expect(
+        recordVybeStockMovement({
+          ...input,
+          quantity: 4
+        })
+      ).rejects.toMatchObject({
+        code: "IDEMPOTENCY_KEY_REUSED"
+      });
       expect(
         await prisma.vybeStockMovement.count({
           where: { actorUserId: ownerId, idempotencyKey }
@@ -231,6 +239,70 @@ describe.skipIf(!enabled)(
           }
         })
       ).toBe(1);
+    });
+
+
+    it("serializes concurrent receipts against the same stock balance", async () => {
+      await Promise.all([
+        recordVybeStockMovement({
+          actorUserId: ownerId,
+          variantId,
+          locationId,
+          movementType: "RECEIPT",
+          quantity: 2,
+          idempotencyKey: `concurrent-a-${crypto.randomUUID()}`,
+          reason: "Concurrent stock receipt A"
+        }),
+        recordVybeStockMovement({
+          actorUserId: ownerId,
+          variantId,
+          locationId,
+          movementType: "RECEIPT",
+          quantity: 3,
+          idempotencyKey: `concurrent-b-${crypto.randomUUID()}`,
+          reason: "Concurrent stock receipt B"
+        })
+      ]);
+
+      const balance = await prisma.vybeStockBalance.findUniqueOrThrow({
+        where: {
+          variantId_locationId: {
+            variantId,
+            locationId
+          }
+        }
+      });
+      expect(balance.onHandQuantity).toBe(5);
+      expect(
+        await prisma.vybeStockMovement.count({
+          where: { variantId, locationId }
+        })
+      ).toBe(2);
+    });
+
+    it("rejects updates and deletes to the immutable stock movement ledger", async () => {
+      const result = await recordVybeStockMovement({
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        movementType: "RECEIPT",
+        quantity: 1,
+        idempotencyKey: `immutable-${crypto.randomUUID()}`,
+        reason: "Immutable ledger movement fixture"
+      });
+
+      await expect(
+        prisma.vybeStockMovement.update({
+          where: { id: result.movement.id },
+          data: { reason: "Tampered movement reason" }
+        })
+      ).rejects.toBeDefined();
+
+      await expect(
+        prisma.vybeStockMovement.delete({
+          where: { id: result.movement.id }
+        })
+      ).rejects.toBeDefined();
     });
 
     it("rejects stock writes from non-members of the provider organization", async () => {
