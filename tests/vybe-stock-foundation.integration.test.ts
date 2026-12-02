@@ -683,7 +683,6 @@ describe.skipIf(!enabled)(
       expect(balance.heldQuantity).toBe(0);
     });
 
-
     it("provides organization-scoped location, variant and movement pages", async () => {
       await recordVybeStockMovement({
         actorUserId: ownerId,
@@ -757,7 +756,9 @@ describe.skipIf(!enabled)(
 
     it("does not expose another organization's provider stock reads", async () => {
       const other = await prisma.user.create({
-        data: { email: `vybe-stock-outsider-${crypto.randomUUID()}@events.test` }
+        data: {
+          email: `vybe-stock-outsider-${crypto.randomUUID()}@events.test`
+        }
       });
       const otherOrganization = await prisma.organization.create({
         data: {

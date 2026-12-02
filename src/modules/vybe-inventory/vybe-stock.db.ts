@@ -600,7 +600,6 @@ export async function listVybeProviderStock(input: {
   });
 }
 
-
 async function getAuthorizedStockProviderProfile(
   tx: Prisma.TransactionClient,
   input: { organizationId: string; actorUserId: string }
@@ -648,9 +647,7 @@ export async function listVybeProviderLocations(input: {
     }
     const records = await tx.vybeFulfilmentLocation.findMany({
       where,
-      ...(input.cursor
-        ? { cursor: { id: input.cursor }, skip: 1 }
-        : {}),
+      ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
       take: input.limit + 1,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       select: {
