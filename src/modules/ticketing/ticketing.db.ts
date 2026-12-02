@@ -376,8 +376,8 @@ export async function createHold(input: {
             canCheckout: true,
             expiresAt: { gt: now },
             ...(requiresInvitationGrantSource(event)
-            ? { source: { in: ["INVITATION", "PLATFORM"] } }
-            : {})
+              ? { source: { in: ["INVITATION", "PLATFORM"] } }
+              : {})
           },
           select: { source: true }
         });
