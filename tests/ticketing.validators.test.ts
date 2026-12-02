@@ -11,13 +11,20 @@ describe("ticket type request validation", () => {
     expect(createTicketTypeSchema.safeParse(validRequest).success).toBe(true);
   });
 
-  it.each(["", "-250", "+250", "2.50", " 250", "250 ", "1234567890123456789"])(
-    "rejects invalid minor-unit price %j",
-    (priceMinor) => {
-      expect(createTicketTypeSchema.safeParse({
+  it.each([
+    "",
+    "-250",
+    "+250",
+    "2.50",
+    " 250",
+    "250 ",
+    "1234567890123456789"
+  ])("rejects invalid minor-unit price %j", (priceMinor) => {
+    expect(
+      createTicketTypeSchema.safeParse({
         ...validRequest,
         body: { ...validRequest.body, priceMinor }
-      }).success).toBe(false);
-    }
-  );
+      }).success
+    ).toBe(false);
+  });
 });
