@@ -16,6 +16,12 @@ Two defects should be fixed before building the frontend against this API:
 1. The ticket price validator's digit expression is double-escaped and does not match ordinary numeric strings.
 2. Public catalogue eligibility and hold-creation eligibility apply different source restrictions for invitation-only visibility.
 
+## 0. Remediation status
+
+- **P1 price validator:** corrected on PR #68; the request schema now accepts digit-only minor-unit strings and rejects signed, decimal, whitespace, empty, and overlong values. Automated validator coverage added.
+- **P1 catalogue/hold access mismatch:** corrected on PR #68; both paths now use the same eligibility helpers, with matrix coverage for every supported visibility/access-policy combination and grant source.
+- These changes are pending exact-head CI and merge; do not treat them as deployed until merged and production smoke-tested.
+
 ## 1. Existing implementation verified
 
 ### Backend
