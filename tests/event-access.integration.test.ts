@@ -165,10 +165,10 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
       eventId,
       organizationId: organization.id,
       actorId: ownerId,
-      recipientEmail: `access-requester-${(await prisma.user.findUniqueOrThrow({
+      recipientEmail: (await prisma.user.findUniqueOrThrow({
         where: { id: requesterId },
         select: { email: true }
-      })).email}`
+      })).email
     });
     const invitations = await listInvitations(eventId, organization.id, ownerId, {
       limit: 10,
