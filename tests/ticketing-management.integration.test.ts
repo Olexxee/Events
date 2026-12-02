@@ -416,4 +416,42 @@ describe.skipIf(!enabled)("Ticketing management integration", () => {
       })
     ).toBe(1);
   });
+  it("allows anonymous reads for public events with open access", async () => {
+    const response = await request(app).get(
+      `/api/v1/events/${eventId}/ticket-types`
+    );
+    expect(response.status).toBe(200);
+    expect(response.body.data.ticketTypes).toHaveLength(1);
+    expect(response.body.data.ticketTypes[0]).toMatchObject({
+      id: ticketTypeId,
+      availableQuantity: 10,
+      currentVersion: { unitPriceMinor: "250000" }
+    });
+  });
+
+  it("requires authentication for unlisted or restricted ticket catalogues", async () => {
+    for (const policy of [
+      { visibility: "UNLISTED" as const, accessPolicy: "OPEN" as const },
+      { visibility: "PUBLIC" as const, accessPolicy: "APPROVAL_REQUIRED" as const }
+    ]) {
+      await prisma.event.update({ where: { id: eventId }, data: policy });
+      const response = await request(app).get(
+        `/api/v1/events/${eventId}/ticket-types`
+      );
+      expect(response.status).toBe(401);
+      expect(response.body.error.code).toBe("AUTHENTICATION_REQUIRED");
+    }
+  });
+
+  it("keeps ticket hold creation authenticated while catalogue browsing is public", async () => {
+    const response = await request(app)
+      .post(`/api/v1/events/${eventId}/ticket-holds`)
+      .send({
+        idempotencyKey: crypto.randomUUID(),
+        items: [{ ticketTypeId, quantity: 1 }]
+      });
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("UNAUTHENTICATED");
+  });
+
 });
