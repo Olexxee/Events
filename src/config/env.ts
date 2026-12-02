@@ -18,7 +18,16 @@ const environmentSchema = z.object({
       "DATABASE_URL must be a valid PostgreSQL connection URL"
     ),
   CORS_ORIGINS: z.string().default("http://localhost:5173"),
+  EMAIL_PROVIDER: z.enum(["auto", "smtp", "resend"]).default("auto"),
   RESEND_API_KEY: z.string().min(1).optional(),
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+  SMTP_USER: z.string().min(1).optional(),
+  SMTP_PASSWORD: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).default("Events <no-reply@example.com>"),
   FRONTEND_URL: z.string().url().default("http://localhost:5173"),
   EMAIL_VERIFICATION_TOKEN_TTL_MINUTES: z.coerce
@@ -42,6 +51,28 @@ const environmentSchema = z.object({
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info")
+}).superRefine((value, context) => {
+  if (Boolean(value.SMTP_USER) !== Boolean(value.SMTP_PASSWORD)) {
+    context.addIssue({
+      code: "custom",
+      path: ["SMTP_PASSWORD"],
+      message: "SMTP_USER and SMTP_PASSWORD must be configured together"
+    });
+  }
+  if (value.EMAIL_PROVIDER === "smtp" && !value.SMTP_HOST) {
+    context.addIssue({
+      code: "custom",
+      path: ["SMTP_HOST"],
+      message: "SMTP_HOST is required when EMAIL_PROVIDER=smtp"
+    });
+  }
+  if (value.EMAIL_PROVIDER === "resend" && !value.RESEND_API_KEY) {
+    context.addIssue({
+      code: "custom",
+      path: ["RESEND_API_KEY"],
+      message: "RESEND_API_KEY is required when EMAIL_PROVIDER=resend"
+    });
+  }
 });
 
 export type Environment = z.infer<typeof environmentSchema>;
