@@ -38,7 +38,11 @@ export const authenticateOptionalRequest: RequestHandler = async (
   const accessToken = match?.[1];
   if (!accessToken) {
     return next(
-      new AppError("UNAUTHENTICATED", "The supplied access token is invalid", 401)
+      new AppError(
+        "UNAUTHENTICATED",
+        "The supplied access token is invalid",
+        401
+      )
     );
   }
 
