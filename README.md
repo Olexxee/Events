@@ -2,6 +2,8 @@
 
 > **Engineering handoff:** Read [Project Handoff, Session Log and Integration Register](docs/PROJECT_HANDOFF.md) before starting work. Append a session closeout before stopping.
 
+> **Email operations:** SMTP/Resend provider setup, invitation token encryption and outbox delivery are documented in [docs/EMAIL_DELIVERY.md](docs/EMAIL_DELIVERY.md).
+
 > **Status:** Shared foundation, Identity & Access, organizer applications, Event marketplace core, Ticketing catalogue/holds, and Vybe provider, catalogue, quantity-pool inventory, and time-slot provider setup implemented; public time-slot occurrence discovery merged; public time-slot and accommodation room-category discovery merged; customer availability is read-only; capacity-session and exclusive-resource time-slot holds implemented; booking lifecycle design approved in [docs/VYBE_BOOKING_DESIGN.md](docs/VYBE_BOOKING_DESIGN.md); staged category activation remains gated by operational readiness  
 > **Market:** Nigeria  
 > **Repository purpose:** Product requirements, business rules, architecture decisions, and implementation tracking.  
