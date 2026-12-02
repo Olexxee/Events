@@ -10,44 +10,20 @@ const fail = (code: string, message: string, status = 409): never => {
   throw new AppError(code, message, status);
 };
 
-type PageCursor = { id: string; createdAt: Date };
-type PageDirection = "asc" | "desc";
-
-function decodePageCursor(value?: string): PageCursor | null {
+function decodePageCursor(value?: string): string | null {
   if (!value) return null;
   try {
-    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as {
-      id?: unknown;
-      createdAt?: unknown;
-    };
-    const createdAt =
-      typeof parsed.createdAt === "string" ? new Date(parsed.createdAt) : null;
-    if (
-      typeof parsed.id !== "string" ||
-      !createdAt ||
-      Number.isNaN(createdAt.getTime())
-    ) throw new Error("Invalid cursor payload");
-    return { id: parsed.id, createdAt };
+    const id = Buffer.from(value, "base64url").toString("utf8");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+      throw new Error("Invalid cursor payload");
+    }
+    return id;
   } catch {
     throw new AppError("INVALID_PAGE_CURSOR", "The page cursor is invalid", 400);
   }
 }
 
-function cursorWhere(cursor: PageCursor | null, direction: PageDirection) {
-  if (!cursor) return {};
-  const operator = direction === "asc" ? "gt" : "lt";
-  return {
-    OR: [
-      { createdAt: { [operator]: cursor.createdAt } },
-      { createdAt: cursor.createdAt, id: { [operator]: cursor.id } }
-    ]
-  };
-}
-
-function paginated<T extends { id: string; createdAt: Date }>(
-  rows: T[],
-  limit: number
-) {
+function paginated<T extends { id: string }>(rows: T[], limit: number) {
   const hasMore = rows.length > limit;
   const items = rows.slice(0, limit);
   const last = items.at(-1);
@@ -57,9 +33,7 @@ function paginated<T extends { id: string; createdAt: Date }>(
       hasMore,
       nextCursor:
         hasMore && last
-          ? Buffer.from(
-              JSON.stringify({ id: last.id, createdAt: last.createdAt.toISOString() })
-            ).toString("base64url")
+          ? Buffer.from(last.id).toString("base64url")
           : null
     }
   };
@@ -477,8 +451,7 @@ export async function listRequests(
       where: {
         eventId,
         organizationId,
-        status: "SUBMITTED",
-        ...cursorWhere(cursor, "asc")
+        status: "SUBMITTED"
       },
       select: {
         id: true,
@@ -494,6 +467,7 @@ export async function listRequests(
         }
       },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       take: options.limit + 1
     });
     return paginated(rows, options.limit);
@@ -517,8 +491,7 @@ export async function listInvitations(
       where: {
         eventId,
         organizationId,
-        ...(options.status ? { status: options.status } : {}),
-        ...cursorWhere(cursor, "desc")
+        ...(options.status ? { status: options.status } : {})
       },
       select: {
         id: true,
@@ -544,6 +517,7 @@ export async function listInvitations(
         }
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       take: options.limit + 1
     });
     return paginated(rows, options.limit);
@@ -567,8 +541,7 @@ export async function listGrants(
       where: {
         eventId,
         organizationId,
-        ...(options.status ? { status: options.status } : {}),
-        ...cursorWhere(cursor, "desc")
+        ...(options.status ? { status: options.status } : {})
       },
       select: {
         id: true,
@@ -590,6 +563,7 @@ export async function listGrants(
         }
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       take: options.limit + 1
     });
     return paginated(rows, options.limit);
