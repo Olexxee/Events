@@ -13,7 +13,8 @@ import {
   respondToInvitation,
   listInvitations,
   listGrants,
-  resendInvitation
+  resendInvitation,
+  expireAccessRecords
 } from "../src/modules/event-access/event-access.db.js";
 import { processOutboxBatch } from "../src/shared/outbox/outbox.worker.js";
 import { createLogger } from "../src/infrastructure/logging/logger.js";
@@ -298,5 +299,43 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
       select: { deliveryStatus: true }
     });
     expect(resentInvitation.deliveryStatus).toBe("SENT");
+
+    const thirdRequester = await prisma.user.create({
+      data: {
+        email: `access-requester-three-${crypto.randomUUID()}@events.test`,
+        emailVerifiedAt: new Date()
+      }
+    });
+    const expiringInvitation = await issueInvitation({
+      eventId,
+      organizationId: organization.id,
+      actorId: ownerId,
+      recipientEmail: thirdRequester.email
+    });
+    await prisma.eventInvitation.update({
+      where: { id: expiringInvitation.invitation.id },
+      data: { expiresAt: new Date(Date.now() - 1000) }
+    });
+    const expirySweep = await expireAccessRecords();
+    expect(expirySweep.invitationsExpired).toBeGreaterThanOrEqual(1);
+    expect(expirySweep.invitationsMarkedUndeliverable).toBeGreaterThanOrEqual(
+      1
+    );
+    const expiredDelivery = await processOutboxBatch({
+      logger,
+      sendInvitationEmail: async () => {
+        throw new Error("Expired invitations must not be emailed");
+      }
+    });
+    expect(expiredDelivery.skipped).toBe(1);
+    const expiredInvitation = await prisma.eventInvitation.findUniqueOrThrow({
+      where: { id: expiringInvitation.invitation.id },
+      select: { status: true, deliveryStatus: true, deliveryErrorCode: true }
+    });
+    expect(expiredInvitation.status).toBe("EXPIRED");
+    expect(expiredInvitation.deliveryStatus).toBe("FAILED");
+    expect(expiredInvitation.deliveryErrorCode).toBe(
+      "INVITATION_EXPIRED_BEFORE_DELIVERY"
+    );
   });
 });
