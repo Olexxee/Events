@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { authenticateRequest } from "../identity/identity.authentication.js";
+import { authenticateOptionalRequest, authenticateRequest } from "../identity/identity.authentication.js";
 import { requireAuthenticated } from "../../shared/middleware/authentication.js";
 import { validateRequest } from "../../shared/middleware/validate-request.js";
 import {
@@ -29,8 +29,7 @@ import {
 export const ticketingRouter = Router();
 ticketingRouter.get(
   "/events/:eventId/ticket-types",
-  authenticateRequest,
-  requireAuthenticated,
+  authenticateOptionalRequest,
   validateRequest(eventIdSchema),
   listTicketTypesController
 );
