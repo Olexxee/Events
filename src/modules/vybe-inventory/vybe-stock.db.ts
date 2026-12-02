@@ -2,9 +2,7 @@ import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
-import {
-  assertOrganizationAuthority
-} from "../organizations/organizations.contracts.js";
+import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 import { assertOfferingCanTrade } from "./vybe-inventory.db.js";
 
 type StockMovementType =
@@ -129,9 +127,7 @@ export async function createVybeFulfilmentLocation(input: {
         providerProfileId: profile.id,
         code: normalized(input.code).toUpperCase(),
         name: normalized(input.name),
-        addressLine: input.addressLine
-          ? normalized(input.addressLine)
-          : null,
+        addressLine: input.addressLine ? normalized(input.addressLine) : null,
         city: normalized(input.city),
         state: normalized(input.state),
         country: normalized(input.country),
@@ -334,11 +330,9 @@ export async function recordVybeStockMovement(input: {
         select: { content: true }
       });
       const content = offeringVersion?.content as
-        | Record<string, unknown>
-        | undefined;
+        Record<string, unknown> | undefined;
       const offeringLocation = content?.location as
-        | Record<string, unknown>
-        | undefined;
+        Record<string, unknown> | undefined;
 
       if (
         String(offeringLocation?.city ?? "").toLowerCase() !==

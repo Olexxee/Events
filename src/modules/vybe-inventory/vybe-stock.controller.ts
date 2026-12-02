@@ -1,8 +1,6 @@
 import type { RequestHandler } from "express";
 import { AppError } from "../../shared/errors/app-error.js";
-import {
-  getValidatedRequest
-} from "../../shared/middleware/validate-request.js";
+import { getValidatedRequest } from "../../shared/middleware/validate-request.js";
 import { successResponse } from "../../shared/responses/success-response.js";
 import {
   createVybeFulfilmentLocation,
@@ -72,10 +70,7 @@ export const recordVybeStockMovementController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const body = getValidatedRequest<{
-      body: Omit<
-        Parameters<typeof recordVybeStockMovement>[0],
-        "actorUserId"
-      >;
+      body: Omit<Parameters<typeof recordVybeStockMovement>[0], "actorUserId">;
     }>(res).body;
     const result = await recordVybeStockMovement({
       ...body,
