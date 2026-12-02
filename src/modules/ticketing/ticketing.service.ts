@@ -1,4 +1,5 @@
 import * as db from "./ticketing.db.js";
+import * as managementDb from "./ticketing.management.db.js";
 
 export async function createTicketType(
   input: Parameters<typeof db.createTicketType>[0]
@@ -18,8 +19,6 @@ export async function releaseHold(holdId: string, userId: string) {
   return db.releaseHold(holdId, userId);
 }
 
-
-import * as managementDb from "./ticketing.management.db.js";
 
 export async function createTicketTypeVersion(
   input: Parameters<typeof managementDb.createTicketTypeVersion>[0]
