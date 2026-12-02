@@ -16,7 +16,7 @@ Both P1 defects and the P2 hold-lifecycle findings identified in this audit have
 
 ## 0. Remediation status
 
-- **P2 hold idempotency, release concurrency, public schedule eligibility, and organizer read access:** implemented and merged in [PR #70](https://github.com/Olexxee/Events/pull/70). Exact latest-head CI passed in [run #623](https://github.com/Olexxee/Events/actions/runs/46970041538); production smoke testing remains outstanding.
+- **P2 hold idempotency, release concurrency, public schedule eligibility, and organizer read access:** implemented and merged in [PR #70](https://github.com/Olexxee/Events/pull/70). Exact latest-head CI passed in [run #624](https://github.com/Olexxee/Events/actions/runs/46970041538); production smoke testing remains outstanding.
 
 - **P1 price validator:** corrected and merged in PR #68. The request schema accepts digit-only minor-unit strings and rejects signed, decimal, whitespace, empty, and overlong values. Automated validator coverage added.
 - **P1 catalogue/hold access mismatch:** corrected and merged in PR #68. Both paths use the same eligibility helpers, with matrix coverage for supported visibility/access-policy combinations and grant sources.
@@ -57,7 +57,7 @@ There are no `Ticket`, `TicketTransfer`, `TicketCheckIn`, `TicketEntitlement`, o
 
 ## 2. Resolved findings (historical audit record)
 
-### P1 — Price validation rejects normal numeric prices <RESOLVED in PR #68>
+### P1 — Price validation rejects normal numeric prices [RESOLVED — PR #68]
 
 **Location:** `src/modules/ticketing/ticketing.validators.ts:17`
 
@@ -73,15 +73,11 @@ The integration tests call `createTicketType` directly and do not exercise this 
 - `src/modules/ticketing/ticketing.db.ts:189-202` — public catalogue access check
 - `src/modules/ticketing/ticketing.db.ts:367-380` — hold creation access check
 
-The public catalogue restricts grant sources to `INVITATION` or `PLATFORM` only when `accessPolicy === "INVITATION_ONLY"`. Hold creation applies that restriction when either `visibility === "INVITATION_ONLY"` **or** `accessPolicy === "INVITATION_ONLY"`.
-
-For a valid event configuration with invitation-only visibility and a different access-policy value, a user with a checkout-capable grant from another source can receive the ticket catalogue but then be rejected when creating a hold. The same mismatch can occur when visibility and access policy are combined.
-
-**Required correction:** extract one shared eligibility predicate/service contract and use it for both catalogue visibility and hold creation. Add matrix tests for every supported `visibility × accessPolicy × grant source` combination. The UI must never advertise a ticket as selectable if the hold endpoint will reject the same user for access-policy reasons.
+At audit time, the public catalogue and hold creation applied different grant-source restrictions for invitation-only configurations. This could allow a user to see a catalogue and then fail to create a hold with the same access grant. PR #68 extracted shared eligibility helpers and added matrix coverage for supported visibility, access-policy, and grant-source combinations.
 
 ## 3. Resolved P2 backend hardening
 
-### P2 — Idempotency comparison omits checkout reference <RESOLVED in PR #70>
+### P2 — Idempotency comparison omits checkout reference [RESOLVED — PR #70]
 
 **Location:** `src/modules/ticketing/ticketing.db.ts:299-309`
 
@@ -135,7 +131,7 @@ These are not necessarily defects in the first implementation slice. They are pr
 
 ## 5. Test coverage assessment
 
-The PostgreSQL integration suite now has eight Ticketing tests, including idempotency mismatch, concurrent release, schedule closure, and organizer read access across event states. The exact latest PR #70 head passed Prisma validation, migration deployment, typecheck, lint, formatting, tests, and build in CI run #623. Route-level tests for the new organizer management commands remain required in the next slice. A full checkout/fulfilment lifecycle remains intentionally out of scope.
+The PostgreSQL integration suite now has eight Ticketing tests, including idempotency mismatch, concurrent release, schedule closure, and organizer read access across event states. The exact latest PR #70 head passed Prisma validation, migration deployment, typecheck, lint, formatting, tests, and build in CI run #624. Route-level tests for the new organizer management commands remain required in the next slice. A full checkout/fulfilment lifecycle remains intentionally out of scope.
 
 The concurrency hold test is a good foundation, but it does not prove ticket issuance correctness because ticket issuance and hold consumption do not exist yet.
 
