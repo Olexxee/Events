@@ -159,4 +159,4 @@ The dependency graph should be respected; do not start with checkout or QR scree
 
 ---
 
-**Audit conclusion:** the inventory foundation, organizer APIs, organizer Ticketing workspace, and anonymous public/open catalogue read are merged and covered by CI. The next dependency-ordered slice is public ticket selection with a local quantity/subtotal preview only. Holds, checkout, payment, and issuance remain excluded until their dependent Commerce/Payments contracts exist.
+**Audit conclusion:** the inventory foundation, organizer APIs, organizer Ticketing workspace, and public ticket selection preview are merged and covered by CI. The next dependency-ordered slice is the Commerce order/reservation saga, governed by [docs/COMMERCE_ORCHESTRATION_DESIGN.md](COMMERCE_ORCHESTRATION_DESIGN.md). Holds, checkout, payment, and issuance remain excluded until the required domain contracts exist.

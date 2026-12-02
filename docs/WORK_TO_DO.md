@@ -22,23 +22,25 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Merge organizer API PR #72 after exact-head CI passed: [PR #72](https://github.com/Olexxee/Events/pull/72), [CI run #634](https://github.com/Olexxee/Events/actions/runs/46974105701).
 - [x] Replace the frontend organizer Ticketing placeholder with the event-scoped catalogue, versioning, sales rules, lifecycle, capacity and hold-inspection workspace in [frontend PR #47](https://github.com/Olexxee/event-frontend/pull/47). Exact-head frontend CI passed in [run #151](https://github.com/Olexxee/event-frontend/actions/runs/46976725298).
 - [x] Allow anonymous catalogue reads only for PUBLIC + OPEN events; restricted catalogues still require authentication and existing access-grant checks. Implemented in [PR #74](https://github.com/Olexxee/Events/pull/74), [CI run #641](https://github.com/Olexxee/Events/actions/runs/46978432063).
+- [x] Add the public event ticket-selection preview with local quantity selection and exact NGN subtotal; no holds or checkout. Merged in [frontend PR #48](https://github.com/Olexxee/event-frontend/pull/48), [CI run #153](https://github.com/Olexxee/event-frontend/actions/runs/46980099992).
 - [ ] Run production smoke tests after deployment; verify the actual deployed backend/frontend commits and organizer API journey before marking production verification complete.
 
-## Active next slice: Public ticket catalogue and selection preview
+## Active next slice: Commerce order and reservation orchestration
 
-- [ ] Add the ticket-options panel to public event details using the guest-readable catalogue endpoint.
-- [ ] Allow anonymous browsing only for PUBLIC + OPEN events; prompt restricted-event visitors to sign in and satisfy access requirements.
-- [ ] Show server-authoritative price, availability, per-order limits, sales eligibility, and sold-out state.
-- [ ] Allow local quantity selection and an exact NGN subtotal preview using minor-unit arithmetic.
-- [ ] Clearly state that reservation, checkout, and payment are not available yet.
-- [ ] Do not create ticket holds from this UI until the Commerce order/hold-consumption contract exists.
-- [ ] Cover guest, authenticated, restricted-access, empty, sold-out, and API-error states.
+- [x] Audit current Ticketing, Vybe booking, order, and outbox foundations.
+- [x] Document the Commerce order/reservation saga boundary in [docs/COMMERCE_ORCHESTRATION_DESIGN.md](COMMERCE_ORCHESTRATION_DESIGN.md).
+- [ ] Review and approve the Commerce order, item, reservation-group, state and adapter contracts before schema work.
+- [ ] Design Prisma models, unique constraints, indexes, migration and rollback plan as a separate review step.
+- [ ] Implement customer-scoped order idempotency and immutable order-item snapshots.
+- [ ] Implement durable reservation groups and saga orchestration for Ticketing and supported Vybe hold types.
+- [ ] Implement compensation, expiry, retry and reconciliation; never treat a cross-domain basket as one DB transaction.
+- [ ] Add a server-side Vybe quote snapshot contract; the current Vybe holds capture offering version but not a complete price quote.
+- [ ] Implement Ticketing hold consumption and ticket issuance only after the Commerce fulfilment contract is stable.
+- [ ] Wire the existing Vybe booking converter through a trusted Commerce confirmation adapter; keep accommodation booking excluded until its separate conversion design is approved.
+- [ ] Keep customer selection in preview-only mode until an order can complete free fulfilment or a trusted Payments handoff.
+- [ ] Keep the Payments provider integration for the final phase.
 
-## Next: Commerce and fulfilment boundary
+## Production verification
 
-- [ ] Define order/order-item and fulfilment contracts before hold consumption.
-- [ ] Bind holds to a durable checkout/order reference and define expiry, consumption, compensation, and reconciliation behavior.
-- [ ] Preserve separate Ticketing admission inventory and Vybe service inventory.
-- [ ] Model mixed baskets as a saga with compensating reservation releases, not a cross-module database transaction.
-- [ ] Defer payment provider integration until the separate Payments system is ready.
-- [ ] Do not issue tickets or expose QR/check-in until verified fulfilment and event-scoped staff authorization exist.
+- [ ] Run production smoke tests after deployment; verify the actual deployed backend/frontend commits and organizer API journey before marking production verification complete.
+
