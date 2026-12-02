@@ -116,9 +116,13 @@ async function markNotDeliverable(
     await tx.eventInvitation.updateMany({
       where: {
         id: message.aggregateId,
-        deliveryStatus: "QUEUED"
+        deliveryStatus: "QUEUED",
+        ...(deliveryStatus === "FAILED"
+          ? { status: "PENDING", expiresAt: { lte: new Date() } }
+          : {})
       },
       data: {
+        ...(deliveryStatus === "FAILED" ? { status: "EXPIRED" } : {}),
         deliveryStatus,
         deliveryErrorCode:
           deliveryStatus === "FAILED" ? errorCode : null
