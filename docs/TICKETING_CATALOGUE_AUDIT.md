@@ -61,13 +61,9 @@ There are no `Ticket`, `TicketTransfer`, `TicketCheckIn`, `TicketEntitlement`, o
 
 **Location:** `src/modules/ticketing/ticketing.validators.ts:17`
 
-The current expression is written as `/^\\d{1,18}$/` in the source (two backslashes in the regular-expression literal). That matches a literal backslash followed by the letter `d`, not a sequence of decimal digits. A normal input such as `"250000"` therefore fails request validation before `createTicketTypeController` reaches the database layer.
+At audit time, the expression was double-escaped and rejected ordinary digit-only strings such as `"250000"` before the controller reached the database layer. PR #68 corrected it to `/^\\d{1,18}$/` and added validator coverage. The database integration tests call the DB layer directly, so the dedicated validator tests are the relevant regression coverage.
 
-The integration tests call `createTicketType` directly and do not exercise this HTTP validator, which is why they do not catch it.
-
-**Required correction:** use the single-backslash digit class `/^\d{1,18}$/` and add a validator/controller test accepting valid digit strings while rejecting empty, signed, decimal, whitespace, and overlong values.
-
-### P1 — Invitation-only catalogue and hold checks disagree <RESOLVED in PR #68>
+### P1 — Invitation-only catalogue and hold checks disagree [RESOLVED — PR #68]
 
 **Locations:**
 - `src/modules/ticketing/ticketing.db.ts:189-202` — public catalogue access check
@@ -85,7 +81,7 @@ When an existing hold is found for the same user and idempotency key, the implem
 
 **Correction in PR #70:** replay comparison now includes nullable checkout reference alongside event and ticket-type quantities. Regression coverage verifies same-payload replay and changed checkout reference/quantity. A canonical request hash is not needed for this bounded current contract.
 
-### P2 — Organizer read access is blocked outside PUBLISHED <RESOLVED in PR #70>
+### P2 — Organizer read access is blocked outside PUBLISHED [RESOLVED — PR #70]
 
 **Location:** `src/modules/ticketing/ticketing.db.ts:25-61` (shared organizer assertion)
 
@@ -93,7 +89,7 @@ The shared organizer guard used by ticket-type creation and the organizer catalo
 
 **Correction in PR #70:** organizer authorization is now separate from ticket creation's PUBLISHED + CLEAR requirement. Authorized organizers can read inventory while SALES_PAUSED and ONGOING; ticket creation remains restricted.
 
-### P2 — Public catalogue can outlive the event schedule <RESOLVED in PR #70>
+### P2 — Public catalogue can outlive the event schedule [RESOLVED — PR #70]
 
 **Location:** `src/modules/ticketing/ticketing.db.ts:160-182`
 
@@ -101,7 +97,7 @@ The public catalogue checks event status, moderation, organization status, and p
 
 **Correction in PR #70:** public catalogue reads now calculate the latest schedule end and reject the catalogue after the admission window, matching hold creation.
 
-### P2 — Hold release transition is not explicitly concurrency-guarded <RESOLVED in PR #70>
+### P2 — Hold release transition is not explicitly concurrency-guarded [RESOLVED — PR #70]
 
 **Location:** `src/modules/ticketing/ticketing.db.ts:516-550`
 
