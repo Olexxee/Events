@@ -67,7 +67,7 @@ async function claimMessages(
   batchSize: number
 ): Promise<ClaimedOutboxMessage[]> {
   return prisma.$transaction((tx) =>
-    tx.$queryRaw<ClaimedOutboxMessage[]>\`
+    tx.$queryRaw<ClaimedOutboxMessage[]>`
       WITH candidates AS (
         SELECT id
         FROM outbox_messages
@@ -78,7 +78,7 @@ async function claimMessages(
           AND available_at <= CURRENT_TIMESTAMP
         ORDER BY occurred_at ASC, id ASC
         FOR UPDATE SKIP LOCKED
-        LIMIT \${batchSize}
+        LIMIT ${batchSize}
       )
       UPDATE outbox_messages AS message
       SET
@@ -91,7 +91,7 @@ async function claimMessages(
         message.aggregate_id AS "aggregateId",
         message.payload,
         message.attempts
-    \`
+    `
   );
 }
 
@@ -226,8 +226,8 @@ async function processMessage(
     );
     const frontendUrl = (
       process.env.FRONTEND_URL ?? "http://localhost:5173"
-    ).replace(/\\/$/, "");
-    const invitationUrl = \`${frontendUrl}/event-invitations/accept#token=${encodeURIComponent(token)}\`;
+    ).replace(/\/$/, "");
+    const invitationUrl = `${frontendUrl}/event-invitations/accept#token=${encodeURIComponent(token)}`;
 
     await sender({
       to: invitation.recipient.email,
