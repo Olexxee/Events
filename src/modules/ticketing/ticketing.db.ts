@@ -84,7 +84,11 @@ export async function createTicketType(input: {
   transferable: boolean;
 }) {
   return prisma.$transaction(async (tx) => {
-    const event = await assertEventManagerAccess(tx, input.eventId, input.actorUserId);
+    const event = await assertEventManagerAccess(
+      tx,
+      input.eventId,
+      input.actorUserId
+    );
     if (event.status !== "PUBLISHED" || event.moderationStatus !== "CLEAR")
       fail(
         "EVENT_NOT_SELLABLE",
