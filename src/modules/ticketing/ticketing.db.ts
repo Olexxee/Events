@@ -1,6 +1,10 @@
 import { Prisma } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
+import {
+  allowedTicketGrantSources,
+  requiresTicketAccessGrant
+} from "./ticketing.access.js";
 
 const prisma = getPrismaClient();
 const fail = (code: string, message: string, status = 409): never => {
@@ -186,10 +190,8 @@ export async function listTicketTypes(eventId: string, userId: string) {
     });
     if (!user || user.status !== "ACTIVE")
       fail("ACCOUNT_INACTIVE", "An active account is required", 403);
-    if (
-      event.accessPolicy !== "OPEN" ||
-      event.visibility === "INVITATION_ONLY"
-    ) {
+    if (requiresTicketAccessGrant(event)) {
+      const allowedSources = allowedTicketGrantSources(event);
       const grant = await tx.eventAccessGrant.findFirst({
         where: {
           eventId,
@@ -197,9 +199,7 @@ export async function listTicketTypes(eventId: string, userId: string) {
           status: "ACTIVE",
           canCheckout: true,
           expiresAt: { gt: new Date() },
-          ...(event.accessPolicy === "INVITATION_ONLY"
-            ? { source: { in: ["INVITATION", "PLATFORM"] } }
-            : {})
+          ...(allowedSources ? { source: { in: [...allowedSources] } } : {})
         },
         select: { id: true, source: true }
       });
@@ -363,10 +363,8 @@ export async function createHold(input: {
       );
       if (!eventEndsAt || eventEndsAt <= now)
         fail("EVENT_ADMISSION_CLOSED", "The event admission window has ended");
-      if (
-        event.accessPolicy !== "OPEN" ||
-        event.visibility === "INVITATION_ONLY"
-      ) {
+      if (requiresTicketAccessGrant(event)) {
+        const allowedSources = allowedTicketGrantSources(event);
         const grant = await tx.eventAccessGrant.findFirst({
           where: {
             eventId: input.eventId,
@@ -374,10 +372,7 @@ export async function createHold(input: {
             status: "ACTIVE",
             canCheckout: true,
             expiresAt: { gt: now },
-            ...(event.visibility === "INVITATION_ONLY" ||
-            event.accessPolicy === "INVITATION_ONLY"
-              ? { source: { in: ["INVITATION", "PLATFORM"] } }
-              : {})
+            ...(allowedSources ? { source: { in: [...allowedSources] } } : {})
           },
           select: { source: true }
         });
