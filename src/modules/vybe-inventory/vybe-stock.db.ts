@@ -613,7 +613,7 @@ async function getAuthorizedStockProviderProfile(
   const profile = await tx.vybeProviderProfile.findUnique({
     where: { organizationId: input.organizationId }
   });
-  if (!profile || profile.status !== "ACTIVE") {
+  if (!profile) {
     fail(
       "VYBE_PROVIDER_PROFILE_REQUIRED",
       "An active Vybe provider profile is required",
@@ -832,7 +832,6 @@ export async function listVybeStockMovements(input: {
         quantity: true,
         reason: true,
         createdAt: true,
-        actor: { select: { id: true } },
         variant: { select: { id: true, sku: true, name: true } },
         location: { select: { id: true, code: true, name: true } }
       }
