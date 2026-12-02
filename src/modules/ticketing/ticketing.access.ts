@@ -1,8 +1,6 @@
 export type TicketEventVisibility = "PUBLIC" | "UNLISTED" | "INVITATION_ONLY";
 export type TicketEventAccessPolicy =
-  | "OPEN"
-  | "APPROVAL_REQUIRED"
-  | "INVITATION_ONLY";
+  "OPEN" | "APPROVAL_REQUIRED" | "INVITATION_ONLY";
 
 export interface TicketAccessConfiguration {
   visibility: TicketEventVisibility;
@@ -13,8 +11,7 @@ export function requiresTicketAccessGrant(
   config: TicketAccessConfiguration
 ): boolean {
   return (
-    config.accessPolicy !== "OPEN" ||
-    config.visibility === "INVITATION_ONLY"
+    config.accessPolicy !== "OPEN" || config.visibility === "INVITATION_ONLY"
   );
 }
 
