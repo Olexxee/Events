@@ -448,12 +448,11 @@ export async function listRequests(
   eventId: string,
   organizationId: string,
   actorId: string,
-  options: { cursor?: string; limit?: number } = {}
+  options: { cursor?: string; limit: number }
 ) {
   return prisma.$transaction(async (tx) => {
     await assertManager(tx, organizationId, eventId, actorId);
     const cursor = decodePageCursor(options.cursor);
-    const limit = options.limit ?? 25;
     const rows = await tx.eventAccessRequest.findMany({
       where: {
         eventId,
@@ -475,9 +474,9 @@ export async function listRequests(
       },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      take: limit + 1
+      take: options.limit + 1
     });
-    return paginated(rows, limit);
+    return paginated(rows, options.limit);
   });
 }
 
