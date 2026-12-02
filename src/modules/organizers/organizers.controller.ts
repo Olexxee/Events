@@ -92,11 +92,7 @@ export const decideOrganizerApplicationController: RequestHandler = async (
 };
 
 export const organizationOrganizerApplicationsController: RequestHandler =
-  async (
-  req,
-  res,
-  next
-) => {
+  async (req, res, next) => {
   try {
     if (!req.auth) {
       throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
