@@ -25,14 +25,20 @@ describe("ticketing request validation", () => {
     }
   );
 
-  it.each(["", "-1", "+1", "1.00", " 250000", "250000 ", "1000000000000000000", "\\d250"])(
-    "rejects invalid minor-unit price %j",
-    (priceMinor) => {
-      expect(
-        createTicketTypeSchema.safeParse(ticketTypePayload(priceMinor)).success
-      ).toBe(false);
-    }
-  );
+  it.each([
+    "",
+    "-1",
+    "+1",
+    "1.00",
+    " 250000",
+    "250000 ",
+    "1000000000000000000",
+    "\\\\d250"
+  ])("rejects invalid minor-unit price %j", (priceMinor) => {
+    expect(
+      createTicketTypeSchema.safeParse(ticketTypePayload(priceMinor)).success
+    ).toBe(false);
+  });
 });
 
 describe("ticketing invitation grant-source eligibility", () => {
@@ -43,9 +49,12 @@ describe("ticketing invitation grant-source eligibility", () => {
     ["PUBLIC", "INVITATION_ONLY", true],
     ["INVITATION_ONLY", "APPROVAL_REQUIRED", true],
     ["INVITATION_ONLY", "INVITATION_ONLY", true]
-  ] as const)("returns %s / %s => %s", (visibility, accessPolicy, expected) => {
-    expect(
-      requiresInvitationGrantSource({ visibility, accessPolicy })
-    ).toBe(expected);
-  });
+  ] as const)(
+    "returns %s / %s => %s",
+    (visibility, accessPolicy, expected) => {
+      expect(
+        requiresInvitationGrantSource({ visibility, accessPolicy })
+      ).toBe(expected);
+    }
+  );
 });
