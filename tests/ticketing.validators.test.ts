@@ -19,7 +19,9 @@ describe("ticketing request validation", () => {
   it.each(["0", "1", "250000", "999999999999999999"])(
     "accepts numeric minor-unit price %s",
     (priceMinor) => {
-      expect(createTicketTypeSchema.safeParse(ticketTypePayload(priceMinor)).success).toBe(true);
+      expect(
+        createTicketTypeSchema.safeParse(ticketTypePayload(priceMinor)).success
+      ).toBe(true);
     }
   );
 
@@ -40,6 +42,8 @@ describe("ticketing invitation grant-source eligibility", () => {
     ["INVITATION_ONLY", "APPROVAL_REQUIRED", true],
     ["INVITATION_ONLY", "INVITATION_ONLY", true]
   ] as const)("returns %s / %s => %s", (visibility, accessPolicy, expected) => {
-    expect(requiresInvitationGrantSource({ visibility, accessPolicy })).toBe(expected);
+    expect(
+      requiresInvitationGrantSource({ visibility, accessPolicy })
+    ).toBe(expected);
   });
 });
