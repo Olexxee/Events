@@ -812,7 +812,7 @@ export async function resendInvitation(input: {
         aggregateId: invitation.id,
         eventType: "EventInvitationIssued"
       },
-      orderBy: { occurredAt: "desc" },
+      orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
       select: { payload: true }
     });
     const originalPayload = originalMessage?.payload;
@@ -828,6 +828,25 @@ export async function resendInvitation(input: {
       );
     }
 
+    const transitioned = await tx.eventInvitation.updateMany({
+      where: {
+        id: invitation.id,
+        status: "PENDING",
+        deliveryStatus: "FAILED",
+        expiresAt: { gt: new Date() }
+      },
+      data: {
+        deliveryStatus: "QUEUED",
+        deliverySentAt: null,
+        deliveryErrorCode: null
+      }
+    });
+    if (transitioned.count !== 1) {
+      fail(
+        "INVITATION_DELIVERY_STATE_CHANGED",
+        "Invitation delivery state changed before it could be resent"
+      );
+    }
     await enqueueOutboxMessage(tx, {
       aggregateType: "event_invitation",
       aggregateId: invitation.id,
@@ -835,13 +854,8 @@ export async function resendInvitation(input: {
       deduplicationKey: `event.access.invitation.delivery-retry:${invitation.id}:${randomUUID()}`,
       payload: originalPayload as Prisma.InputJsonValue
     });
-    const updated = await tx.eventInvitation.update({
+    const updated = await tx.eventInvitation.findUniqueOrThrow({
       where: { id: invitation.id },
-      data: {
-        deliveryStatus: "QUEUED",
-        deliverySentAt: null,
-        deliveryErrorCode: null
-      },
       select: {
         id: true,
         status: true,
@@ -1072,17 +1086,32 @@ export async function setPlatformHold(input: {
 
 export async function expireAccessRecords() {
   const now = new Date();
-  const [invitations, grants] = await prisma.$transaction([
-    prisma.eventInvitation.updateMany({
+  return prisma.$transaction(async (tx) => {
+    const invitations = await tx.eventInvitation.updateMany({
       where: { status: "PENDING", expiresAt: { lte: now } },
       data: { status: "EXPIRED" }
-    }),
-    prisma.eventAccessGrant.updateMany({
+    });
+    const undeliverableInvitations = await tx.eventInvitation.updateMany({
+      where: {
+        status: "EXPIRED",
+        deliveryStatus: "QUEUED",
+        expiresAt: { lte: now }
+      },
+      data: {
+        deliveryStatus: "FAILED",
+        deliveryErrorCode: "INVITATION_EXPIRED_BEFORE_DELIVERY"
+      }
+    });
+    const grants = await tx.eventAccessGrant.updateMany({
       where: { status: "ACTIVE", expiresAt: { lte: now } },
       data: { status: "EXPIRED" }
-    })
-  ]);
-  return { invitationsExpired: invitations.count, grantsExpired: grants.count };
+    });
+    return {
+      invitationsExpired: invitations.count,
+      invitationsMarkedUndeliverable: undeliverableInvitations.count,
+      grantsExpired: grants.count
+    };
+  });
 }
 
 export async function revokeInvitation(input: {
