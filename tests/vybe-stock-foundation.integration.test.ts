@@ -711,7 +711,7 @@ describe.skipIf(!enabled)(
       expect(locations.items).toHaveLength(1);
       expect(locations.items[0]).toMatchObject({
         id: locationId,
-        code: "lagos-pickup",
+        code: "LAGOS-PICKUP",
         status: "ACTIVE"
       });
 
