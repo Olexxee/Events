@@ -44,11 +44,3 @@ This is the implementation queue, not a statement that listed capabilities alrea
 
 - [ ] Run production smoke tests after deployment; verify the actual deployed backend/frontend commits and organizer API journey before marking production verification complete.
 
-## Next: Commerce and fulfilment boundary
-
-- [ ] Define order/order-item and fulfilment contracts before hold consumption.
-- [ ] Bind holds to a durable checkout/order reference and define expiry, consumption, compensation, and reconciliation behavior.
-- [ ] Preserve separate Ticketing admission inventory and Vybe service inventory.
-- [ ] Model mixed baskets as a saga with compensating reservation releases, not a cross-module database transaction.
-- [ ] Defer payment provider integration until the separate Payments system is ready.
-- [ ] Do not issue tickets or expose QR/check-in until verified fulfilment and event-scoped staff authorization exist.
