@@ -26,7 +26,9 @@ export async function sendInvitationEmail(
   input: InvitationEmailInput
 ): Promise<void> {
   const eventTitle = input.eventTitle.replace(/[\r\n]+/g, " ").trim();
-  const organizationName = input.organizationName.replace(/[\r\n]+/g, " ").trim();
+  const organizationName = input.organizationName
+    .replace(/[\r\n]+/g, " ")
+    .trim();
   const expiry = new Intl.DateTimeFormat("en-NG", {
     dateStyle: "medium",
     timeStyle: "short",
