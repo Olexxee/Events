@@ -17,3 +17,36 @@ export async function createHold(input: Parameters<typeof db.createHold>[0]) {
 export async function releaseHold(holdId: string, userId: string) {
   return db.releaseHold(holdId, userId);
 }
+
+
+import * as managementDb from "./ticketing.management.db.js";
+
+export async function createTicketTypeVersion(
+  input: Parameters<typeof managementDb.createTicketTypeVersion>[0]
+) {
+  return managementDb.createTicketTypeVersion(input);
+}
+
+export async function updateTicketTypeSalesRules(
+  input: Parameters<typeof managementDb.updateTicketTypeSalesRules>[0]
+) {
+  return managementDb.updateTicketTypeSalesRules(input);
+}
+
+export async function changeTicketTypeStatus(
+  input: Parameters<typeof managementDb.changeTicketTypeStatus>[0]
+) {
+  return managementDb.changeTicketTypeStatus(input);
+}
+
+export async function adjustTicketTypeCapacity(
+  input: Parameters<typeof managementDb.adjustTicketTypeCapacity>[0]
+) {
+  return managementDb.adjustTicketTypeCapacity(input);
+}
+
+export async function listManagedTicketHolds(
+  input: Parameters<typeof managementDb.listManagedTicketHolds>[0]
+) {
+  return managementDb.listManagedTicketHolds(input);
+}
