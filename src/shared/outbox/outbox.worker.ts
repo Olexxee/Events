@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { createLogger } from "../../infrastructure/logging/logger.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
+import { expireAccessRecords } from "../../modules/event-access/event-access.db.js";
 import { AppError } from "../errors/app-error.js";
 import { EmailDeliveryError } from "../email/email.service.js";
 import {
@@ -274,6 +275,7 @@ async function processMessage(
     const errorCode = safeErrorCode(error);
     const permanent =
       errorCode === "INVALID_INVITATION_DELIVERY_PAYLOAD" ||
+      errorCode === "INVALID_INVITATION_TOKEN_PAYLOAD" ||
       errorCode === "INVITATION_NOT_FOUND";
     if (permanent || message.attempts >= MAX_ATTEMPTS) {
       await markFailed(message, errorCode);
@@ -337,14 +339,19 @@ export function startOutboxWorker(options: {
   pollIntervalMs: number;
 }): () => Promise<void> {
   let activeRun: Promise<void> | undefined;
+  let lastExpirySweepAt = 0;
   const run = () => {
     if (activeRun) return activeRun;
-    activeRun = processOutboxBatch({ logger: options.logger })
-      .then((result) => {
-        if (result.claimed > 0) {
-          options.logger.info(result, "Outbox batch completed");
-        }
-      })
+    activeRun = (async () => {
+      if (Date.now() - lastExpirySweepAt >= 60_000) {
+        await expireAccessRecords();
+        lastExpirySweepAt = Date.now();
+      }
+      const result = await processOutboxBatch({ logger: options.logger });
+      if (result.claimed > 0) {
+        options.logger.info(result, "Outbox batch completed");
+      }
+    })()
       .catch(() => {
         options.logger.error(
           { errorCode: "OUTBOX_BATCH_FAILED" },
