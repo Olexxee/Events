@@ -91,7 +91,8 @@ export const decideOrganizerApplicationController: RequestHandler = async (
   }
 };
 
-export const organizationOrganizerApplicationsController: RequestHandler = async (
+export const organizationOrganizerApplicationsController: RequestHandler =
+  async (
   req,
   res,
   next
