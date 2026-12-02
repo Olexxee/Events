@@ -3,17 +3,26 @@ import { authenticateRequest } from "../identity/identity.authentication.js";
 import { requireAuthenticated } from "../../shared/middleware/authentication.js";
 import { validateRequest } from "../../shared/middleware/validate-request.js";
 import {
+  adjustTicketTypeCapacityController,
+  changeTicketTypeStatusController,
   createHoldController,
   createTicketTypeController,
+  createTicketTypeVersionController,
+  listManagedTicketHoldsController,
   listManagedTicketTypesController,
   listTicketTypesController,
   releaseHoldController
 } from "./ticketing.controller.js";
 import {
+  adjustTicketTypeCapacitySchema,
+  changeTicketTypeStatusSchema,
   createTicketTypeSchema,
+  createTicketTypeVersionSchema,
   eventIdSchema,
   holdIdSchema,
-  holdSchema
+  holdSchema,
+  listManagedTicketHoldsSchema,
+  updateTicketTypeSalesRulesSchema
 } from "./ticketing.validators.js";
 
 export const ticketingRouter = Router();
@@ -51,4 +60,41 @@ ticketingRouter.post(
   requireAuthenticated,
   validateRequest(holdIdSchema),
   releaseHoldController
+);
+
+
+ticketingRouter.post(
+  "/managed/events/:eventId/ticket-types/:ticketTypeId/versions",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(createTicketTypeVersionSchema),
+  createTicketTypeVersionController
+);
+ticketingRouter.patch(
+  "/managed/events/:eventId/ticket-types/:ticketTypeId/sales-rules",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(updateTicketTypeSalesRulesSchema),
+  updateTicketTypeSalesRulesController
+);
+ticketingRouter.patch(
+  "/managed/events/:eventId/ticket-types/:ticketTypeId/status",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(changeTicketTypeStatusSchema),
+  changeTicketTypeStatusController
+);
+ticketingRouter.post(
+  "/managed/events/:eventId/ticket-types/:ticketTypeId/capacity-adjustments",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(adjustTicketTypeCapacitySchema),
+  adjustTicketTypeCapacityController
+);
+ticketingRouter.get(
+  "/managed/events/:eventId/ticket-holds",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(listManagedTicketHoldsSchema),
+  listManagedTicketHoldsController
 );
