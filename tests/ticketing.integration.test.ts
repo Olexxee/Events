@@ -7,7 +7,10 @@ import {
 import { createDraft, publishDraft } from "../src/modules/events/events.db.js";
 import {
   createHold,
-  createTicketType
+  createTicketType,
+  listManagedTicketTypes,
+  listTicketTypes,
+  releaseHold
 } from "../src/modules/ticketing/ticketing.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -160,6 +163,106 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       _sum: { quantity: true }
     });
     expect(active._sum.quantity).toBeLessThanOrEqual(1);
+  });
+
+  it("binds an idempotency key to its checkout reference and exact request", async () => {
+    const type = await ticketType(10);
+    const idempotencyKey = crypto.randomUUID();
+    const input = {
+      eventId,
+      userId: ownerId,
+      idempotencyKey,
+      checkoutReference: "checkout-A",
+      items: [{ ticketTypeId: type.id, quantity: 2 }]
+    };
+    const first = await createHold(input);
+    const replay = await createHold(input);
+    expect(replay.id).toBe(first.id);
+
+    await expect(
+      createHold({ ...input, checkoutReference: "checkout-B" })
+    ).rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_REUSED" });
+    await expect(
+      createHold({
+        ...input,
+        items: [{ ticketTypeId: type.id, quantity: 3 }]
+      })
+    ).rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_REUSED" });
+  });
+
+  it("writes one terminal audit and outbox event for concurrent releases", async () => {
+    const type = await ticketType(2);
+    const hold = await createHold({
+      eventId,
+      userId: ownerId,
+      idempotencyKey: crypto.randomUUID(),
+      items: [{ ticketTypeId: type.id, quantity: 1 }]
+    });
+
+    const results = await Promise.all([
+      releaseHold(hold.id, ownerId),
+      releaseHold(hold.id, ownerId)
+    ]);
+    expect(results.map((result) => result.status)).toEqual([
+      "RELEASED",
+      "RELEASED"
+    ]);
+    expect(
+      await prisma.outboxMessage.count({
+        where: { deduplicationKey: `ticket-hold.terminal:${hold.id}` }
+      })
+    ).toBe(1);
+    expect(
+      await prisma.auditLog.count({
+        where: {
+          resourceType: "ticket_hold",
+          resourceId: hold.id,
+          action: "ticketing.hold.released"
+        }
+      })
+    ).toBe(1);
+  });
+
+  it("does not expose a public catalogue after the latest event schedule ends", async () => {
+    await ticketType(10);
+    await prisma.eventSchedule.updateMany({
+      where: { eventId },
+      data: {
+        startsAt: new Date(Date.now() - 120_000),
+        endsAt: new Date(Date.now() - 60_000)
+      }
+    });
+    await expect(listTicketTypes(eventId, ownerId)).rejects.toMatchObject({
+      code: "EVENT_ADMISSION_CLOSED"
+    });
+  });
+
+  it("keeps organizer catalogue reads available while sales are paused or ongoing", async () => {
+    await ticketType(10);
+    for (const status of ["SALES_PAUSED", "ONGOING"] as const) {
+      await prisma.event.update({ where: { id: eventId }, data: { status } });
+      await expect(
+        listManagedTicketTypes(eventId, ownerId)
+      ).resolves.toHaveLength(1);
+    }
+    await prisma.event.update({
+      where: { id: eventId },
+      data: { status: "SALES_PAUSED" }
+    });
+    await expect(
+      createTicketType({
+        eventId,
+        actorUserId: ownerId,
+        name: "Late ticket",
+        priceMinor: "1000",
+        currency: "NGN",
+        benefits: [],
+        capacity: 10,
+        minPerOrder: 1,
+        maxPerOrder: 10,
+        transferable: false
+      })
+    ).rejects.toMatchObject({ code: "EVENT_NOT_SELLABLE" });
   });
 
   it("expires stale holds synchronously before allocating new inventory", async () => {

@@ -12,7 +12,7 @@ const fail = (code: string, message: string, status = 409): never => {
 };
 const holdLifetimeMs = 10 * 60 * 1000;
 
-async function assertEventManager(
+async function assertEventManagerAccess(
   tx: Prisma.TransactionClient,
   eventId: string,
   userId: string
@@ -51,11 +51,6 @@ async function assertEventManager(
   });
   if (!approval)
     fail("ORGANIZER_APPROVAL_REQUIRED", "Organizer approval is required", 403);
-  if (event.status !== "PUBLISHED" || event.moderationStatus !== "CLEAR")
-    fail(
-      "EVENT_NOT_SELLABLE",
-      "Ticket types can only be managed for a published, unrestricted event"
-    );
   return event;
 }
 
@@ -89,7 +84,16 @@ export async function createTicketType(input: {
   transferable: boolean;
 }) {
   return prisma.$transaction(async (tx) => {
-    await assertEventManager(tx, input.eventId, input.actorUserId);
+    const event = await assertEventManagerAccess(
+      tx,
+      input.eventId,
+      input.actorUserId
+    );
+    if (event.status !== "PUBLISHED" || event.moderationStatus !== "CLEAR")
+      fail(
+        "EVENT_NOT_SELLABLE",
+        "Ticket types can only be created for a published, unrestricted event"
+      );
     const price = BigInt(input.priceMinor);
     if (price < 0n)
       fail("TICKET_PRICE_INVALID", "Ticket price cannot be negative", 400);
@@ -172,6 +176,7 @@ export async function listTicketTypes(eventId: string, userId: string) {
         accessPolicy: true,
         moderationStatus: true,
         organization: { select: { status: true } },
+        schedules: { select: { endsAt: true } },
         accessHolds: { where: { releasedAt: null }, take: 1 }
       }
     });
@@ -184,6 +189,13 @@ export async function listTicketTypes(eventId: string, userId: string) {
       event.accessHolds.length > 0
     )
       fail("EVENT_NOT_SELLABLE", "Ticket sales are not available");
+    const latestScheduleEnd = event.schedules.reduce<Date | null>(
+      (latest, schedule) =>
+        !latest || schedule.endsAt > latest ? schedule.endsAt : latest,
+      null
+    );
+    if (!latestScheduleEnd || latestScheduleEnd <= new Date())
+      fail("EVENT_ADMISSION_CLOSED", "The event admission window has ended");
     const user = await tx.user.findUnique({
       where: { id: userId },
       select: { status: true }
@@ -299,6 +311,7 @@ export async function createHold(input: {
       if (existing) {
         const same =
           existing.eventId === input.eventId &&
+          existing.checkoutReference === (input.checkoutReference ?? null) &&
           existing.lines.length === input.items.length &&
           input.items.every((item) =>
             existing.lines.some(
@@ -522,7 +535,17 @@ export async function releaseHold(holdId: string, userId: string) {
       );
     if (hold.status !== "ACTIVE") return { id: hold.id, status: hold.status };
     const status = hold.expiresAt <= new Date() ? "EXPIRED" : "RELEASED";
-    await tx.ticketHold.update({ where: { id: hold.id }, data: { status } });
+    const transition = await tx.ticketHold.updateMany({
+      where: { id: hold.id, status: "ACTIVE" },
+      data: { status }
+    });
+    if (transition.count === 0) {
+      const current = await tx.ticketHold.findUnique({
+        where: { id: hold.id },
+        select: { status: true }
+      });
+      return { id: hold.id, status: current?.status ?? hold.status };
+    }
     await tx.auditLog.create({
       data: {
         actorId: userId,
@@ -553,7 +576,9 @@ export async function listManagedTicketTypes(eventId: string, userId: string) {
     select: { organizationId: true }
   });
   if (!event) throw new AppError("EVENT_NOT_FOUND", "Event was not found", 404);
-  await prisma.$transaction((tx) => assertEventManager(tx, eventId, userId));
+  await prisma.$transaction((tx) =>
+    assertEventManagerAccess(tx, eventId, userId)
+  );
   const types = await prisma.ticketType.findMany({
     where: { eventId },
     include: { versions: { orderBy: { version: "desc" }, take: 1 } },
