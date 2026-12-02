@@ -38,6 +38,8 @@ CREATE INDEX "vybe_stock_balances_location_updated_idx" ON "vybe_stock_balances"
 CREATE UNIQUE INDEX "vybe_stock_movements_actor_idempotency_key" ON "vybe_stock_movements"("actor_user_id","idempotency_key");
 CREATE INDEX "vybe_stock_movements_balance_created_idx" ON "vybe_stock_movements"("balance_id","created_at");
 CREATE INDEX "vybe_stock_movements_variant_location_created_idx" ON "vybe_stock_movements"("variant_id","location_id","created_at");
+ALTER TABLE "vybe_sellable_variants" ADD CONSTRAINT "vybe_sellable_variants_created_by_user_id_fkey" FOREIGN KEY ("created_by_user_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "vybe_fulfilment_locations" ADD CONSTRAINT "vybe_fulfilment_locations_created_by_user_id_fkey" FOREIGN KEY ("created_by_user_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "vybe_sellable_variants" ADD CONSTRAINT "vybe_sellable_variants_offering_id_fkey" FOREIGN KEY ("offering_id") REFERENCES "vybe_offerings"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "vybe_fulfilment_locations" ADD CONSTRAINT "vybe_fulfilment_locations_provider_profile_id_fkey" FOREIGN KEY ("provider_profile_id") REFERENCES "vybe_provider_profiles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "vybe_stock_balances" ADD CONSTRAINT "vybe_stock_balances_variant_id_fkey" FOREIGN KEY ("variant_id") REFERENCES "vybe_sellable_variants"("id") ON DELETE RESTRICT ON UPDATE CASCADE, ADD CONSTRAINT "vybe_stock_balances_location_id_fkey" FOREIGN KEY ("location_id") REFERENCES "vybe_fulfilment_locations"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

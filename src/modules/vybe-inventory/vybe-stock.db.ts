@@ -10,7 +10,7 @@ function fail(code: string, message: string, status = 409): never {
 }
 
 function normalized(value: string) {
-  return value.trim().replace(/\\s+/g, " ");
+  return value.trim().replace(/\s+/g, " ");
 }
 
 async function recordStockEvent(
@@ -217,7 +217,8 @@ export async function recordVybeStockMovement(input: {
         if (prior.variantId !== input.variantId || prior.locationId !== input.locationId || prior.movementType !== input.movementType || prior.quantity !== input.quantity) {
           fail("IDEMPOTENCY_KEY_REUSED", "This idempotency key was already used for a different stock movement");
         }
-        return prior;
+        const priorBalance = await tx.vybeStockBalance.findUniqueOrThrow({ where: { id: prior.balanceId } });
+        return { movement: prior, balance: priorBalance };
       }
       await tx.vybeStockBalance.upsert({
         where: { variantId_locationId: { variantId: input.variantId, locationId: input.locationId } },
@@ -228,6 +229,16 @@ export async function recordVybeStockMovement(input: {
         Prisma.sql`SELECT id FROM vybe_stock_balances WHERE variant_id = ${input.variantId}::uuid AND location_id = ${input.locationId}::uuid FOR UPDATE`
       );
       if (balances.length === 0) fail("VYBE_STOCK_BALANCE_NOT_FOUND", "Stock balance could not be initialized", 500);
+      const retry = await tx.vybeStockMovement.findUnique({
+        where: { actorUserId_idempotencyKey: { actorUserId: input.actorUserId, idempotencyKey: input.idempotencyKey } }
+      });
+      if (retry) {
+        if (retry.variantId !== input.variantId || retry.locationId !== input.locationId || retry.movementType !== input.movementType || retry.quantity !== input.quantity) {
+          fail("IDEMPOTENCY_KEY_REUSED", "This idempotency key was already used for a different stock movement");
+        }
+        const retryBalance = await tx.vybeStockBalance.findUniqueOrThrow({ where: { id: retry.balanceId } });
+        return { movement: retry, balance: retryBalance };
+      }
       const balance = await tx.vybeStockBalance.findUniqueOrThrow({ where: { variantId_locationId: { variantId: input.variantId, locationId: input.locationId } } });
       let onHandQuantity = balance.onHandQuantity;
       let quarantinedQuantity = balance.quarantinedQuantity;
