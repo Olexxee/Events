@@ -14,7 +14,7 @@ const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
 const app = createApp();
 
-describe.skipIf(!enabled)("Ticketing organizer management PostgreSQL integration", () => {
+describe.skipIf(!enabled)("Ticketing management integration", () => {
   let ownerId: string;
   let memberId: string;
   let organizationId: string;
