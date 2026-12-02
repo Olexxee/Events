@@ -6,11 +6,13 @@ import { validateRequest } from "../../shared/middleware/validate-request.js";
 import {
   decideOrganizerApplicationController,
   myOrganizerApplicationsController,
+  organizationOrganizerApplicationsController,
   organizerApplicationsQueueController,
   submitOrganizerApplicationController
 } from "./organizers.controller.js";
 import {
   decideOrganizerApplicationSchema,
+  organizationOrganizerApplicationReadSchema,
   submitOrganizerApplicationSchema
 } from "./organizers.validators.js";
 
@@ -28,6 +30,13 @@ organizersRouter.get(
   authenticateRequest,
   requireAuthenticated,
   myOrganizerApplicationsController
+);
+organizersRouter.get(
+  "/organizations/:organizationId/organizer-applications",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(organizationOrganizerApplicationReadSchema),
+  organizationOrganizerApplicationsController
 );
 organizersRouter.get(
   "/organizer-applications",
