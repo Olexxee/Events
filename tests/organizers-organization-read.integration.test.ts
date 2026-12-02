@@ -9,7 +9,9 @@ import { listOrganizationOrganizerApplications } from "../src/modules/organizers
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
 
-describe.skipIf(!enabled)("organization-scoped organizer application reads", () => {
+describe.skipIf(!enabled)(
+  "organization-scoped organizer application reads",
+  () => {
   beforeAll(async () => {
     await connectDatabase();
   });
@@ -18,7 +20,9 @@ describe.skipIf(!enabled)("organization-scoped organizer application reads", () 
     await disconnectDatabase();
   });
 
-  async function createOrganization(role: "OWNER" | "ADMIN" | "MEMBER" = "OWNER") {
+  async function createOrganization(
+    role: "OWNER" | "ADMIN" | "MEMBER" = "OWNER"
+  ) {
     const user = await prisma.user.create({
       data: { email: `organizer-read-${crypto.randomUUID()}@events.test` }
     });
