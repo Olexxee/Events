@@ -119,7 +119,7 @@ describe.skipIf(!enabled)(
             userId: user.id
           }
         },
-        data: { status: "LEFT" }
+        data: { status: "REMOVED" }
       });
 
       await expect(
