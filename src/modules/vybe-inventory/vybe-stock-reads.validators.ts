@@ -7,7 +7,7 @@ const pagination = {
 };
 
 export const listVybeProviderLocationsSchema = z.object({
-  params: z.object({}),
+  params: z.object({}).strict(),
   query: z
     .object({
       organizationId: uuid,
@@ -15,11 +15,11 @@ export const listVybeProviderLocationsSchema = z.object({
       ...pagination
     })
     .strict(),
-  body: z.object({})
+  body: z.object({}).strict()
 });
 
 export const listVybeProviderVariantsSchema = z.object({
-  params: z.object({}),
+  params: z.object({}).strict(),
   query: z
     .object({
       organizationId: uuid,
@@ -28,11 +28,11 @@ export const listVybeProviderVariantsSchema = z.object({
       ...pagination
     })
     .strict(),
-  body: z.object({})
+  body: z.object({}).strict()
 });
 
 export const listVybeStockMovementsSchema = z.object({
-  params: z.object({}),
+  params: z.object({}).strict(),
   query: z
     .object({
       organizationId: uuid,
@@ -51,5 +51,5 @@ export const listVybeStockMovementsSchema = z.object({
       ...pagination
     })
     .strict(),
-  body: z.object({})
+  body: z.object({}).strict()
 });
