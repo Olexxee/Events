@@ -19,7 +19,6 @@ export async function releaseHold(holdId: string, userId: string) {
   return db.releaseHold(holdId, userId);
 }
 
-
 export async function createTicketTypeVersion(
   input: Parameters<typeof managementDb.createTicketTypeVersion>[0]
 ) {
