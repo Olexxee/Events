@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { createLogger } from "../../infrastructure/logging/logger.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
@@ -60,6 +60,7 @@ export interface ProcessOutboxBatchOptions {
 function safeErrorCode(error: unknown): string {
   if (error instanceof EmailDeliveryError) return error.code;
   if (error instanceof AppError) return error.code;
+  if (error instanceof z.ZodError) return "INVALID_INVITATION_DELIVERY_PAYLOAD";
   return "INVITATION_EMAIL_DELIVERY_FAILED";
 }
 
