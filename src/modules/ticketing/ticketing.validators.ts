@@ -67,3 +67,87 @@ export const holdSchema = z.object({
   })
 });
 export const holdIdSchema = z.object({ params: z.object({ id: uuid }) });
+
+const ticketTypeStatusSchema = z.enum(["ACTIVE", "PAUSED", "ARCHIVED"]);
+export const ticketTypeManagementParamsSchema = z.object({
+  params: z.object({ eventId: uuid, ticketTypeId: uuid })
+});
+
+export const createTicketTypeVersionSchema = z.object({
+  params: z.object({ eventId: uuid, ticketTypeId: uuid }),
+  body: z.object({
+    expectedCurrentVersion: z.number().int().min(1),
+    name: z.string().trim().min(2).max(120),
+    description: z.string().trim().max(2000).nullable().optional(),
+    admissionClass: z.string().trim().max(120).nullable().optional(),
+    priceMinor: z.string().regex(/^\d{1,18}$/),
+    currency: z.literal("NGN").default("NGN"),
+    benefits: z.array(benefitSchema).max(30).optional(),
+    transferable: z.boolean().optional()
+  })
+});
+
+export const updateTicketTypeSalesRulesSchema = z.object({
+  params: z.object({ eventId: uuid, ticketTypeId: uuid }),
+  body: z
+    .object({
+      salesStartsAt: z
+        .string()
+        .datetime({ offset: true })
+        .nullable()
+        .optional(),
+      salesEndsAt: z.string().datetime({ offset: true }).nullable().optional(),
+      minPerOrder: z.number().int().min(1).max(100).optional(),
+      maxPerOrder: z.number().int().min(1).max(100).optional()
+    })
+    .refine(
+      (value) => Object.values(value).some((item) => item !== undefined),
+      {
+        message: "At least one sales rule must be supplied"
+      }
+    )
+    .refine(
+      (value) =>
+        !value.salesStartsAt ||
+        !value.salesEndsAt ||
+        Date.parse(value.salesEndsAt) > Date.parse(value.salesStartsAt),
+      {
+        message: "Sales end must be after sales start",
+        path: ["salesEndsAt"]
+      }
+    )
+    .refine(
+      (value) =>
+        value.minPerOrder === undefined ||
+        value.maxPerOrder === undefined ||
+        value.maxPerOrder >= value.minPerOrder,
+      {
+        message:
+          "Maximum per order must be greater than or equal to minimum per order",
+        path: ["maxPerOrder"]
+      }
+    )
+});
+
+export const changeTicketTypeStatusSchema = z.object({
+  params: z.object({ eventId: uuid, ticketTypeId: uuid }),
+  body: z.object({ status: ticketTypeStatusSchema })
+});
+
+export const adjustTicketTypeCapacitySchema = z.object({
+  params: z.object({ eventId: uuid, ticketTypeId: uuid }),
+  body: z.object({
+    expectedCapacity: z.number().int().min(1).max(1000000),
+    newCapacity: z.number().int().min(1).max(1000000),
+    reason: z.string().trim().min(5).max(500)
+  })
+});
+
+export const listManagedTicketHoldsSchema = z.object({
+  params: z.object({ eventId: uuid }),
+  query: z.object({
+    status: z.enum(["ACTIVE", "RELEASED", "EXPIRED", "CONSUMED"]).optional(),
+    cursor: z.string().min(1).max(2048).optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(25)
+  })
+});

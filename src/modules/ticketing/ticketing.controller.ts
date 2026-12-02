@@ -96,3 +96,135 @@ export const releaseHoldController: RequestHandler = async (req, res, next) => {
     return next(error);
   }
 };
+
+export const createTicketTypeVersionController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const parsed = getValidatedRequest<{
+      params: { eventId: string; ticketTypeId: string };
+      body: Omit<
+        Parameters<typeof service.createTicketTypeVersion>[0],
+        "eventId" | "ticketTypeId" | "actorUserId" | "benefits"
+      > & { benefits?: unknown };
+    }>(res);
+    const { benefits, ...versionBody } = parsed.body;
+    const result = await service.createTicketTypeVersion({
+      ...versionBody,
+      ...(benefits !== undefined
+        ? {
+            benefits: JSON.parse(
+              JSON.stringify(benefits)
+            ) as Prisma.InputJsonValue
+          }
+        : {}),
+      eventId: parsed.params.eventId,
+      ticketTypeId: parsed.params.ticketTypeId,
+      actorUserId: actor(req)
+    });
+    return successResponse(res, { ticketType: result });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const updateTicketTypeSalesRulesController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const parsed = getValidatedRequest<{
+      params: { eventId: string; ticketTypeId: string };
+      body: Omit<
+        Parameters<typeof service.updateTicketTypeSalesRules>[0],
+        "eventId" | "ticketTypeId" | "actorUserId"
+      >;
+    }>(res);
+    const ticketType = await service.updateTicketTypeSalesRules({
+      ...parsed.body,
+      eventId: parsed.params.eventId,
+      ticketTypeId: parsed.params.ticketTypeId,
+      actorUserId: actor(req)
+    });
+    return successResponse(res, { ticketType });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const changeTicketTypeStatusController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const parsed = getValidatedRequest<{
+      params: { eventId: string; ticketTypeId: string };
+      body: Pick<
+        Parameters<typeof service.changeTicketTypeStatus>[0],
+        "status"
+      >;
+    }>(res);
+    const ticketType = await service.changeTicketTypeStatus({
+      ...parsed.body,
+      eventId: parsed.params.eventId,
+      ticketTypeId: parsed.params.ticketTypeId,
+      actorUserId: actor(req)
+    });
+    return successResponse(res, { ticketType });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const adjustTicketTypeCapacityController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const parsed = getValidatedRequest<{
+      params: { eventId: string; ticketTypeId: string };
+      body: Omit<
+        Parameters<typeof service.adjustTicketTypeCapacity>[0],
+        "eventId" | "ticketTypeId" | "actorUserId"
+      >;
+    }>(res);
+    const ticketType = await service.adjustTicketTypeCapacity({
+      ...parsed.body,
+      eventId: parsed.params.eventId,
+      ticketTypeId: parsed.params.ticketTypeId,
+      actorUserId: actor(req)
+    });
+    return successResponse(res, { ticketType });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const listManagedTicketHoldsController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const parsed = getValidatedRequest<{
+      params: { eventId: string };
+      query: Omit<
+        Parameters<typeof service.listManagedTicketHolds>[0],
+        "eventId" | "actorUserId"
+      >;
+    }>(res);
+    const holds = await service.listManagedTicketHolds({
+      ...parsed.query,
+      eventId: parsed.params.eventId,
+      actorUserId: actor(req)
+    });
+    return successResponse(res, { holds });
+  } catch (error) {
+    return next(error);
+  }
+};
