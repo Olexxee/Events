@@ -4,7 +4,7 @@ Updated: 2026-12-02
 
 This is the implementation queue, not a statement that listed capabilities already exist. Keep work dependency-ordered and update this file as items are merged.
 
-## Completed: Ticketing inventory and organizer API
+## Completed: Ticketing inventory, organizer API, and organizer UI
 
 - [x] Bind hold idempotency to event, checkout reference, and exact ticket-type quantities.
 - [x] Make ACTIVE-to-terminal hold release conditional so audit/outbox records are emitted once.
@@ -20,29 +20,24 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Implement event-scoped, cursor-paginated organizer hold inspection without buyer PII or checkout references.
 - [x] Add PostgreSQL concurrency and HTTP contract tests for authorization, validation, state transitions, audit/outbox, inventory invariants, and hold privacy.
 - [x] Merge organizer API PR #72 after exact-head CI passed: [PR #72](https://github.com/Olexxee/Events/pull/72), [CI run #634](https://github.com/Olexxee/Events/actions/runs/46974105701).
-- [ ] Run production smoke tests after deployment; verify the actual deployed commit and organizer API journey before marking production verification complete.
+- [x] Replace the frontend organizer Ticketing placeholder with the event-scoped catalogue, versioning, sales rules, lifecycle, capacity and hold-inspection workspace in [frontend PR #47](https://github.com/Olexxee/event-frontend/pull/47). Exact-head frontend CI passed in [run #151](https://github.com/Olexxee/event-frontend/actions/runs/46976725298).
+- [x] Allow anonymous catalogue reads only for PUBLIC + OPEN events; restricted catalogues still require authentication and existing access-grant checks. Implemented in [PR #74](https://github.com/Olexxee/Events/pull/74), [CI run #641](https://github.com/Olexxee/Events/actions/runs/46978432063).
+- [ ] Run production smoke tests after deployment; verify the actual deployed backend/frontend commits and organizer API journey before marking production verification complete.
 
-## Active next slice: Organizer Ticket Catalogue frontend
+## Active next slice: Public ticket catalogue and selection preview
 
-- [ ] Replace the organizer Ticketing placeholder with an event-scoped catalogue workspace.
-- [ ] Add typed frontend API clients for ticket types, immutable versions, sales rules, lifecycle, capacity adjustments, and hold inspection.
-- [ ] Create and version ticket types with clear immutable-version history and expected-version conflict recovery.
-- [ ] Manage sales windows, per-order limits, status, and audited capacity adjustments with required reasons.
-- [ ] Display capacity, issued, held, and available quantities as separate values.
-- [ ] Show active/expired/released hold operations without exposing customer PII.
-- [ ] Include loading, empty, error, retry, stale-data, permission-denied, and conflict states.
-- [ ] Do not show revenue, paid counts, orders, refunds, or payment status until those systems exist.
+- [ ] Add the ticket-options panel to public event details using the guest-readable catalogue endpoint.
+- [ ] Allow anonymous browsing only for PUBLIC + OPEN events; prompt restricted-event visitors to sign in and satisfy access requirements.
+- [ ] Show server-authoritative price, availability, per-order limits, sales eligibility, and sold-out state.
+- [ ] Allow local quantity selection and an exact NGN subtotal preview using minor-unit arithmetic.
+- [ ] Clearly state that reservation, checkout, and payment are not available yet.
+- [ ] Do not create ticket holds from this UI until the Commerce order/hold-consumption contract exists.
+- [ ] Cover guest, authenticated, restricted-access, empty, sold-out, and API-error states.
 
-## Next: Customer ticket selection
-
-- [ ] Build public ticket selection using server-authoritative availability and access eligibility.
-- [ ] Add customer-owned hold inspection and expiry/release states.
-- [ ] Keep ticket selection and inventory holds separate from order/payment UI.
-- [ ] No order/payment UI until Commerce contracts are approved.
-
-## Integration boundary: Ticketing, Commerce, and Vybe
+## Next: Commerce and fulfilment boundary
 
 - [ ] Define order/order-item and fulfilment contracts before hold consumption.
+- [ ] Bind holds to a durable checkout/order reference and define expiry, consumption, compensation, and reconciliation behavior.
 - [ ] Preserve separate Ticketing admission inventory and Vybe service inventory.
 - [ ] Model mixed baskets as a saga with compensating reservation releases, not a cross-module database transaction.
 - [ ] Defer payment provider integration until the separate Payments system is ready.
