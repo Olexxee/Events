@@ -677,7 +677,6 @@ export async function issueInvitation(input: {
   const rawToken = randomBytes(32).toString("base64url");
   const tokenDigest = digest(rawToken);
   const invitationId = randomUUID();
-  const encryptedToken = encryptInvitationToken(rawToken, invitationId);
   const result = await prisma.$transaction(async (tx) => {
     await assertManager(tx, input.organizationId, input.eventId, input.actorId);
     const { event } = await activeEvent(tx, input.eventId);
@@ -696,6 +695,7 @@ export async function issueInvitation(input: {
         400
       );
     }
+    const encryptedToken = encryptInvitationToken(rawToken, invitationId);
     const expiresAt = new Date(
       Math.min(
         Date.now() + Math.min(input.expiresInDays ?? 7, 7) * 86400000,
