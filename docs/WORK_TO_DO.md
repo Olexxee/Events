@@ -44,9 +44,13 @@ This is the implementation queue, not a statement that listed capabilities alrea
 
 - [x] Confirm the broader Vybe direction: food, beverages, nightlife/VIP, accommodation, wellness, recreation and other bookable experiences/services.
 - [x] Audit category fit, inventory semantics, fulfilment modes, composite packages and compliance gates in [docs/VYBE_MARKETPLACE_SCOPE_AUDIT.md](VYBE_MARKETPLACE_SCOPE_AUDIT.md).
+- [x] Document the proposed food/beverage stock and fulfilment contract in [docs/VYBE_FOOD_BEVERAGE_INVENTORY_DESIGN.md](VYBE_FOOD_BEVERAGE_INVENTORY_DESIGN.md).
 - [ ] Approve the controlled category/subcategory taxonomy and required provider evidence per category.
-- [ ] Decide food/beverage stock ownership granularity (provider-wide, location-level or event-allocated) and supported fulfilment modes for the first slice.
-- [ ] Define explicit product variants/units, stock-on-hand, available-to-sell, adjustments, order cut-offs and preparation lead times before food/drink pre-orders.
+- [ ] Approve the proposed first food/beverage slice: non-alcoholic only, discrete sellable units, location-scoped stock, provider pickup/on-site service, no delivery or event allocation.
+- [ ] Implement variant and fulfilment-location contracts after the design gate is approved.
+- [ ] Implement stock-on-hand, held, committed and quarantined balances with immutable stock movements and audited adjustment operations.
+- [ ] Implement quote-bound, concurrency-safe stock holds and trusted Commerce commit/fulfilment transitions.
+- [ ] Add food information/allergen disclosure, order cut-offs and preparation/service windows before category activation.
 - [ ] Design composite package components and component-level reservation/compensation before offering bundles such as VIP table + bottle package.
 - [ ] Define jurisdiction-specific alcohol licensing, age verification, responsible-service and fulfilment controls before activating alcoholic offers.
 - [ ] Select the first non-accommodation category slice based on provider operations and customer demand; do not activate all categories together.
