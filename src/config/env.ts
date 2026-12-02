@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-const environmentSchema = z.object({
+const environmentSchema = z
+  .object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),
@@ -48,10 +49,11 @@ const environmentSchema = z.object({
     .min(1)
     .max(20)
     .default(3),
-  LOG_LEVEL: z
-    .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
-    .default("info")
-}).superRefine((value, context) => {
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+      .default("info")
+  })
+  .superRefine((value, context) => {
   if (Boolean(value.SMTP_USER) !== Boolean(value.SMTP_PASSWORD)) {
     context.addIssue({
       code: "custom",
@@ -73,7 +75,7 @@ const environmentSchema = z.object({
       message: "RESEND_API_KEY is required when EMAIL_PROVIDER=resend"
     });
   }
-});
+  });
 
 export type Environment = z.infer<typeof environmentSchema>;
 
