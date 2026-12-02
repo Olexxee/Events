@@ -11,7 +11,8 @@ import {
   listManagedTicketHoldsController,
   listManagedTicketTypesController,
   listTicketTypesController,
-  releaseHoldController
+  releaseHoldController,
+  updateTicketTypeSalesRulesController
 } from "./ticketing.controller.js";
 import {
   adjustTicketTypeCapacitySchema,
