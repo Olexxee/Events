@@ -1,7 +1,9 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
+import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
+import { encryptInvitationToken } from "./event-access.token-crypto.js";
 
 const prisma = getPrismaClient();
 const digest = (token: string) =>
@@ -506,6 +508,9 @@ export async function listInvitations(
         acceptedAt: true,
         declinedAt: true,
         revokedAt: true,
+        deliveryStatus: true,
+        deliverySentAt: true,
+        deliveryErrorCode: true,
         createdAt: true,
         recipient: {
           select: {
@@ -671,6 +676,7 @@ export async function issueInvitation(input: {
 }) {
   const rawToken = randomBytes(32).toString("base64url");
   const tokenDigest = digest(rawToken);
+  const invitationId = randomUUID();
   const result = await prisma.$transaction(async (tx) => {
     await assertManager(tx, input.organizationId, input.eventId, input.actorId);
     const { event } = await activeEvent(tx, input.eventId);
@@ -682,30 +688,46 @@ export async function issueInvitation(input: {
       !recipient ||
       !recipient.emailVerifiedAt ||
       recipient.status !== "ACTIVE"
-    )
+    ) {
       throw new AppError(
         "INVITATION_RECIPIENT_UNAVAILABLE",
         "A verified, active Events account is required",
         400
       );
+    }
+    const encryptedToken = encryptInvitationToken(rawToken, invitationId);
     const expiresAt = new Date(
       Math.min(
         Date.now() + Math.min(input.expiresInDays ?? 7, 7) * 86400000,
-        Math.max(...event.schedules.map((s) => s.endsAt.getTime()))
+        Math.max(
+          ...event.schedules.map((schedule) => schedule.endsAt.getTime())
+        )
       )
     );
-    if (expiresAt <= new Date())
+    if (expiresAt <= new Date()) {
       fail("EVENT_ACCESS_CLOSED", "The event access window has ended");
+    }
+
     const invitation = await tx.eventInvitation.create({
       data: {
+        id: invitationId,
         eventId: event.id,
         organizationId: event.organizationId,
         recipientUserId: recipient.id,
         issuedByUserId: input.actorId,
         tokenDigest,
+        deliveryStatus: "QUEUED",
         expiresAt
       },
-      select: { id: true, eventId: true, status: true, expiresAt: true }
+      select: {
+        id: true,
+        eventId: true,
+        status: true,
+        expiresAt: true,
+        deliveryStatus: true,
+        deliverySentAt: true,
+        deliveryErrorCode: true
+      }
     });
     await tx.auditLog.create({
       data: {
@@ -717,23 +739,162 @@ export async function issueInvitation(input: {
         metadata: { recipientUserId: recipient.id }
       }
     });
-    await tx.outboxMessage.create({
-      data: {
-        aggregateType: "event_invitation",
-        aggregateId: invitation.id,
-        eventType: "EventInvitationIssued",
-        deduplicationKey: `event.access.invitation.issued:${invitation.id}`,
-        payload: {
-          eventId: event.id,
-          invitationId: invitation.id,
-          recipientUserId: recipient.id,
-          expiresAt: invitation.expiresAt
+    await enqueueOutboxMessage(tx, {
+      aggregateType: "event_invitation",
+      aggregateId: invitation.id,
+      eventType: "EventInvitationIssued",
+      deduplicationKey: `event.access.invitation.issued:${invitation.id}`,
+      payload: {
+        eventId: event.id,
+        invitationId: invitation.id,
+        recipientUserId: recipient.id,
+        expiresAt: invitation.expiresAt.toISOString(),
+        encryptedToken: {
+          version: encryptedToken.version,
+          algorithm: encryptedToken.algorithm,
+          iv: encryptedToken.iv,
+          ciphertext: encryptedToken.ciphertext,
+          authTag: encryptedToken.authTag
         }
       }
     });
     return invitation;
   });
   return { invitation: result, token: rawToken };
+}
+
+export async function resendInvitation(input: {
+  invitationId: string;
+  eventId: string;
+  organizationId: string;
+  actorId: string;
+}) {
+  return prisma.$transaction(async (tx) => {
+    await assertManager(tx, input.organizationId, input.eventId, input.actorId);
+    const invitation = await tx.eventInvitation.findFirst({
+      where: {
+        id: input.invitationId,
+        eventId: input.eventId,
+        organizationId: input.organizationId
+      },
+      select: {
+        id: true,
+        status: true,
+        deliveryStatus: true,
+        expiresAt: true,
+        recipientUserId: true
+      }
+    });
+    if (!invitation) {
+      throw new AppError(
+        "INVITATION_NOT_FOUND",
+        "Invitation was not found",
+        404
+      );
+    }
+    if (invitation.status !== "PENDING" || invitation.expiresAt <= new Date()) {
+      fail(
+        "INVITATION_NOT_RESENDABLE",
+        "Only unexpired pending invitations can be resent"
+      );
+    }
+    if (invitation.deliveryStatus !== "FAILED") {
+      fail(
+        "INVITATION_DELIVERY_NOT_FAILED",
+        "Only failed invitation deliveries can be resent"
+      );
+    }
+
+    const recentRetries = await tx.outboxMessage.count({
+      where: {
+        aggregateType: "event_invitation",
+        aggregateId: invitation.id,
+        eventType: "EventInvitationIssued",
+        deduplicationKey: {
+          startsWith: `event.access.invitation.delivery-retry:${invitation.id}:`
+        },
+        occurredAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
+      }
+    });
+    if (recentRetries >= 3) {
+      fail(
+        "INVITATION_RESEND_RATE_LIMITED",
+        "This invitation has reached its resend limit for the last 24 hours",
+        429
+      );
+    }
+
+    const originalMessage = await tx.outboxMessage.findFirst({
+      where: {
+        aggregateType: "event_invitation",
+        aggregateId: invitation.id,
+        eventType: "EventInvitationIssued"
+      },
+      orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+      select: { payload: true }
+    });
+    const originalPayload = originalMessage?.payload;
+    if (
+      !originalPayload ||
+      typeof originalPayload !== "object" ||
+      !("encryptedToken" in originalPayload)
+    ) {
+      fail(
+        "INVITATION_TOKEN_UNAVAILABLE",
+        "This legacy invitation cannot be resent. Revoke it and issue a new invitation.",
+        409
+      );
+    }
+
+    const transitioned = await tx.eventInvitation.updateMany({
+      where: {
+        id: invitation.id,
+        status: "PENDING",
+        deliveryStatus: "FAILED",
+        expiresAt: { gt: new Date() }
+      },
+      data: {
+        deliveryStatus: "QUEUED",
+        deliverySentAt: null,
+        deliveryErrorCode: null
+      }
+    });
+    if (transitioned.count !== 1) {
+      fail(
+        "INVITATION_DELIVERY_STATE_CHANGED",
+        "Invitation delivery state changed before it could be resent"
+      );
+    }
+    await enqueueOutboxMessage(tx, {
+      aggregateType: "event_invitation",
+      aggregateId: invitation.id,
+      eventType: "EventInvitationIssued",
+      deduplicationKey: `event.access.invitation.delivery-retry:${invitation.id}:${randomUUID()}`,
+      payload: originalPayload as Prisma.InputJsonValue
+    });
+    const updated = await tx.eventInvitation.findUniqueOrThrow({
+      where: { id: invitation.id },
+      select: {
+        id: true,
+        status: true,
+        expiresAt: true,
+        deliveryStatus: true,
+        deliverySentAt: true,
+        deliveryErrorCode: true
+      }
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: input.actorId,
+        actorType: "user",
+        action: "event.access.invitation.delivery.requeued",
+        resourceType: "event_invitation",
+        resourceId: invitation.id,
+        metadata: { recipientUserId: invitation.recipientUserId }
+      }
+    });
+    return updated;
+  });
 }
 
 export async function respondToInvitation(
@@ -943,17 +1104,32 @@ export async function setPlatformHold(input: {
 
 export async function expireAccessRecords() {
   const now = new Date();
-  const [invitations, grants] = await prisma.$transaction([
-    prisma.eventInvitation.updateMany({
+  return prisma.$transaction(async (tx) => {
+    const invitations = await tx.eventInvitation.updateMany({
       where: { status: "PENDING", expiresAt: { lte: now } },
       data: { status: "EXPIRED" }
-    }),
-    prisma.eventAccessGrant.updateMany({
+    });
+    const undeliverableInvitations = await tx.eventInvitation.updateMany({
+      where: {
+        status: "EXPIRED",
+        deliveryStatus: "QUEUED",
+        expiresAt: { lte: now }
+      },
+      data: {
+        deliveryStatus: "FAILED",
+        deliveryErrorCode: "INVITATION_EXPIRED_BEFORE_DELIVERY"
+      }
+    });
+    const grants = await tx.eventAccessGrant.updateMany({
       where: { status: "ACTIVE", expiresAt: { lte: now } },
       data: { status: "EXPIRED" }
-    })
-  ]);
-  return { invitationsExpired: invitations.count, grantsExpired: grants.count };
+    });
+    return {
+      invitationsExpired: invitations.count,
+      invitationsMarkedUndeliverable: undeliverableInvitations.count,
+      grantsExpired: grants.count
+    };
+  });
 }
 
 export async function revokeInvitation(input: {

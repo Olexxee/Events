@@ -7,6 +7,7 @@ export const listInvitations = db.listInvitations;
 export const listGrants = db.listGrants;
 export const decideRequest = db.decideRequest;
 export const issueInvitation = db.issueInvitation;
+export const resendInvitation = db.resendInvitation;
 export const respondToInvitation = db.respondToInvitation;
 export const revokeGrant = db.revokeGrant;
 export const setPlatformHold = db.setPlatformHold;

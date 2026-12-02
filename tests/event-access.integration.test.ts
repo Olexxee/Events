@@ -12,8 +12,12 @@ import {
   issueInvitation,
   respondToInvitation,
   listInvitations,
-  listGrants
+  listGrants,
+  resendInvitation,
+  expireAccessRecords
 } from "../src/modules/event-access/event-access.db.js";
+import { processOutboxBatch } from "../src/shared/outbox/outbox.worker.js";
+import { createLogger } from "../src/infrastructure/logging/logger.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
@@ -23,12 +27,23 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
   let requesterId: string;
   let eventId: string;
 
+  const previousTokenKey = process.env.EVENT_INVITATION_TOKEN_ENCRYPTION_KEY;
+
   beforeAll(async () => {
+    process.env.EVENT_INVITATION_TOKEN_ENCRYPTION_KEY = Buffer.alloc(
+      32,
+      23
+    ).toString("base64");
     await connectDatabase();
   });
 
   afterAll(async () => {
     await disconnectDatabase();
+    if (previousTokenKey === undefined) {
+      delete process.env.EVENT_INVITATION_TOKEN_ENCRYPTION_KEY;
+    } else {
+      process.env.EVENT_INVITATION_TOKEN_ENCRYPTION_KEY = previousTokenKey;
+    }
   });
 
   it("allows one pending request per user and event, including concurrent submissions", async () => {
@@ -176,6 +191,33 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
       actorId: ownerId,
       recipientEmail: requesterEmail
     });
+    const outboxRecord = await prisma.outboxMessage.findFirstOrThrow({
+      where: {
+        aggregateId: issued.invitation.id,
+        eventType: "EventInvitationIssued"
+      },
+      select: { payload: true }
+    });
+    expect(JSON.stringify(outboxRecord.payload)).not.toContain(issued.token);
+    expect(outboxRecord.payload).toHaveProperty("encryptedToken");
+
+    const deliveredEmails: Array<{ to: string; invitationUrl: string }> = [];
+    const logger = createLogger("silent");
+    const delivery = await processOutboxBatch({
+      logger,
+      sendInvitationEmail: async (message) => {
+        deliveredEmails.push({
+          to: message.to,
+          invitationUrl: message.invitationUrl
+        });
+      }
+    });
+    expect(delivery.sent).toBe(1);
+    expect(deliveredEmails[0]?.to).toBe(requesterEmail);
+    expect(deliveredEmails[0]?.invitationUrl).toContain(
+      `#token=${encodeURIComponent(issued.token)}`
+    );
+
     const invitations = await listInvitations(
       eventId,
       organization.id,
@@ -185,9 +227,11 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
         status: "PENDING"
       }
     );
-    expect(
-      invitations.items.some((item) => item.id === issued.invitation.id)
-    ).toBe(true);
+    const sentInvitation = invitations.items.find(
+      (item) => item.id === issued.invitation.id
+    );
+    expect(sentInvitation?.deliveryStatus).toBe("SENT");
+    expect(sentInvitation?.deliverySentAt).toBeInstanceOf(Date);
     expect(invitations.items[0]).not.toHaveProperty("tokenDigest");
 
     await respondToInvitation(issued.token, requesterId, "ACCEPTED");
@@ -201,5 +245,97 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
     expect(
       grants.items.find((item) => item.user.id === requesterId)?.canCheckout
     ).toBe(false);
+
+    await prisma.user.update({
+      where: { id: secondRequester.id },
+      data: { emailVerifiedAt: new Date() }
+    });
+    const secondInvitation = await issueInvitation({
+      eventId,
+      organizationId: organization.id,
+      actorId: ownerId,
+      recipientEmail: secondRequester.email
+    });
+    await prisma.outboxMessage.updateMany({
+      where: { aggregateId: secondInvitation.invitation.id },
+      data: { attempts: 7, availableAt: new Date(Date.now() - 1000) }
+    });
+    const failedDelivery = await processOutboxBatch({
+      logger,
+      sendInvitationEmail: async () => {
+        throw new Error("SMTP response contains sensitive transport details");
+      }
+    });
+    expect(failedDelivery.failed).toBe(1);
+    const failedInvitation = await prisma.eventInvitation.findUniqueOrThrow({
+      where: { id: secondInvitation.invitation.id },
+      select: { deliveryStatus: true, deliveryErrorCode: true }
+    });
+    expect(failedInvitation.deliveryStatus).toBe("FAILED");
+    expect(failedInvitation.deliveryErrorCode).toBe(
+      "INVITATION_EMAIL_DELIVERY_FAILED"
+    );
+    const failedOutbox = await prisma.outboxMessage.findFirstOrThrow({
+      where: { aggregateId: secondInvitation.invitation.id },
+      select: { failedAt: true, lastError: true }
+    });
+    expect(failedOutbox.failedAt).toBeInstanceOf(Date);
+    expect(failedOutbox.lastError).toBe("INVITATION_EMAIL_DELIVERY_FAILED");
+
+    const resent = await resendInvitation({
+      invitationId: secondInvitation.invitation.id,
+      eventId,
+      organizationId: organization.id,
+      actorId: ownerId
+    });
+    expect(resent.deliveryStatus).toBe("QUEUED");
+    const resentDelivery = await processOutboxBatch({
+      logger,
+      sendInvitationEmail: async () => {}
+    });
+    expect(resentDelivery.sent).toBe(1);
+    const resentInvitation = await prisma.eventInvitation.findUniqueOrThrow({
+      where: { id: secondInvitation.invitation.id },
+      select: { deliveryStatus: true }
+    });
+    expect(resentInvitation.deliveryStatus).toBe("SENT");
+
+    const thirdRequester = await prisma.user.create({
+      data: {
+        email: `access-requester-three-${crypto.randomUUID()}@events.test`,
+        emailVerifiedAt: new Date()
+      }
+    });
+    const expiringInvitation = await issueInvitation({
+      eventId,
+      organizationId: organization.id,
+      actorId: ownerId,
+      recipientEmail: thirdRequester.email
+    });
+    await prisma.eventInvitation.update({
+      where: { id: expiringInvitation.invitation.id },
+      data: { expiresAt: new Date(Date.now() - 1000) }
+    });
+    const expirySweep = await expireAccessRecords();
+    expect(expirySweep.invitationsExpired).toBeGreaterThanOrEqual(1);
+    expect(expirySweep.invitationsMarkedUndeliverable).toBeGreaterThanOrEqual(
+      1
+    );
+    const expiredDelivery = await processOutboxBatch({
+      logger,
+      sendInvitationEmail: async () => {
+        throw new Error("Expired invitations must not be emailed");
+      }
+    });
+    expect(expiredDelivery.skipped).toBe(1);
+    const expiredInvitation = await prisma.eventInvitation.findUniqueOrThrow({
+      where: { id: expiringInvitation.invitation.id },
+      select: { status: true, deliveryStatus: true, deliveryErrorCode: true }
+    });
+    expect(expiredInvitation.status).toBe("EXPIRED");
+    expect(expiredInvitation.deliveryStatus).toBe("FAILED");
+    expect(expiredInvitation.deliveryErrorCode).toBe(
+      "INVITATION_EXPIRED_BEFORE_DELIVERY"
+    );
   });
 });

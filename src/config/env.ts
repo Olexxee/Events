@@ -29,6 +29,17 @@ const environmentSchema = z
       .transform((value) => value === "true"),
     SMTP_USER: z.string().min(1).optional(),
     SMTP_PASSWORD: z.string().min(1).optional(),
+    EVENT_INVITATION_TOKEN_ENCRYPTION_KEY: z.string().min(1).optional(),
+    OUTBOX_WORKER_ENABLED: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
+    OUTBOX_POLL_INTERVAL_MS: z.coerce
+      .number()
+      .int()
+      .min(1000)
+      .max(60000)
+      .default(5000),
     EMAIL_FROM: z.string().min(3).default("Events <no-reply@example.com>"),
     FRONTEND_URL: z.string().url().default("http://localhost:5173"),
     EMAIL_VERIFICATION_TOKEN_TTL_MINUTES: z.coerce

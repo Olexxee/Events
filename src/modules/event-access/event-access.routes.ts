@@ -13,6 +13,7 @@ import {
   listGrantsController,
   decideRequestController,
   issueInvitationController,
+  resendInvitationController,
   invitationAcceptController,
   invitationDeclineController,
   revokeGrantController,
@@ -30,6 +31,7 @@ import {
   requestIdParams,
   decisionSchema,
   invitationSchema,
+  invitationResendSchema,
   invitationTokenSchema,
   revokeGrantSchema,
   holdSchema,
@@ -113,6 +115,13 @@ eventAccessRouter.post(
   requireAuthenticated,
   validateRequest(invitationSchema),
   issueInvitationController
+);
+eventAccessRouter.post(
+  "/organizations/:organizationId/events/:eventId/invitations/:invitationId/resend",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(invitationResendSchema),
+  resendInvitationController
 );
 eventAccessRouter.post(
   "/event-invitations/:token/accept",
