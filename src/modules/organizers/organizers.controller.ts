@@ -95,7 +95,11 @@ export const organizationOrganizerApplicationsController: RequestHandler =
   async (req, res, next) => {
     try {
       if (!req.auth) {
-        throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
+        throw new AppError(
+          "UNAUTHENTICATED",
+          "Authentication is required",
+          401
+        );
       }
       const { organizationId } = getValidatedRequest<{
         params: { organizationId: string };
