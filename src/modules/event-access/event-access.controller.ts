@@ -112,12 +112,33 @@ export const issueInvitationController = run(async (req, res) => {
     params: { organizationId: string; eventId: string };
     body: { recipientEmail: string; expiresInDays?: number };
   }>(res);
-  return await service.issueInvitation({
+  const result = await service.issueInvitation({
     eventId: params.eventId,
     organizationId: params.organizationId,
     actorId: actor(req),
     ...body
   });
+  return {
+    invitation: result.invitation,
+    deliveryStatus: result.invitation.deliveryStatus
+  };
+});
+export const resendInvitationController = run(async (req, res) => {
+  const { params } = getValidatedRequest<{
+    params: {
+      organizationId: string;
+      eventId: string;
+      invitationId: string;
+    };
+  }>(res);
+  return {
+    invitation: await service.resendInvitation({
+      invitationId: params.invitationId,
+      eventId: params.eventId,
+      organizationId: params.organizationId,
+      actorId: actor(req)
+    })
+  };
 });
 export const invitationAcceptController = run(async (req, res) => {
   const { params } = getValidatedRequest<{ params: { token: string } }>(res);
