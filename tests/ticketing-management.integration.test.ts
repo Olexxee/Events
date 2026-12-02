@@ -432,7 +432,10 @@ describe.skipIf(!enabled)("Ticketing management integration", () => {
   it("requires authentication for unlisted or restricted ticket catalogues", async () => {
     for (const policy of [
       { visibility: "UNLISTED" as const, accessPolicy: "OPEN" as const },
-      { visibility: "PUBLIC" as const, accessPolicy: "APPROVAL_REQUIRED" as const }
+      {
+        visibility: "PUBLIC" as const,
+        accessPolicy: "APPROVAL_REQUIRED" as const
+      }
     ]) {
       await prisma.event.update({ where: { id: eventId }, data: policy });
       const response = await request(app).get(
@@ -453,5 +456,4 @@ describe.skipIf(!enabled)("Ticketing management integration", () => {
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe("UNAUTHENTICATED");
   });
-
 });
