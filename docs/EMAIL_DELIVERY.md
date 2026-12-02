@@ -46,7 +46,7 @@ The API process starts the outbox worker by default. Configure:
 - `OUTBOX_WORKER_ENABLED=true` to run it; set false to disable it.
 - `OUTBOX_POLL_INTERVAL_MS=5000` for the polling interval (allowed range: 1,000–60,000 ms).
 
-Workers claim invitation messages using PostgreSQL `FOR UPDATE SKIP LOCKED` and a five-minute lease, so multiple API instances can share the queue. Delivery retries use exponential backoff (1 minute, 5 minutes, 15 minutes, 1 hour, 6 hours, 12 hours, then 24 hours), with eight total attempts. After terminal failure, the invitation is marked `FAILED`; an owner/admin can request a manual resend up to three times per 24 hours.
+The worker handles `EventInvitationIssued` messages and sweeps expired invitations and grants once per minute. It claims invitation messages using PostgreSQL `FOR UPDATE SKIP LOCKED` and a five-minute lease, so multiple API instances can share the queue. Delivery retries use exponential backoff (1 minute, 5 minutes, 15 minutes, 1 hour, 6 hours, 12 hours, then 24 hours), with eight total attempts. After terminal failure, the invitation is marked `FAILED`; an owner/admin can request a manual resend up to three times per 24 hours.
 
 Invitation list responses expose:
 
