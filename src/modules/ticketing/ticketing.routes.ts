@@ -61,9 +61,7 @@ ticketingRouter.post(
   requireAuthenticated,
   validateRequest(holdIdSchema),
   releaseHoldController
-);
-
-
+ );
 ticketingRouter.post(
   "/managed/events/:eventId/ticket-types/:ticketTypeId/versions",
   authenticateRequest,
