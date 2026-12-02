@@ -111,12 +111,13 @@ export const createTicketTypeVersionController: RequestHandler = async (
         "eventId" | "ticketTypeId" | "actorUserId" | "benefits"
       > & { benefits?: unknown };
     }>(res);
+    const { benefits, ...versionBody } = parsed.body;
     const result = await service.createTicketTypeVersion({
-      ...parsed.body,
-      ...(parsed.body.benefits !== undefined
+      ...versionBody,
+      ...(benefits !== undefined
         ? {
             benefits: JSON.parse(
-              JSON.stringify(parsed.body.benefits)
+              JSON.stringify(benefits)
             ) as Prisma.InputJsonValue
           }
         : {}),
