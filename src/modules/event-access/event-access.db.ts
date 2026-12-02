@@ -10,6 +10,61 @@ const fail = (code: string, message: string, status = 409): never => {
   throw new AppError(code, message, status);
 };
 
+type PageCursor = { id: string; createdAt: Date };
+type PageDirection = "asc" | "desc";
+
+function decodePageCursor(value?: string): PageCursor | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as {
+      id?: unknown;
+      createdAt?: unknown;
+    };
+    const createdAt =
+      typeof parsed.createdAt === "string" ? new Date(parsed.createdAt) : null;
+    if (
+      typeof parsed.id !== "string" ||
+      !createdAt ||
+      Number.isNaN(createdAt.getTime())
+    ) throw new Error("Invalid cursor payload");
+    return { id: parsed.id, createdAt };
+  } catch {
+    throw new AppError("INVALID_PAGE_CURSOR", "The page cursor is invalid", 400);
+  }
+}
+
+function cursorWhere(cursor: PageCursor | null, direction: PageDirection) {
+  if (!cursor) return {};
+  const operator = direction === "asc" ? "gt" : "lt";
+  return {
+    OR: [
+      { createdAt: { [operator]: cursor.createdAt } },
+      { createdAt: cursor.createdAt, id: { [operator]: cursor.id } }
+    ]
+  };
+}
+
+function paginated<T extends { id: string; createdAt: Date }>(
+  rows: T[],
+  limit: number
+) {
+  const hasMore = rows.length > limit;
+  const items = rows.slice(0, limit);
+  const last = items.at(-1);
+  return {
+    items,
+    pageInfo: {
+      hasMore,
+      nextCursor:
+        hasMore && last
+          ? Buffer.from(
+              JSON.stringify({ id: last.id, createdAt: last.createdAt.toISOString() })
+            ).toString("base64url")
+          : null
+    }
+  };
+}
+
 async function activeEvent(tx: Prisma.TransactionClient, eventId: string) {
   const event = await tx.event.findUnique({
     where: { id: eventId },
@@ -412,12 +467,19 @@ export async function withdrawRequest(requestId: string, userId: string) {
 export async function listRequests(
   eventId: string,
   organizationId: string,
-  actorId: string
+  actorId: string,
+  options: { cursor?: string; limit: number }
 ) {
   return prisma.$transaction(async (tx) => {
     await assertManager(tx, organizationId, eventId, actorId);
-    return tx.eventAccessRequest.findMany({
-      where: { eventId, organizationId, status: "SUBMITTED" },
+    const cursor = decodePageCursor(options.cursor);
+    const rows = await tx.eventAccessRequest.findMany({
+      where: {
+        eventId,
+        organizationId,
+        status: "SUBMITTED",
+        ...cursorWhere(cursor, "asc")
+      },
       select: {
         id: true,
         status: true,
@@ -431,9 +493,106 @@ export async function listRequests(
           }
         }
       },
-      orderBy: { createdAt: "asc" },
-      take: 100
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      take: options.limit + 1
     });
+    return paginated(rows, options.limit);
+  });
+}
+
+export async function listInvitations(
+  eventId: string,
+  organizationId: string,
+  actorId: string,
+  options: {
+    cursor?: string;
+    limit: number;
+    status?: "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED";
+  }
+) {
+  return prisma.$transaction(async (tx) => {
+    await assertManager(tx, organizationId, eventId, actorId);
+    const cursor = decodePageCursor(options.cursor);
+    const rows = await tx.eventInvitation.findMany({
+      where: {
+        eventId,
+        organizationId,
+        ...(options.status ? { status: options.status } : {}),
+        ...cursorWhere(cursor, "desc")
+      },
+      select: {
+        id: true,
+        status: true,
+        expiresAt: true,
+        acceptedAt: true,
+        declinedAt: true,
+        revokedAt: true,
+        createdAt: true,
+        recipient: {
+          select: {
+            id: true,
+            email: true,
+            profile: { select: { displayName: true } }
+          }
+        },
+        issuer: {
+          select: {
+            id: true,
+            email: true,
+            profile: { select: { displayName: true } }
+          }
+        }
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: options.limit + 1
+    });
+    return paginated(rows, options.limit);
+  });
+}
+
+export async function listGrants(
+  eventId: string,
+  organizationId: string,
+  actorId: string,
+  options: {
+    cursor?: string;
+    limit: number;
+    status?: "ACTIVE" | "REVOKED";
+  }
+) {
+  return prisma.$transaction(async (tx) => {
+    await assertManager(tx, organizationId, eventId, actorId);
+    const cursor = decodePageCursor(options.cursor);
+    const rows = await tx.eventAccessGrant.findMany({
+      where: {
+        eventId,
+        organizationId,
+        ...(options.status ? { status: options.status } : {}),
+        ...cursorWhere(cursor, "desc")
+      },
+      select: {
+        id: true,
+        status: true,
+        source: true,
+        sourceId: true,
+        canViewDetails: true,
+        canCheckout: true,
+        expiresAt: true,
+        revokedAt: true,
+        revokeReason: true,
+        createdAt: true,
+        user: {
+          select: {
+            id: true,
+            email: true,
+            profile: { select: { displayName: true } }
+          }
+        }
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: options.limit + 1
+    });
+    return paginated(rows, options.limit);
   });
 }
 
