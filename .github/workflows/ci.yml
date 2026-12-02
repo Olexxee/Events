@@ -48,6 +48,10 @@ jobs:
         run: |
           npx prettier --write src/modules/vybe-accommodation/vybe-accommodation.controller.ts src/modules/vybe-accommodation/vybe-accommodation.db.ts src/modules/vybe-accommodation/vybe-accommodation.holds.db.ts tests/vybe-accommodation-schema.integration.test.ts tests/vybe-accommodation-supply.integration.test.ts
           git diff -- src/modules/vybe-accommodation/vybe-accommodation.controller.ts src/modules/vybe-accommodation/vybe-accommodation.db.ts src/modules/vybe-accommodation/vybe-accommodation.holds.db.ts tests/vybe-accommodation-schema.integration.test.ts tests/vybe-accommodation-supply.integration.test.ts
+      - name: Preview Event Access formatting
+        run: |
+          npx prettier --write src/modules/event-access/event-access.db.ts tests/event-access.integration.test.ts
+          git diff -- src/modules/event-access/event-access.db.ts tests/event-access.integration.test.ts
       - run: npm run format:check
       - run: npm test
       - run: npm run build
