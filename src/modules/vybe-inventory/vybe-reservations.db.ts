@@ -221,7 +221,9 @@ export async function createVybeStockReservation(input: {
       });
       if (
         lockedVariant.status !== "ACTIVE" ||
-        lockedLocation.status !== "ACTIVE"
+        lockedLocation.status !== "ACTIVE" ||
+        lockedVariant.offering.providerProfileId !==
+          lockedLocation.providerProfileId
       ) {
         fail(
           "VYBE_STOCK_RESOURCE_UNAVAILABLE",
