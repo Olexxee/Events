@@ -8,6 +8,7 @@ import { createLogger } from "./infrastructure/logging/logger.js";
 import { parseCorsOrigins } from "./shared/middleware/cors.js";
 import { closeEmailTransport } from "./shared/email/email.service.js";
 import { startOutboxWorker } from "./shared/outbox/outbox.worker.js";
+import { startVybeStockReservationExpiryWorker } from "./modules/vybe-inventory/vybe-reservations.worker.js";
 
 const environment = loadEnvironment();
 const logger = createLogger(environment.LOG_LEVEL);
@@ -17,6 +18,9 @@ const app = createApp({
 });
 
 await connectDatabase();
+
+const stopVybeStockReservationExpiryWorker =
+  startVybeStockReservationExpiryWorker({ logger });
 
 const stopOutboxWorker = environment.OUTBOX_WORKER_ENABLED
   ? startOutboxWorker({
@@ -40,6 +44,7 @@ async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, "Graceful shutdown started");
 
   await stopOutboxWorker();
+  await stopVybeStockReservationExpiryWorker();
   server.close(async (error) => {
     if (error) {
       logger.error({ error }, "HTTP server shutdown failed");

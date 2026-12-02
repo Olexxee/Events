@@ -9,8 +9,8 @@ Updated: 2026-12-02
 - [x] Implement location + variant stock balances and append-only movement ledger with database constraints in [PR #79](https://github.com/Olexxee/Events/pull/79).
 - [x] Add PostgreSQL tests for movement idempotency, concurrency, quarantine, stock non-negativity, authorization and audit/outbox atomicity in [PR #79](https://github.com/Olexxee/Events/pull/79).
 - [x] Add immutable sellable variant commercial versions and server-issued NGN quote snapshots in this phase.
-- [ ] Add stock reservations bound to variant, location and server-issued quote; keep reservation and quote separate.
-- [ ] Wire trusted Commerce commit/release and provider fulfilment only after the reservation contract is implemented.
+- [x] Add quote-backed stock reservations bound to variant, location and immutable quote; implement idempotent creation, customer release and independent expiry sweep in this phase.
+- [ ] Wire trusted Commerce commit/release and provider fulfilment only after the reservation contract is implemented; do not expose commit as a customer API.
 - [ ] Keep alcoholic beverages, delivery, event allocations, variable-weight items, batch/expiry tracking and payments out of this slice.
 
 This is the implementation queue, not a statement that listed capabilities already exist. Keep work dependency-ordered and update this file as items are merged.

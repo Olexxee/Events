@@ -306,6 +306,14 @@ enum VybeStockPricingUnit {
   @@map("vybe_stock_pricing_unit")
 }
 
+enum VybeStockReservationStatus {
+  ACTIVE_HOLD
+  RELEASED
+  EXPIRED
+
+  @@map("vybe_stock_reservation_status")
+}
+
 enum VybeInventoryHoldStatus {
   ACTIVE
   RELEASED
@@ -1369,6 +1377,7 @@ model VybeSellableVariant {
   stockBalances     VybeStockBalance[]
   stockMovements    VybeStockMovement[]
   quotes            VybeStockQuote[]
+  reservations      VybeStockReservation[]
 
   @@unique([offeringId, sku], map: "vybe_sellable_variants_offering_sku_key")
   @@index([offeringId, status, createdAt], map: "vybe_sellable_variants_offering_status_idx")
@@ -1416,6 +1425,7 @@ model VybeFulfilmentLocation {
   stockBalances    VybeStockBalance[]
   stockMovements   VybeStockMovement[]
   quotes           VybeStockQuote[]
+  reservations     VybeStockReservation[]
 
   @@unique([providerProfileId, code], map: "vybe_fulfilment_locations_provider_code_key")
   @@index([providerProfileId, status, city], map: "vybe_fulfilment_locations_provider_status_idx")
@@ -1428,11 +1438,14 @@ model VybeStockBalance {
   locationId          String                 @map("location_id") @db.Uuid
   onHandQuantity      Int                    @default(0) @map("on_hand_quantity")
   quarantinedQuantity Int                    @default(0) @map("quarantined_quantity")
+  heldQuantity        Int                    @default(0) @map("held_quantity")
+  committedQuantity   Int                    @default(0) @map("committed_quantity")
   createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   variant             VybeSellableVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
   location            VybeFulfilmentLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
   movements           VybeStockMovement[]
+  reservations        VybeStockReservation[]
 
   @@unique([variantId, locationId], map: "vybe_stock_balances_variant_location_key")
   @@index([locationId, updatedAt], map: "vybe_stock_balances_location_updated_idx")
@@ -1482,11 +1495,37 @@ model VybeStockQuote {
   createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   variant          VybeSellableVariant  @relation(fields: [variantId], references: [id], onDelete: Restrict)
   location         VybeFulfilmentLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  reservation      VybeStockReservation?
 
   @@unique([customerUserId, idempotencyKey], map: "vybe_stock_quotes_customer_idempotency_key")
   @@index([customerUserId, createdAt], map: "vybe_stock_quotes_customer_created_idx")
   @@index([variantId, locationId, expiresAt], map: "vybe_stock_quotes_variant_location_expiry_idx")
   @@map("vybe_stock_quotes")
+}
+
+model VybeStockReservation {
+  id             String                     @id @default(uuid()) @db.Uuid
+  quoteId        String                     @unique @map("quote_id") @db.Uuid
+  customerUserId String                     @map("customer_user_id") @db.Uuid
+  balanceId      String                     @map("balance_id") @db.Uuid
+  variantId      String                     @map("variant_id") @db.Uuid
+  locationId     String                     @map("location_id") @db.Uuid
+  quantity       Int
+  status         VybeStockReservationStatus @default(ACTIVE_HOLD)
+  idempotencyKey String                     @map("idempotency_key") @db.VarChar(128)
+  requestHash    String                     @map("request_hash") @db.Char(64)
+  expiresAt      DateTime                   @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  quote          VybeStockQuote             @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  balance        VybeStockBalance           @relation(fields: [balanceId], references: [id], onDelete: Restrict)
+  variant        VybeSellableVariant        @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  location       VybeFulfilmentLocation     @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@unique([customerUserId, idempotencyKey], map: "vybe_stock_reservations_customer_idempotency_key")
+  @@index([status, expiresAt], map: "vybe_stock_reservations_status_expiry_idx")
+  @@index([balanceId, status], map: "vybe_stock_reservations_balance_status_idx")
+  @@map("vybe_stock_reservations")
 }
 
 model VybeInventoryPool {

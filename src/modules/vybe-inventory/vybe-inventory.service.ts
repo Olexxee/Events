@@ -6,6 +6,10 @@ import {
   releaseInventoryHold
 } from "./vybe-inventory.db.js";
 import {
+  createVybeStockReservation,
+  releaseVybeStockReservation
+} from "./vybe-reservations.db.js";
+import {
   createVybeSellableVariantVersion,
   createVybeStockQuote
 } from "./vybe-commercial.db.js";
@@ -25,6 +29,11 @@ export const createVybeFulfilmentLocation = createFulfilmentLocation;
 export const createVybeSellableVariant = createSellableVariant;
 export const recordVybeStockMovement = recordStockMovement;
 export const listVybeProviderStock = listProviderStock;
-export { createVybeSellableVariantVersion, createVybeStockQuote };
+export {
+  createVybeSellableVariantVersion,
+  createVybeStockQuote,
+  createVybeStockReservation,
+  releaseVybeStockReservation
+};
 
 export { assertOfferingCanTrade as assertVybeOfferingCanTrade } from "./vybe-inventory.db.js";

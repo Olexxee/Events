@@ -18,6 +18,14 @@ import {
 } from "./vybe-inventory.validators.js";
 
 import {
+  createVybeStockReservationController,
+  releaseVybeStockReservationController
+} from "./vybe-reservations.controller.js";
+import {
+  createVybeStockReservationSchema,
+  releaseVybeStockReservationSchema
+} from "./vybe-reservations.validators.js";
+import {
   createVybeSellableVariantVersionController,
   createVybeStockQuoteController
 } from "./vybe-commercial.controller.js";
@@ -40,6 +48,20 @@ import {
 
 export const vybeInventoryRouter = Router();
 
+vybeInventoryRouter.post(
+  "/vybe/inventory/reservations",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(createVybeStockReservationSchema),
+  createVybeStockReservationController
+);
+vybeInventoryRouter.post(
+  "/vybe/inventory/reservations/:reservationId/release",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(releaseVybeStockReservationSchema),
+  releaseVybeStockReservationController
+);
 vybeInventoryRouter.post(
   "/vybe/inventory/variants/:variantId/versions",
   authenticateRequest,
