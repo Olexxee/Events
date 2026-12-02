@@ -5,6 +5,14 @@ import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 import { assertOfferingCanTrade } from "./vybe-inventory.db.js";
 
+type StockMovementType =
+  | "RECEIPT"
+  | "ADJUSTMENT_IN"
+  | "ADJUSTMENT_OUT"
+  | "QUARANTINE"
+  | "RELEASE_QUARANTINE"
+  | "WASTE";
+
 function fail(code: string, message: string, status = 409): never {
   throw new AppError(code, message, status);
 }
@@ -20,6 +28,7 @@ async function recordStockEvent(
     action: string;
     resourceType: string;
     resourceId: string;
+    aggregateType: string;
     aggregateId: string;
     eventType: string;
     key: string;
@@ -37,7 +46,7 @@ async function recordStockEvent(
     }
   });
   await enqueueOutboxMessage(tx, {
-    aggregateType: "vybe_stock_balance",
+    aggregateType: input.aggregateType,
     aggregateId: input.aggregateId,
     eventType: input.eventType,
     deduplicationKey: input.key,
@@ -64,6 +73,7 @@ export async function createVybeFulfilmentLocation(input: {
       userId: input.actorUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
+
     const profile = await tx.vybeProviderProfile.findUnique({
       where: { organizationId: input.organizationId },
       include: {
@@ -76,29 +86,50 @@ export async function createVybeFulfilmentLocation(input: {
         }
       }
     });
+
     if (!profile || profile.organization.status !== "ACTIVE") {
-      fail("VYBE_PROVIDER_PROFILE_REQUIRED", "An active Vybe provider profile is required", 403);
+      fail(
+        "VYBE_PROVIDER_PROFILE_REQUIRED",
+        "An active Vybe provider profile is required",
+        403
+      );
     }
+
     const locationApproved = profile.approvals.some((approval) =>
-      (Array.isArray(approval.locations) ? approval.locations : []).some((entry) => {
-        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
-        const item = entry as Record<string, unknown>;
-        return (
-          String(item.city ?? "").toLowerCase() === input.city.trim().toLowerCase() &&
-          String(item.state ?? "").toLowerCase() === input.state.trim().toLowerCase() &&
-          String(item.country ?? "").toLowerCase() === input.country.trim().toLowerCase()
-        );
-      })
+      (Array.isArray(approval.locations) ? approval.locations : []).some(
+        (entry) => {
+          if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+            return false;
+          }
+          const item = entry as Record<string, unknown>;
+          return (
+            String(item.city ?? "").toLowerCase() ===
+              input.city.trim().toLowerCase() &&
+            String(item.state ?? "").toLowerCase() ===
+              input.state.trim().toLowerCase() &&
+            String(item.country ?? "").toLowerCase() ===
+              input.country.trim().toLowerCase()
+          );
+        }
+      )
     );
+
     if (!locationApproved) {
-      fail("VYBE_PROVIDER_LOCATION_NOT_APPROVED", "The fulfilment location is outside the provider's approved locations", 403);
+      fail(
+        "VYBE_PROVIDER_LOCATION_NOT_APPROVED",
+        "The fulfilment location is outside the provider's approved locations",
+        403
+      );
     }
+
     const location = await tx.vybeFulfilmentLocation.create({
       data: {
         providerProfileId: profile.id,
         code: normalized(input.code).toUpperCase(),
         name: normalized(input.name),
-        addressLine: input.addressLine ? normalized(input.addressLine) : null,
+        addressLine: input.addressLine
+          ? normalized(input.addressLine)
+          : null,
         city: normalized(input.city),
         state: normalized(input.state),
         country: normalized(input.country),
@@ -107,16 +138,25 @@ export async function createVybeFulfilmentLocation(input: {
         createdByUserId: input.actorUserId
       }
     });
+
     await recordStockEvent(tx, {
       actorUserId: input.actorUserId,
       action: "vybe.stock.location_created",
       resourceType: "vybe_fulfilment_location",
       resourceId: location.id,
+      aggregateType: "vybe_fulfilment_location",
       aggregateId: location.id,
       eventType: "vybe.stock.location_created.v1",
       key: `vybe.stock.location:${location.id}:created`,
-      payload: { organizationId: input.organizationId, code: location.code, city: location.city, state: location.state, country: location.country }
+      payload: {
+        organizationId: input.organizationId,
+        code: location.code,
+        city: location.city,
+        state: location.state,
+        country: location.country
+      }
     });
+
     return location;
   });
 }
@@ -137,13 +177,23 @@ export async function createVybeSellableVariant(input: {
       userId: input.actorUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
+
     const offering = await assertOfferingCanTrade(tx, input.offeringId);
     if (!["DINING", "DRINKS"].includes(offering.category)) {
-      fail("VYBE_STOCK_CATEGORY_UNSUPPORTED", "Sellable stock variants are currently limited to food and non-alcoholic beverage offerings", 422);
+      fail(
+        "VYBE_STOCK_CATEGORY_UNSUPPORTED",
+        "Sellable stock variants are currently limited to food and beverage offerings",
+        422
+      );
     }
     if (offering.providerProfile.organizationId !== input.organizationId) {
-      fail("VYBE_INVENTORY_FORBIDDEN", "Only the offering's provider organization may manage its variants", 403);
+      fail(
+        "VYBE_INVENTORY_FORBIDDEN",
+        "Only the offering's provider organization may manage its variants",
+        403
+      );
     }
+
     const variant = await tx.vybeSellableVariant.create({
       data: {
         offeringId: input.offeringId,
@@ -154,39 +204,105 @@ export async function createVybeSellableVariant(input: {
         createdByUserId: input.actorUserId
       }
     });
+
     await recordStockEvent(tx, {
       actorUserId: input.actorUserId,
       action: "vybe.stock.variant_created",
       resourceType: "vybe_sellable_variant",
       resourceId: variant.id,
+      aggregateType: "vybe_sellable_variant",
       aggregateId: variant.id,
       eventType: "vybe.stock.variant_created.v1",
       key: `vybe.stock.variant:${variant.id}:created`,
-      payload: { offeringId: offering.id, sku: variant.sku, unitLabel: variant.unitLabel, unitsPerSellable: variant.unitsPerSellable }
+      payload: {
+        offeringId: offering.id,
+        sku: variant.sku,
+        unitLabel: variant.unitLabel,
+        unitsPerSellable: variant.unitsPerSellable
+      }
     });
+
     return variant;
   });
+}
+
+async function getIdempotentMovement(
+  tx: Prisma.TransactionClient,
+  input: {
+    actorUserId: string;
+    variantId: string;
+    locationId: string;
+    movementType: StockMovementType;
+    quantity: number;
+    idempotencyKey: string;
+    reason: string;
+    evidenceReference?: string;
+  }
+) {
+  const existing = await tx.vybeStockMovement.findUnique({
+    where: {
+      actorUserId_idempotencyKey: {
+        actorUserId: input.actorUserId,
+        idempotencyKey: input.idempotencyKey
+      }
+    }
+  });
+
+  if (!existing) return null;
+
+  if (
+    existing.variantId !== input.variantId ||
+    existing.locationId !== input.locationId ||
+    existing.movementType !== input.movementType ||
+    existing.quantity !== input.quantity ||
+    existing.reason !== normalized(input.reason) ||
+    existing.evidenceReference !==
+      (input.evidenceReference ? normalized(input.evidenceReference) : null)
+  ) {
+    fail(
+      "IDEMPOTENCY_KEY_REUSED",
+      "This idempotency key was already used for a different stock movement"
+    );
+  }
+
+  const balance = await tx.vybeStockBalance.findUniqueOrThrow({
+    where: { id: existing.balanceId }
+  });
+  return { movement: existing, balance };
 }
 
 export async function recordVybeStockMovement(input: {
   actorUserId: string;
   variantId: string;
   locationId: string;
-  movementType: "RECEIPT" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "QUARANTINE" | "RELEASE_QUARANTINE" | "WASTE";
+  movementType: StockMovementType;
   quantity: number;
   idempotencyKey: string;
   reason: string;
   evidenceReference?: string;
 }) {
   const prisma = getPrismaClient();
+
   try {
     return await prisma.$transaction(async (tx) => {
       const variant = await tx.vybeSellableVariant.findUnique({
         where: { id: input.variantId },
-        include: { offering: { include: { providerProfile: true } } }
+        include: {
+          offering: { include: { providerProfile: true } }
+        }
       });
-      const location = await tx.vybeFulfilmentLocation.findUnique({ where: { id: input.locationId } });
-      if (!variant || !location) fail("VYBE_STOCK_RESOURCE_NOT_FOUND", "The sellable variant or fulfilment location was not found", 404);
+      const location = await tx.vybeFulfilmentLocation.findUnique({
+        where: { id: input.locationId }
+      });
+
+      if (!variant || !location) {
+        fail(
+          "VYBE_STOCK_RESOURCE_NOT_FOUND",
+          "The sellable variant or fulfilment location was not found",
+          404
+        );
+      }
+
       const organizationId = variant.offering.providerProfile.organizationId;
       await assertOrganizationAuthority(tx, {
         organizationId,
@@ -194,54 +310,96 @@ export async function recordVybeStockMovement(input: {
         allowedRoles: ["OWNER", "ADMIN"]
       });
       await assertOfferingCanTrade(tx, variant.offeringId);
-      if (location.providerProfileId !== variant.offering.providerProfileId || location.status !== "ACTIVE" || variant.status !== "ACTIVE") {
-        fail("VYBE_STOCK_RESOURCE_UNAVAILABLE", "The variant and active fulfilment location must belong to the same provider", 409);
+
+      if (
+        location.providerProfileId !== variant.offering.providerProfileId ||
+        location.status !== "ACTIVE" ||
+        variant.status !== "ACTIVE"
+      ) {
+        fail(
+          "VYBE_STOCK_RESOURCE_UNAVAILABLE",
+          "The variant and active fulfilment location must belong to the same provider",
+          409
+        );
       }
+
       const offeringVersion = await tx.vybeOfferingVersion.findFirst({
-        where: { offeringId: variant.offeringId, version: variant.offering.currentPublishedVersion ?? -1, status: "PUBLISHED" },
+        where: {
+          offeringId: variant.offeringId,
+          version: variant.offering.currentPublishedVersion ?? -1,
+          status: "PUBLISHED"
+        },
         select: { content: true }
       });
-      const content = offeringVersion?.content as Record<string, unknown> | undefined;
-      const offeringLocation = content?.location as Record<string, unknown> | undefined;
+      const content = offeringVersion?.content as
+        | Record<string, unknown>
+        | undefined;
+      const offeringLocation = content?.location as
+        | Record<string, unknown>
+        | undefined;
+
       if (
-        String(offeringLocation?.city ?? "").toLowerCase() !== location.city.toLowerCase() ||
-        String(offeringLocation?.state ?? "").toLowerCase() !== location.state.toLowerCase() ||
-        String(offeringLocation?.country ?? "").toLowerCase() !== location.country.toLowerCase()
+        String(offeringLocation?.city ?? "").toLowerCase() !==
+          location.city.toLowerCase() ||
+        String(offeringLocation?.state ?? "").toLowerCase() !==
+          location.state.toLowerCase() ||
+        String(offeringLocation?.country ?? "").toLowerCase() !==
+          location.country.toLowerCase()
       ) {
-        fail("VYBE_STOCK_LOCATION_MISMATCH", "The fulfilment location must match the published offering's approved location", 422);
+        fail(
+          "VYBE_STOCK_LOCATION_MISMATCH",
+          "The fulfilment location must match the published offering's approved location",
+          422
+        );
       }
-      const prior = await tx.vybeStockMovement.findUnique({
-        where: { actorUserId_idempotencyKey: { actorUserId: input.actorUserId, idempotencyKey: input.idempotencyKey } }
-      });
-      if (prior) {
-        if (prior.variantId !== input.variantId || prior.locationId !== input.locationId || prior.movementType !== input.movementType || prior.quantity !== input.quantity) {
-          fail("IDEMPOTENCY_KEY_REUSED", "This idempotency key was already used for a different stock movement");
-        }
-        const priorBalance = await tx.vybeStockBalance.findUniqueOrThrow({ where: { id: prior.balanceId } });
-        return { movement: prior, balance: priorBalance };
-      }
+
+      const prior = await getIdempotentMovement(tx, input);
+      if (prior) return prior;
+
       await tx.vybeStockBalance.upsert({
-        where: { variantId_locationId: { variantId: input.variantId, locationId: input.locationId } },
-        create: { variantId: input.variantId, locationId: input.locationId },
+        where: {
+          variantId_locationId: {
+            variantId: input.variantId,
+            locationId: input.locationId
+          }
+        },
+        create: {
+          variantId: input.variantId,
+          locationId: input.locationId
+        },
         update: {}
       });
+
       const balances = await tx.$queryRaw<Array<{ id: string }>>(
-        Prisma.sql`SELECT id FROM vybe_stock_balances WHERE variant_id = ${input.variantId}::uuid AND location_id = ${input.locationId}::uuid FOR UPDATE`
+        Prisma.sql`SELECT id
+          FROM vybe_stock_balances
+          WHERE variant_id = ${input.variantId}::uuid
+            AND location_id = ${input.locationId}::uuid
+          FOR UPDATE`
       );
-      if (balances.length === 0) fail("VYBE_STOCK_BALANCE_NOT_FOUND", "Stock balance could not be initialized", 500);
-      const retry = await tx.vybeStockMovement.findUnique({
-        where: { actorUserId_idempotencyKey: { actorUserId: input.actorUserId, idempotencyKey: input.idempotencyKey } }
-      });
-      if (retry) {
-        if (retry.variantId !== input.variantId || retry.locationId !== input.locationId || retry.movementType !== input.movementType || retry.quantity !== input.quantity) {
-          fail("IDEMPOTENCY_KEY_REUSED", "This idempotency key was already used for a different stock movement");
-        }
-        const retryBalance = await tx.vybeStockBalance.findUniqueOrThrow({ where: { id: retry.balanceId } });
-        return { movement: retry, balance: retryBalance };
+      if (balances.length === 0) {
+        fail(
+          "VYBE_STOCK_BALANCE_NOT_FOUND",
+          "Stock balance could not be initialized",
+          500
+        );
       }
-      const balance = await tx.vybeStockBalance.findUniqueOrThrow({ where: { variantId_locationId: { variantId: input.variantId, locationId: input.locationId } } });
+
+      const retry = await getIdempotentMovement(tx, input);
+      if (retry) return retry;
+
+      const balance = await tx.vybeStockBalance.findUniqueOrThrow({
+        where: {
+          variantId_locationId: {
+            variantId: input.variantId,
+            locationId: input.locationId
+          }
+        }
+      });
+
       let onHandQuantity = balance.onHandQuantity;
       let quarantinedQuantity = balance.quarantinedQuantity;
+
       switch (input.movementType) {
         case "RECEIPT":
         case "ADJUSTMENT_IN":
@@ -249,18 +407,34 @@ export async function recordVybeStockMovement(input: {
           break;
         case "ADJUSTMENT_OUT":
         case "WASTE":
-          if (onHandQuantity - quarantinedQuantity < input.quantity) fail("VYBE_STOCK_INSUFFICIENT_AVAILABLE", "The movement would reduce available stock below zero");
+          if (onHandQuantity - quarantinedQuantity < input.quantity) {
+            fail(
+              "VYBE_STOCK_INSUFFICIENT_AVAILABLE",
+              "The movement would reduce available stock below zero"
+            );
+          }
           onHandQuantity -= input.quantity;
           break;
         case "QUARANTINE":
-          if (onHandQuantity - quarantinedQuantity < input.quantity) fail("VYBE_STOCK_INSUFFICIENT_AVAILABLE", "Cannot quarantine more than the available stock");
+          if (onHandQuantity - quarantinedQuantity < input.quantity) {
+            fail(
+              "VYBE_STOCK_INSUFFICIENT_AVAILABLE",
+              "Cannot quarantine more than the available stock"
+            );
+          }
           quarantinedQuantity += input.quantity;
           break;
         case "RELEASE_QUARANTINE":
-          if (quarantinedQuantity < input.quantity) fail("VYBE_STOCK_QUARANTINE_INSUFFICIENT", "Cannot release more stock from quarantine than is currently quarantined");
+          if (quarantinedQuantity < input.quantity) {
+            fail(
+              "VYBE_STOCK_QUARANTINE_INSUFFICIENT",
+              "Cannot release more stock from quarantine than is currently quarantined"
+            );
+          }
           quarantinedQuantity -= input.quantity;
           break;
       }
+
       const updated = await tx.vybeStockBalance.update({
         where: { id: balance.id },
         data: { onHandQuantity, quarantinedQuantity }
@@ -275,47 +449,99 @@ export async function recordVybeStockMovement(input: {
           quantity: input.quantity,
           idempotencyKey: input.idempotencyKey,
           reason: normalized(input.reason),
-          evidenceReference: input.evidenceReference ? normalized(input.evidenceReference) : null
+          evidenceReference: input.evidenceReference
+            ? normalized(input.evidenceReference)
+            : null
         }
       });
+
       await recordStockEvent(tx, {
         actorUserId: input.actorUserId,
         action: "vybe.stock.movement_recorded",
         resourceType: "vybe_stock_movement",
         resourceId: movement.id,
+        aggregateType: "vybe_stock_balance",
         aggregateId: balance.id,
         eventType: "vybe.stock.movement_recorded.v1",
         key: `vybe.stock.movement:${movement.id}:recorded`,
-        payload: { movementId: movement.id, balanceId: balance.id, variantId: input.variantId, locationId: input.locationId, movementType: input.movementType, quantity: input.quantity, onHandQuantity: updated.onHandQuantity, quarantinedQuantity: updated.quarantinedQuantity }
+        payload: {
+          movementId: movement.id,
+          balanceId: balance.id,
+          variantId: input.variantId,
+          locationId: input.locationId,
+          movementType: input.movementType,
+          quantity: input.quantity,
+          onHandQuantity: updated.onHandQuantity,
+          quarantinedQuantity: updated.quarantinedQuantity
+        }
       });
+
       return { movement, balance: updated };
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw new AppError("IDEMPOTENCY_KEY_REUSED", "This idempotency key has already been used", 409);
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new AppError(
+        "IDEMPOTENCY_KEY_REUSED",
+        "This idempotency key has already been used",
+        409
+      );
     }
     throw error;
   }
 }
 
-export async function listVybeProviderStock(input: { organizationId: string; actorUserId: string }) {
+export async function listVybeProviderStock(input: {
+  organizationId: string;
+  actorUserId: string;
+}) {
   const prisma = getPrismaClient();
-  await assertOrganizationAuthority(prisma, {
-    organizationId: input.organizationId,
-    userId: input.actorUserId,
-    allowedRoles: ["OWNER", "ADMIN"]
-  });
   return prisma.$transaction(async (tx) => {
     await assertOrganizationAuthority(tx, {
       organizationId: input.organizationId,
       userId: input.actorUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
-    const profile = await tx.vybeProviderProfile.findUnique({ where: { organizationId: input.organizationId } });
-    if (!profile) fail("VYBE_PROVIDER_PROFILE_REQUIRED", "An active Vybe provider profile is required", 403);
+
+    const profile = await tx.vybeProviderProfile.findUnique({
+      where: { organizationId: input.organizationId }
+    });
+    if (!profile) {
+      fail(
+        "VYBE_PROVIDER_PROFILE_REQUIRED",
+        "An active Vybe provider profile is required",
+        403
+      );
+    }
+
     return tx.vybeStockBalance.findMany({
-    where: { location: { providerProfileId: profile.id } },
-    include: { variant: { select: { id: true, sku: true, name: true, unitLabel: true, unitsPerSellable: true, status: true, offeringId: true } }, location: { select: { id: true, code: true, name: true, city: true, state: true, country: true, status: true } } },
+      where: { location: { providerProfileId: profile.id } },
+      include: {
+        variant: {
+          select: {
+            id: true,
+            sku: true,
+            name: true,
+            unitLabel: true,
+            unitsPerSellable: true,
+            status: true,
+            offeringId: true
+          }
+        },
+        location: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            city: true,
+            state: true,
+            country: true,
+            status: true
+          }
+        }
+      },
       orderBy: [{ locationId: "asc" }, { variantId: "asc" }]
     });
   });
