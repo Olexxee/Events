@@ -39,7 +39,7 @@ describe("ticketing invitation grant-source eligibility", () => {
     ["PUBLIC", "INVITATION_ONLY", true],
     ["INVITATION_ONLY", "APPROVAL_REQUIRED", true],
     ["INVITATION_ONLY", "INVITATION_ONLY", true]
-  ])("returns %s / %s => %s", (visibility, accessPolicy, expected) => {
+  ] as const)("returns %s / %s => %s", (visibility, accessPolicy, expected) => {
     expect(requiresInvitationGrantSource({ visibility, accessPolicy })).toBe(expected);
   });
 });
