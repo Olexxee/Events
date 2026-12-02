@@ -12,7 +12,7 @@ const fail = (code: string, message: string, status = 409): never => {
 };
 const holdLifetimeMs = 10 * 60 * 1000;
 
-async function assertEventManagerAccess(
+export async function assertEventManagerAccess(
   tx: Prisma.TransactionClient,
   eventId: string,
   userId: string
