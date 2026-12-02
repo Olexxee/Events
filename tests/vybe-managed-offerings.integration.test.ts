@@ -94,24 +94,24 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
     async () => {
       const { user, organization, profile } = await createOrganization();
       const offering = await createOffering(profile.id, user.id);
-  
+
       const result = await listOrganizationVybeOfferings({
         organizationId: organization.id,
         actorUserId: user.id,
         limit: 20
+      });
+
+      expect(result.offerings).toHaveLength(1);
+      expect(result.nextCursor).toBeNull();
+      expect(result.offerings[0]).toMatchObject({
+        id: offering.id,
+        category: "DINING",
+        currentPublishedVersion: 1,
+        draftVersion: { version: 2, status: "DRAFT" },
+        publishedVersion: { version: 1, status: "PUBLISHED" }
+      });
     }
   );
-
-    expect(result.offerings).toHaveLength(1);
-    expect(result.nextCursor).toBeNull();
-    expect(result.offerings[0]).toMatchObject({
-      id: offering.id,
-      category: "DINING",
-      currentPublishedVersion: 1,
-      draftVersion: { version: 2, status: "DRAFT" },
-      publishedVersion: { version: 1, status: "PUBLISHED" }
-    });
-  });
 
   it(
     "returns the current draft with its active relational media attachments",
@@ -122,7 +122,7 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
         (version) => version.status === "DRAFT"
       );
       if (!draft) throw new Error("Expected a draft version");
-  
+
       const media = await prisma.mediaAsset.create({
         data: {
           organizationId: organization.id,
@@ -140,42 +140,42 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
           expiresAt: new Date(Date.now() + 60_000),
           uploadedAt: new Date()
         }
+      });
+      await prisma.mediaAttachment.create({
+        data: {
+          mediaAssetId: media.id,
+          offeringVersionId: draft.id,
+          role: "GALLERY",
+          sortOrder: 0
+        }
+      });
+
+      const result = await getOrganizationVybeOffering({
+        organizationId: organization.id,
+        actorUserId: user.id,
+        offeringId: offering.id
+      });
+
+      expect(result?.offering.id).toBe(offering.id);
+      expect(result?.draftVersion).toMatchObject({
+        id: draft.id,
+        version: 2,
+        status: "DRAFT",
+        content: { title: "Draft dining experience" },
+        mediaAttachments: [
+          {
+            role: "GALLERY",
+            sortOrder: 0,
+            mediaAsset: { id: media.id, secureUrl: media.secureUrl }
+          }
+        ]
+      });
+      expect(result?.publishedVersion).toMatchObject({
+        version: 1,
+        status: "PUBLISHED"
+      });
     }
   );
-    await prisma.mediaAttachment.create({
-      data: {
-        mediaAssetId: media.id,
-        offeringVersionId: draft.id,
-        role: "GALLERY",
-        sortOrder: 0
-      }
-    });
-
-    const result = await getOrganizationVybeOffering({
-      organizationId: organization.id,
-      actorUserId: user.id,
-      offeringId: offering.id
-    });
-
-    expect(result?.offering.id).toBe(offering.id);
-    expect(result?.draftVersion).toMatchObject({
-      id: draft.id,
-      version: 2,
-      status: "DRAFT",
-      content: { title: "Draft dining experience" },
-      mediaAttachments: [
-        {
-          role: "GALLERY",
-          sortOrder: 0,
-          mediaAsset: { id: media.id, secureUrl: media.secureUrl }
-        }
-      ]
-    });
-    expect(result?.publishedVersion).toMatchObject({
-      version: 1,
-      status: "PUBLISHED"
-    });
-  });
 
   it(
     "inherits active published media when the first new draft version is created",
@@ -371,7 +371,7 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
       const first = await createOrganization();
       const second = await createOrganization();
       const offering = await createOffering(first.profile.id, first.user.id);
-  
+
       await expect(
         getOrganizationVybeOffering({
           organizationId: second.organization.id,
@@ -379,7 +379,7 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
           offeringId: offering.id
         })
       ).resolves.toBeNull();
-  
+
       await expect(
         listOrganizationVybeOfferings({
           organizationId: second.organization.id,
