@@ -18,6 +18,8 @@ Two defects should be fixed before building the frontend against this API:
 
 ## 0. Remediation status
 
+- **P2 hold idempotency, release concurrency, public schedule eligibility, and organizer read access:** implemented on PR #70 with PostgreSQL regression coverage; exact-head CI and merge are pending.
+
 - **P1 price validator:** corrected and merged in PR #68. The request schema accepts digit-only minor-unit strings and rejects signed, decimal, whitespace, empty, and overlong values. Automated validator coverage added.
 - **P1 catalogue/hold access mismatch:** corrected and merged in PR #68. Both paths use the same eligibility helpers, with matrix coverage for supported visibility/access-policy combinations and grant sources.
 - Merge status does not prove production deployment or a successful live user journey; production smoke testing remains outstanding.
@@ -87,7 +89,7 @@ For a valid event configuration with invitation-only visibility and a different 
 
 When an existing hold is found for the same user and idempotency key, the implementation compares event ID, ticket type IDs, and quantities. It does not compare `checkoutReference`. Reusing the key with a different checkout reference can return the original active hold rather than reporting key reuse.
 
-**Required correction:** include the normalized checkout reference in the idempotency fingerprint, or persist a canonical request hash and compare it on every replay. Test same-payload replay, changed quantity, changed event, changed ticket type, and changed checkout reference.
+**Correction in PR #70:** replay comparison now includes nullable checkout reference alongside event and ticket-type quantities. Regression coverage verifies same-payload replay and changed checkout reference/quantity. A canonical request hash is not needed for this bounded current contract.
 
 ### P2 — Organizer read access is blocked outside PUBLISHED
 
@@ -95,7 +97,7 @@ When an existing hold is found for the same user and idempotency key, the implem
 
 The shared organizer guard used by ticket-type creation and the organizer catalogue read requires the event to be exactly `PUBLISHED`. This prevents organizers from even reading their ticket catalogue after an event transitions to `SALES_PAUSED` or `ONGOING`, when inventory visibility and operational control are still useful.
 
-**Required correction:** separate organizer authorization from operation-specific event-state rules. Keep read access for the relevant post-publication states; explicitly define which mutations are allowed while paused or ongoing. Do not weaken public sales eligibility.
+**Correction in PR #70:** organizer authorization is now separate from ticket creation's PUBLISHED + CLEAR requirement. Authorized organizers can read inventory while SALES_PAUSED and ONGOING; ticket creation remains restricted.
 
 ### P2 — Public catalogue can outlive the event schedule
 
@@ -103,7 +105,7 @@ The shared organizer guard used by ticket-type creation and the organizer catalo
 
 The public catalogue checks event status, moderation, organization status, and platform holds, but does not load/check the event's latest schedule end. Hold creation does check the latest schedule end and rejects holds after it. If an event remains in `PUBLISHED` after its scheduled end, the public endpoint can return apparently available ticket types that cannot be held.
 
-**Required correction:** align catalogue visibility with the same event-admission-window rule used by hold creation, or return an explicit non-purchasable state if post-event catalogue history is intentionally exposed.
+**Correction in PR #70:** public catalogue reads now calculate the latest schedule end and reject the catalogue after the admission window, matching hold creation.
 
 ### P2 — Hold release transition is not explicitly concurrency-guarded
 
@@ -111,7 +113,7 @@ The public catalogue checks event status, moderation, organization status, and p
 
 Release reads an ACTIVE hold and then unconditionally updates it. Sequential repeat calls are idempotent, but concurrent release calls can both read ACTIVE and attempt to write audit/outbox records. The database transition should be conditional/locked so exactly one terminal transition owns the audit and outbox event.
 
-**Required correction:** perform a row-locked or conditional ACTIVE-to-terminal transition and only write audit/outbox when that transition succeeds. Add a concurrent release test.
+**Correction in PR #70:** release now uses a conditional ACTIVE-to-terminal update. Only the request that changes the row writes the audit/outbox records; concurrent losers return the persisted terminal state. PostgreSQL coverage asserts one audit and one outbox record.
 
 ## 4. Missing capabilities — explicit implementation backlog
 
