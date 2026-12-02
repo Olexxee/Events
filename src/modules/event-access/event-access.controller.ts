@@ -64,7 +64,7 @@ export const listInvitationsController = run(async (req, res) => {
     query: {
       cursor?: string;
       limit: number;
-      status?: "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED";
+      status?: "PENDING" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "REVOKED";
     };
   }>(res);
   const page = await service.listInvitations(
@@ -78,7 +78,7 @@ export const listInvitationsController = run(async (req, res) => {
 export const listGrantsController = run(async (req, res) => {
   const { params, query } = getValidatedRequest<{
     params: { organizationId: string; eventId: string };
-    query: { cursor?: string; limit: number; status?: "ACTIVE" | "REVOKED" };
+    query: { cursor?: string; limit: number; status?: "ACTIVE" | "REVOKED" | "EXPIRED" };
   }>(res);
   const page = await service.listGrants(
     params.eventId,
