@@ -165,7 +165,6 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     expect(active._sum.quantity).toBeLessThanOrEqual(1);
   });
 
-
   it("binds an idempotency key to its checkout reference and exact request", async () => {
     const type = await ticketType(10);
     const idempotencyKey = crypto.randomUUID();
