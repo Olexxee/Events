@@ -6,6 +6,26 @@ export const organizationEventParams = z.object({
   params: z.object({ organizationId: uuid, eventId: uuid }),
   query: z.object({})
 });
+
+const pageQuery = z.object({
+  cursor: z.string().min(1).max(256).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(25)
+});
+export const accessRequestListSchema = organizationEventParams.extend({
+  query: pageQuery
+});
+export const invitationListSchema = organizationEventParams.extend({
+  query: pageQuery.extend({
+    status: z
+      .enum(["PENDING", "ACCEPTED", "DECLINED", "EXPIRED", "REVOKED"])
+      .optional()
+  })
+});
+export const accessGrantListSchema = organizationEventParams.extend({
+  query: pageQuery.extend({
+    status: z.enum(["ACTIVE", "REVOKED", "EXPIRED"]).optional()
+  })
+});
 export const eventIdParams = z.object({
   body: z.object({}),
   params: z.object({ eventId: uuid }),

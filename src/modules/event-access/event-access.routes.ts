@@ -9,6 +9,8 @@ import {
   myAccessController,
   withdrawRequestController,
   listRequestsController,
+  listInvitationsController,
+  listGrantsController,
   decideRequestController,
   issueInvitationController,
   invitationAcceptController,
@@ -21,7 +23,9 @@ import {
 } from "./event-access.controller.js";
 import {
   eventIdParams,
-  organizationEventParams,
+  accessRequestListSchema,
+  invitationListSchema,
+  accessGrantListSchema,
   requestCreate,
   requestIdParams,
   decisionSchema,
@@ -79,8 +83,22 @@ eventAccessRouter.get(
   "/organizations/:organizationId/events/:eventId/access-requests",
   authenticateRequest,
   requireAuthenticated,
-  validateRequest(organizationEventParams),
+  validateRequest(accessRequestListSchema),
   listRequestsController
+);
+eventAccessRouter.get(
+  "/organizations/:organizationId/events/:eventId/invitations",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(invitationListSchema),
+  listInvitationsController
+);
+eventAccessRouter.get(
+  "/organizations/:organizationId/events/:eventId/access-grants",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(accessGrantListSchema),
+  listGrantsController
 );
 eventAccessRouter.post(
   "/organizations/:organizationId/events/:eventId/access-requests/:requestId/decision",

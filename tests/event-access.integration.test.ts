@@ -7,7 +7,12 @@ import {
 import { createDraft, publishDraft } from "../src/modules/events/events.db.js";
 import {
   submitRequest,
-  withdrawRequest
+  withdrawRequest,
+  listRequests,
+  issueInvitation,
+  respondToInvitation,
+  listInvitations,
+  listGrants
 } from "../src/modules/event-access/event-access.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -89,6 +94,14 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
     });
     await publishDraft(eventId, ownerId);
 
+    const secondRequester = await prisma.user.create({
+      data: { email: `access-requester-two-${crypto.randomUUID()}@events.test` }
+    });
+    await prisma.user.update({
+      where: { id: requesterId },
+      data: { emailVerifiedAt: new Date() }
+    });
+
     const attempts = await Promise.allSettled([
       submitRequest(eventId, requesterId, "Please approve my access request."),
       submitRequest(
@@ -131,5 +144,62 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
     );
     expect(retry.status).toBe("SUBMITTED");
     expect(retry.id).not.toBe(firstSuccess.value.id);
+
+    await submitRequest(eventId, secondRequester.id, "Second requester.");
+    const firstRequestPage = await listRequests(
+      eventId,
+      organization.id,
+      ownerId,
+      { limit: 1 }
+    );
+    expect(firstRequestPage.items).toHaveLength(1);
+    expect(firstRequestPage.pageInfo.hasMore).toBe(true);
+    expect(firstRequestPage.pageInfo.nextCursor).toBeTruthy();
+    const secondRequestPage = await listRequests(
+      eventId,
+      organization.id,
+      ownerId,
+      { limit: 1, cursor: firstRequestPage.pageInfo.nextCursor ?? undefined }
+    );
+    expect(secondRequestPage.items).toHaveLength(1);
+    expect(secondRequestPage.pageInfo.hasMore).toBe(false);
+
+    const requesterEmail = (
+      await prisma.user.findUniqueOrThrow({
+        where: { id: requesterId },
+        select: { email: true }
+      })
+    ).email;
+    const issued = await issueInvitation({
+      eventId,
+      organizationId: organization.id,
+      actorId: ownerId,
+      recipientEmail: requesterEmail
+    });
+    const invitations = await listInvitations(
+      eventId,
+      organization.id,
+      ownerId,
+      {
+        limit: 10,
+        status: "PENDING"
+      }
+    );
+    expect(
+      invitations.items.some((item) => item.id === issued.invitation.id)
+    ).toBe(true);
+    expect(invitations.items[0]).not.toHaveProperty("tokenDigest");
+
+    await respondToInvitation(issued.token, requesterId, "ACCEPTED");
+    const grants = await listGrants(eventId, organization.id, ownerId, {
+      limit: 10,
+      status: "ACTIVE"
+    });
+    expect(grants.items.some((item) => item.user.id === requesterId)).toBe(
+      true
+    );
+    expect(
+      grants.items.find((item) => item.user.id === requesterId)?.canCheckout
+    ).toBe(false);
   });
 });

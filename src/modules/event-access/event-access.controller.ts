@@ -46,16 +46,51 @@ export const withdrawRequestController = run(async (req, res) => {
   };
 });
 export const listRequestsController = run(async (req, res) => {
-  const { params } = getValidatedRequest<{
+  const { params, query } = getValidatedRequest<{
     params: { organizationId: string; eventId: string };
+    query: { cursor?: string; limit: number };
   }>(res);
-  return {
-    requests: await service.listRequests(
-      params.eventId,
-      params.organizationId,
-      actor(req)
-    )
-  };
+  const page = await service.listRequests(
+    params.eventId,
+    params.organizationId,
+    actor(req),
+    query
+  );
+  return { requests: page.items, pageInfo: page.pageInfo };
+});
+export const listInvitationsController = run(async (req, res) => {
+  const { params, query } = getValidatedRequest<{
+    params: { organizationId: string; eventId: string };
+    query: {
+      cursor?: string;
+      limit: number;
+      status?: "PENDING" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "REVOKED";
+    };
+  }>(res);
+  const page = await service.listInvitations(
+    params.eventId,
+    params.organizationId,
+    actor(req),
+    query
+  );
+  return { invitations: page.items, pageInfo: page.pageInfo };
+});
+export const listGrantsController = run(async (req, res) => {
+  const { params, query } = getValidatedRequest<{
+    params: { organizationId: string; eventId: string };
+    query: {
+      cursor?: string;
+      limit: number;
+      status?: "ACTIVE" | "REVOKED" | "EXPIRED";
+    };
+  }>(res);
+  const page = await service.listGrants(
+    params.eventId,
+    params.organizationId,
+    actor(req),
+    query
+  );
+  return { grants: page.items, pageInfo: page.pageInfo };
 });
 export const decideRequestController = run(async (req, res) => {
   const { params, body } = getValidatedRequest<{
