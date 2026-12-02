@@ -97,7 +97,6 @@ export const releaseHoldController: RequestHandler = async (req, res, next) => {
   }
 };
 
-
 export const createTicketTypeVersionController: RequestHandler = async (
   req,
   res,
