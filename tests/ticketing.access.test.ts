@@ -31,8 +31,11 @@ describe("ticket access eligibility", () => {
 
       for (const source of grantSources) {
         expect(
-          allowedSources === null || allowedSources.includes(source as "INVITATION" | "PLATFORM")
-        ).toBe(!restrictsSource || source === "INVITATION" || source === "PLATFORM");
+          allowedSources === null ||
+            allowedSources.includes(source as "INVITATION" | "PLATFORM")
+        ).toBe(
+          !restrictsSource || source === "INVITATION" || source === "PLATFORM"
+        );
       }
     }
   );
