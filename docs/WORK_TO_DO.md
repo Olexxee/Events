@@ -11,7 +11,7 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Enforce the latest event schedule end in public ticket catalogue reads.
 - [x] Separate organizer authorization from ticket-creation lifecycle restrictions; retain organizer catalogue reads during SALES_PAUSED and ONGOING.
 - [x] Add PostgreSQL regression coverage for the hold-lifecycle invariants.
-- [x] Merge PR #70 after exact-head CI passed: [PR #70](https://github.com/Olexxee/Events/pull/70), [CI run #623](https://github.com/Olexxee/Events/actions/runs/46970041538).
+- [x] Merge PR #70 after exact-head CI passed: [PR #70](https://github.com/Olexxee/Events/pull/70), [CI run #624](https://github.com/Olexxee/Events/actions/runs/46970041538).
 - [ ] Run production smoke tests after deployment; verify actual deployed commit before marking this complete.
 
 ## Active next slice: Organizer Ticketing API
