@@ -259,8 +259,10 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
       "I would like to attend."
     );
     expect(request.status).toBe("SUBMITTED");
-    const queue = await listRequests(draft.id, organizationId, ownerId);
-    expect(queue).toHaveLength(1);
+    const queue = await listRequests(draft.id, organizationId, ownerId, {
+      limit: 25
+    });
+    expect(queue.items).toHaveLength(1);
     await decideRequest({
       requestId: request.id,
       eventId: draft.id,
