@@ -23,7 +23,6 @@ import {
 } from "./event-access.controller.js";
 import {
   eventIdParams,
-  organizationEventParams,
   accessRequestListSchema,
   invitationListSchema,
   accessGrantListSchema,
