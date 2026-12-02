@@ -18,9 +18,9 @@ Two defects should be fixed before building the frontend against this API:
 
 ## 0. Remediation status
 
-- **P1 price validator:** corrected on PR #68; the request schema now accepts digit-only minor-unit strings and rejects signed, decimal, whitespace, empty, and overlong values. Automated validator coverage added.
-- **P1 catalogue/hold access mismatch:** corrected on PR #68; both paths now use the same eligibility helpers, with matrix coverage for every supported visibility/access-policy combination and grant source.
-- These changes are pending exact-head CI and merge; do not treat them as deployed until merged and production smoke-tested.
+- **P1 price validator:** corrected and merged in PR #68. The request schema accepts digit-only minor-unit strings and rejects signed, decimal, whitespace, empty, and overlong values. Automated validator coverage added.
+- **P1 catalogue/hold access mismatch:** corrected and merged in PR #68. Both paths use the same eligibility helpers, with matrix coverage for supported visibility/access-policy combinations and grant sources.
+- Merge status does not prove production deployment or a successful live user journey; production smoke testing remains outstanding.
 
 ## 1. Existing implementation verified
 
@@ -93,7 +93,7 @@ When an existing hold is found for the same user and idempotency key, the implem
 
 **Location:** `src/modules/ticketing/ticketing.db.ts:25-61` (shared organizer assertion)
 
-The same `assertEventManager` guard is used by ticket-type creation and the organizer catalogue read. It requires the event to be exactly `PUBLISHED`. This prevents organizers from even reading their ticket catalogue after an event transitions to `SALES_PAUSED` or `ONGOING`, when inventory visibility and operational control are still useful.
+The shared organizer guard used by ticket-type creation and the organizer catalogue read requires the event to be exactly `PUBLISHED`. This prevents organizers from even reading their ticket catalogue after an event transitions to `SALES_PAUSED` or `ONGOING`, when inventory visibility and operational control are still useful.
 
 **Required correction:** separate organizer authorization from operation-specific event-state rules. Keep read access for the relevant post-publication states; explicitly define which mutations are allowed while paused or ongoing. Do not weaken public sales eligibility.
 
