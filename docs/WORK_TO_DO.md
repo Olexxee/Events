@@ -40,6 +40,19 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [ ] Keep customer selection in preview-only mode until an order can complete free fulfilment or a trusted Payments handoff.
 - [ ] Keep the Payments provider integration for the final phase.
 
+## Parallel Vybe readiness work
+
+- [x] Audit Vybe customer, provider, inventory, booking and Commerce boundaries in [docs/VYBE_COMMERCE_INTEGRATION_AUDIT.md](VYBE_COMMERCE_INTEGRATION_AUDIT.md).
+- [ ] Define a server-issued Vybe quote snapshot contract bound to the selected offering version, price basis, currency, quantity and hold expiry.
+- [ ] Add quote/price snapshot persistence or a verifiable immutable quote reference to supported Vybe holds; reject client-supplied prices.
+- [ ] Close provider inventory management gaps: private evidence contract, organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history.
+- [ ] Add category-specific publish-readiness checks that verify actual inventory/supply and recheck readiness during publish; distinguish PUBLISHED from BOOKABLE.
+- [ ] Define event-association visibility and discovery rules before exposing EVENT_SPECIFIC or EVENT_ASSOCIATED provider controls.
+- [ ] Approve the nine provider/platform cancellation decisions in [docs/VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md](VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md).
+- [ ] Implement provider booking operations, completion/no-show authorization, cancellation and notification delivery after policy approval.
+- [ ] Build customer hold-to-order, booking result, booking history/detail and cancellation UI only after Commerce and trusted fulfilment contracts are working.
+- [ ] Design accommodation stay-booking conversion separately for multi-night allocation commitment and cancellation; do not use the existing time-slot booking converter.
+
 ## Production verification
 
 - [ ] Run production smoke tests after deployment; verify the actual deployed backend/frontend commits and organizer API journey before marking production verification complete.
