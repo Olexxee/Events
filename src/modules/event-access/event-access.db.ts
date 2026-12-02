@@ -747,7 +747,13 @@ export async function issueInvitation(input: {
         invitationId: invitation.id,
         recipientUserId: recipient.id,
         expiresAt: invitation.expiresAt.toISOString(),
-        encryptedToken
+        encryptedToken: {
+          version: encryptedToken.version,
+          algorithm: encryptedToken.algorithm,
+          iv: encryptedToken.iv,
+          ciphertext: encryptedToken.ciphertext,
+          authTag: encryptedToken.authTag
+        }
       }
     });
     return invitation;
