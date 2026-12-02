@@ -6,11 +6,11 @@ This is the implementation queue, not a statement that listed capabilities alrea
 
 ## Active: Ticketing inventory hardening
 
-- [ ] Bind hold idempotency to event, normalized checkout reference, and exact ticket-type quantities.
-- [ ] Make ACTIVE-to-terminal hold release conditional so audit/outbox records are emitted once.
-- [ ] Enforce the latest event schedule end in public ticket catalogue reads.
-- [ ] Separate organizer authorization from ticket-creation lifecycle restrictions; retain organizer catalogue reads during SALES_PAUSED and ONGOING.
-- [ ] Add PostgreSQL regression coverage for each invariant.
+- [x] Bind hold idempotency to event, checkout reference, and exact ticket-type quantities.
+- [x] Make ACTIVE-to-terminal hold release conditional so audit/outbox records are emitted once.
+- [x] Enforce the latest event schedule end in public ticket catalogue reads.
+- [x] Separate organizer authorization from ticket-creation lifecycle restrictions; retain organizer catalogue reads during SALES_PAUSED and ONGOING.
+- [x] Add PostgreSQL regression coverage for each invariant.
 - [ ] Verify exact-head CI, merge only when green, then perform production smoke tests.
 
 ## Next: Organizer Ticketing
