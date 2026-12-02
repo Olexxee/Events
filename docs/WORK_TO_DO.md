@@ -40,6 +40,18 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [ ] Keep customer selection in preview-only mode until an order can complete free fulfilment or a trusted Payments handoff.
 - [ ] Keep the Payments provider integration for the final phase.
 
+## Vybe marketplace scope expansion
+
+- [x] Confirm the broader Vybe direction: food, beverages, nightlife/VIP, accommodation, wellness, recreation and other bookable experiences/services.
+- [x] Audit category fit, inventory semantics, fulfilment modes, composite packages and compliance gates in [docs/VYBE_MARKETPLACE_SCOPE_AUDIT.md](VYBE_MARKETPLACE_SCOPE_AUDIT.md).
+- [ ] Approve the controlled category/subcategory taxonomy and required provider evidence per category.
+- [ ] Decide food/beverage stock ownership granularity (provider-wide, location-level or event-allocated) and supported fulfilment modes for the first slice.
+- [ ] Define explicit product variants/units, stock-on-hand, available-to-sell, adjustments, order cut-offs and preparation lead times before food/drink pre-orders.
+- [ ] Design composite package components and component-level reservation/compensation before offering bundles such as VIP table + bottle package.
+- [ ] Define jurisdiction-specific alcohol licensing, age verification, responsible-service and fulfilment controls before activating alcoholic offers.
+- [ ] Select the first non-accommodation category slice based on provider operations and customer demand; do not activate all categories together.
+- [ ] Keep category-specific inventory strategies; do not force stock, appointments, exclusive resources and room-nights into one model.
+
 ## Parallel Vybe readiness work
 
 - [x] Audit Vybe customer, provider, inventory, booking and Commerce boundaries in [docs/VYBE_COMMERCE_INTEGRATION_AUDIT.md](VYBE_COMMERCE_INTEGRATION_AUDIT.md).
@@ -56,4 +68,3 @@ This is the implementation queue, not a statement that listed capabilities alrea
 ## Production verification
 
 - [ ] Run production smoke tests after deployment; verify the actual deployed backend/frontend commits and organizer API journey before marking production verification complete.
-
