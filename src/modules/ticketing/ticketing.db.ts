@@ -576,7 +576,9 @@ export async function listManagedTicketTypes(eventId: string, userId: string) {
     select: { organizationId: true }
   });
   if (!event) throw new AppError("EVENT_NOT_FOUND", "Event was not found", 404);
-  await prisma.$transaction((tx) => assertEventManagerAccess(tx, eventId, userId));
+  await prisma.$transaction((tx) =>
+    assertEventManagerAccess(tx, eventId, userId)
+  );
   const types = await prisma.ticketType.findMany({
     where: { eventId },
     include: { versions: { orderBy: { version: "desc" }, take: 1 } },
