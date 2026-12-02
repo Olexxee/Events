@@ -1,6 +1,6 @@
 # Vybe Provider Workspace — Read API Contracts
 
-**Status:** Merged in backend PRs #60 and #61  
+**Status:** Merged in backend PRs #60, #61 and #82  
 **Scope:** Organization-scoped provider applications, active approvals and managed offering drafts  
 **Boundary:** These reads enable the provider workspace/editor. They do not authorize customer booking or payment actions.
 
@@ -55,6 +55,24 @@ The list is scoped by provider profile organization and returns:
 Detail returns the managed offering plus its current draft and current published version. Each version includes only active relational media attachments and their public delivery metadata. The editor must use the draft version and its attachment set; public catalogue detail is not a draft-editing contract.
 
 The list cursor is accepted only when it belongs to an offering in the same organization. Cross-organization offering IDs return not-found from detail reads rather than disclosing that another organization's offering exists.
+
+
+## Provider stock workspace reads
+
+The food and beverage stock workspace uses separate organization-scoped read endpoints. Each route requires an authenticated user with an active OWNER or ADMIN membership in the requested organization.
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | /api/v1/vybe/inventory/locations?organizationId=:id&limit=50&cursor=:id | List fulfilment locations, optionally filtered by ACTIVE or PAUSED |
+| GET | /api/v1/vybe/inventory/variants?organizationId=:id&limit=50&cursor=:id | List sellable variants, latest immutable price version and per-location balances |
+| GET | /api/v1/vybe/inventory/stock-movements?organizationId=:id&variantId=:id&locationId=:id&limit=50&cursor=:id | Read append-only stock movement history with optional variant/location/type filters |
+| GET | /api/v1/vybe/inventory/stock?organizationId=:id | Read current organization-scoped stock balances |
+
+All list endpoints are cursor-paginated with a maximum page size of 100. Cursors must belong to the same organization and active filters; an invalid or out-of-scope cursor is rejected rather than silently changing the page boundary.
+
+Variant responses expose the current commercial version and serialize amountMinor as a decimal string. Stock balances include on-hand, quarantined, held and committed quantities. Movement history exposes the movement type, quantity, reason, actor ID and timestamp; it does not expose internal idempotency keys or private evidence references.
+
+These reads are not write permissions. Location/variant pause and update controls, the provider inventory UI, private evidence management, Commerce commitment, provider fulfilment and Payments remain separate work.
 
 ## Invariants
 

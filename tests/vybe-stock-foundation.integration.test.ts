@@ -7,6 +7,9 @@ import {
 import {
   createVybeFulfilmentLocation,
   createVybeSellableVariant,
+  listVybeProviderLocations,
+  listVybeProviderVariants,
+  listVybeStockMovements,
   recordVybeStockMovement
 } from "../src/modules/vybe-inventory/vybe-stock.db.js";
 import {
@@ -678,6 +681,103 @@ describe.skipIf(!enabled)(
         where: { variantId_locationId: { variantId, locationId } }
       });
       expect(balance.heldQuantity).toBe(0);
+    });
+
+    it("provides organization-scoped location, variant and movement pages", async () => {
+      await recordVybeStockMovement({
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        movementType: "RECEIPT",
+        quantity: 3,
+        idempotencyKey: `read-api-receipt-${crypto.randomUUID()}`,
+        reason: "Initial receipt for provider stock read test"
+      });
+      await recordVybeStockMovement({
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        movementType: "ADJUSTMENT_IN",
+        quantity: 2,
+        idempotencyKey: `read-api-adjustment-${crypto.randomUUID()}`,
+        reason: "Additional stock for provider history pagination"
+      });
+
+      const locations = await listVybeProviderLocations({
+        organizationId,
+        actorUserId: ownerId,
+        limit: 10
+      });
+      expect(locations.items).toHaveLength(1);
+      expect(locations.items[0]).toMatchObject({
+        id: locationId,
+        code: "LAGOS-PICKUP",
+        status: "ACTIVE"
+      });
+
+      const variants = await listVybeProviderVariants({
+        organizationId,
+        actorUserId: ownerId,
+        limit: 10
+      });
+      expect(variants.items).toHaveLength(1);
+      expect(variants.items[0]).toMatchObject({
+        id: variantId,
+        currentPriceVersion: {
+          version: 1,
+          amountMinor: "1500",
+          currency: "NGN"
+        }
+      });
+
+      const firstPage = await listVybeStockMovements({
+        organizationId,
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        limit: 1
+      });
+      expect(firstPage.items).toHaveLength(1);
+      expect(firstPage.hasMore).toBe(true);
+      expect(firstPage.nextCursor).toBeTruthy();
+
+      const secondPage = await listVybeStockMovements({
+        organizationId,
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        cursor: firstPage.nextCursor!,
+        limit: 1
+      });
+      expect(secondPage.items).toHaveLength(1);
+      expect(secondPage.items[0].id).not.toBe(firstPage.items[0].id);
+      expect(secondPage.hasMore).toBe(false);
+    });
+
+    it("does not expose another organization's provider stock reads", async () => {
+      const other = await prisma.user.create({
+        data: {
+          email: `vybe-stock-outsider-${crypto.randomUUID()}@events.test`
+        }
+      });
+      const otherOrganization = await prisma.organization.create({
+        data: {
+          name: "Unrelated Provider",
+          slug: `unrelated-provider-${crypto.randomUUID()}`,
+          createdById: other.id,
+          memberships: {
+            create: { userId: other.id, role: "OWNER", status: "ACTIVE" }
+          }
+        }
+      });
+
+      await expect(
+        listVybeProviderLocations({
+          organizationId: otherOrganization.id,
+          actorUserId: ownerId,
+          limit: 10
+        })
+      ).rejects.toMatchObject({ code: "ORGANIZATION_AUTHORITY_REQUIRED" });
     });
 
     it("rejects stock writes from non-members of the provider organization", async () => {

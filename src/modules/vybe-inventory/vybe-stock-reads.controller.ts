@@ -1,0 +1,82 @@
+import type { RequestHandler } from "express";
+import { AppError } from "../../shared/errors/app-error.js";
+import { getValidatedRequest } from "../../shared/middleware/validate-request.js";
+import { successResponse } from "../../shared/responses/success-response.js";
+import {
+  listVybeProviderLocations,
+  listVybeProviderVariants,
+  listVybeStockMovements
+} from "./vybe-inventory.service.js";
+
+function requireAuth(req: Parameters<RequestHandler>[0]) {
+  if (!req.auth) {
+    throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
+  }
+  return req.auth;
+}
+
+export const listVybeProviderLocationsController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const query = getValidatedRequest<{
+      query: Omit<
+        Parameters<typeof listVybeProviderLocations>[0],
+        "actorUserId"
+      >;
+    }>(res).query;
+    const result = await listVybeProviderLocations({
+      ...query,
+      actorUserId: auth.subjectId
+    });
+    return successResponse(res, result);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const listVybeProviderVariantsController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const query = getValidatedRequest<{
+      query: Omit<
+        Parameters<typeof listVybeProviderVariants>[0],
+        "actorUserId"
+      >;
+    }>(res).query;
+    const result = await listVybeProviderVariants({
+      ...query,
+      actorUserId: auth.subjectId
+    });
+    return successResponse(res, result);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const listVybeStockMovementsController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const query = getValidatedRequest<{
+      query: Omit<Parameters<typeof listVybeStockMovements>[0], "actorUserId">;
+    }>(res).query;
+    const result = await listVybeStockMovements({
+      ...query,
+      actorUserId: auth.subjectId
+    });
+    return successResponse(res, result);
+  } catch (error) {
+    return next(error);
+  }
+};
