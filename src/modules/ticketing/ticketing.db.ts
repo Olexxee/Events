@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
+import { requiresInvitationGrantSource } from "./ticketing.access.js";
 
 const prisma = getPrismaClient();
 const fail = (code: string, message: string, status = 409): never => {
@@ -197,7 +198,7 @@ export async function listTicketTypes(eventId: string, userId: string) {
           status: "ACTIVE",
           canCheckout: true,
           expiresAt: { gt: new Date() },
-          ...(event.accessPolicy === "INVITATION_ONLY"
+          ...(requiresInvitationGrantSource(event)
             ? { source: { in: ["INVITATION", "PLATFORM"] } }
             : {})
         },
@@ -374,10 +375,9 @@ export async function createHold(input: {
             status: "ACTIVE",
             canCheckout: true,
             expiresAt: { gt: now },
-            ...(event.visibility === "INVITATION_ONLY" ||
-            event.accessPolicy === "INVITATION_ONLY"
-              ? { source: { in: ["INVITATION", "PLATFORM"] } }
-              : {})
+            ...(requiresInvitationGrantSource(event)
+            ? { source: { in: ["INVITATION", "PLATFORM"] } }
+            : {})
           },
           select: { source: true }
         });
