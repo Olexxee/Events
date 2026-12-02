@@ -124,8 +124,7 @@ async function markNotDeliverable(
       data: {
         ...(deliveryStatus === "FAILED" ? { status: "EXPIRED" } : {}),
         deliveryStatus,
-        deliveryErrorCode:
-          deliveryStatus === "FAILED" ? errorCode : null
+        deliveryErrorCode: deliveryStatus === "FAILED" ? errorCode : null
       }
     });
     await tx.outboxMessage.update({
@@ -162,8 +161,9 @@ async function scheduleRetry(
   errorCode: string
 ): Promise<void> {
   const delay =
-    RETRY_DELAYS_MS[Math.min(message.attempts - 1, RETRY_DELAYS_MS.length - 1)] ??
-    RETRY_DELAYS_MS[RETRY_DELAYS_MS.length - 1]!;
+    RETRY_DELAYS_MS[
+      Math.min(message.attempts - 1, RETRY_DELAYS_MS.length - 1)
+    ] ?? RETRY_DELAYS_MS[RETRY_DELAYS_MS.length - 1]!;
   await prisma.outboxMessage.update({
     where: { id: message.id },
     data: {
@@ -217,10 +217,7 @@ async function processMessage(
       return "failed";
     }
 
-    if (
-      invitation.status !== "PENDING" ||
-      invitation.expiresAt <= new Date()
-    ) {
+    if (invitation.status !== "PENDING" || invitation.expiresAt <= new Date()) {
       const stillPending = invitation.status === "PENDING";
       await markNotDeliverable(
         message,
