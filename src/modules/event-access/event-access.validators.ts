@@ -16,12 +16,12 @@ export const accessRequestListSchema = organizationEventParams.extend({
 });
 export const invitationListSchema = organizationEventParams.extend({
   query: pageQuery.extend({
-    status: z.enum(["PENDING", "ACCEPTED", "DECLINED", "REVOKED"]).optional()
+    status: z.enum(["PENDING", "ACCEPTED", "DECLINED", "EXPIRED", "REVOKED"]).optional()
   })
 });
 export const accessGrantListSchema = organizationEventParams.extend({
   query: pageQuery.extend({
-    status: z.enum(["ACTIVE", "REVOKED"]).optional()
+    status: z.enum(["ACTIVE", "REVOKED", "EXPIRED"]).optional()
   })
 });
 export const eventIdParams = z.object({
