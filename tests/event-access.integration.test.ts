@@ -176,10 +176,15 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
       actorId: ownerId,
       recipientEmail: requesterEmail
     });
-    const invitations = await listInvitations(eventId, organization.id, ownerId, {
-      limit: 10,
-      status: "PENDING"
-    });
+    const invitations = await listInvitations(
+      eventId,
+      organization.id,
+      ownerId,
+      {
+        limit: 10,
+        status: "PENDING"
+      }
+    );
     expect(
       invitations.items.some((item) => item.id === issued.invitation.id)
     ).toBe(true);
@@ -190,7 +195,9 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
       limit: 10,
       status: "ACTIVE"
     });
-    expect(grants.items.some((item) => item.user.id === requesterId)).toBe(true);
+    expect(grants.items.some((item) => item.user.id === requesterId)).toBe(
+      true
+    );
     expect(
       grants.items.find((item) => item.user.id === requesterId)?.canCheckout
     ).toBe(false);
