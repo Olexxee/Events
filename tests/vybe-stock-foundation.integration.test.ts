@@ -607,6 +607,11 @@ describe.skipIf(!enabled)(
         idempotencyKey: `expiry-stock-${crypto.randomUUID()}`,
         reason: "Initial stock for reservation expiry test"
       });
+      await prisma.vybeInventoryPolicy.upsert({
+        where: { category: "DRINKS" },
+        create: { category: "DRINKS", holdDurationSeconds: 1 },
+        update: { holdDurationSeconds: 1 }
+      });
       const quote = await createVybeStockQuote({
         customerUserId: ownerId,
         variantId,
@@ -619,10 +624,7 @@ describe.skipIf(!enabled)(
         quoteReference: quote.quoteReference,
         idempotencyKey: `expiry-hold-${crypto.randomUUID()}`
       });
-      await prisma.vybeStockReservation.update({
-        where: { id: reservation.reservation.id },
-        data: { expiresAt: new Date(Date.now() - 1000) }
-      });
+      await new Promise((resolve) => setTimeout(resolve, 1200));
 
       const result = await expireVybeStockReservations();
       const expired = await prisma.vybeStockReservation.findUniqueOrThrow({
