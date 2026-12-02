@@ -1,3 +1,5 @@
+import { sendEmail } from "../../shared/email/email.service.js";
+
 type IdentityEmailKind = "verification" | "password-reset";
 
 export async function sendIdentityEmail(
@@ -5,11 +7,6 @@ export async function sendIdentityEmail(
   kind: IdentityEmailKind,
   token: string
 ): Promise<void> {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    throw new Error("RESEND_API_KEY is not configured");
-  }
-
   const frontendUrl = (
     process.env.FRONTEND_URL ?? "http://localhost:5173"
   ).replace(/\/$/, "");
@@ -30,27 +27,10 @@ export async function sendIdentityEmail(
     ? (process.env.EMAIL_VERIFICATION_TOKEN_TTL_MINUTES ?? "30")
     : (process.env.PASSWORD_RESET_TOKEN_TTL_MINUTES ?? "30");
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      from: process.env.EMAIL_FROM ?? "Events <no-reply@example.com>",
-      to: [email],
-      subject,
-      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:40px auto;color:#171717"><h1>${heading}</h1><p>${explanation}</p><p><a href="${url}" style="display:inline-block;padding:12px 18px;background:#171717;color:#fff;text-decoration:none;border-radius:8px">${action}</a></p><p>This link expires in ${expiry} minutes and can only be used once. If you did not request this, you can ignore this email.</p><p>If the button does not work, copy this URL into your browser:</p><p>${url}</p></div>`
-    })
+  await sendEmail({
+    to: email,
+    subject,
+    text: `${heading}\n\n${explanation}\n\n${action}: ${url}\n\nThis link expires in ${expiry} minutes and can only be used once.`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:40px auto;color:#171717"><h1>${heading}</h1><p>${explanation}</p><p><a href="${url}" style="display:inline-block;padding:12px 18px;background:#171717;color:#fff;text-decoration:none;border-radius:8px">${action}</a></p><p>This link expires in ${expiry} minutes and can only be used once. If you did not request this, you can ignore this email.</p><p>If the button does not work, copy this URL into your browser:</p><p>${url}</p></div>`
   });
-
-  if (!response.ok) {
-    const details = await response.text();
-    throw new Error(
-      `Resend email delivery failed (${response.status}): ${details.slice(
-        0,
-        500
-      )}`
-    );
-  }
 }

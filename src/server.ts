@@ -6,6 +6,7 @@ import {
 } from "./infrastructure/database/prisma.js";
 import { createLogger } from "./infrastructure/logging/logger.js";
 import { parseCorsOrigins } from "./shared/middleware/cors.js";
+import { closeEmailTransport } from "./shared/email/email.service.js";
 
 const environment = loadEnvironment();
 const logger = createLogger(environment.LOG_LEVEL);
@@ -35,6 +36,7 @@ async function shutdown(signal: string): Promise<void> {
       logger.error({ error }, "HTTP server shutdown failed");
       process.exitCode = 1;
     }
+    closeEmailTransport();
     await disconnectDatabase();
   });
 }
