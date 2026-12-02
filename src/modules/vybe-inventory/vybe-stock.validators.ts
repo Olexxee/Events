@@ -31,7 +31,9 @@ export const createVybeSellableVariantSchema = z.object({
       sku: shortText(80),
       name: shortText(160),
       unitLabel: shortText(40),
-      unitsPerSellable: z.number().int().min(1).max(10000).default(1)
+      unitsPerSellable: z.number().int().min(1).max(10000).default(1),
+      amountMinor: z.string().regex(/^[0-9]{1,18}$/),
+      currency: z.literal("NGN")
     })
     .strict()
 });

@@ -5,10 +5,11 @@ Updated: 2026-12-02
 ## Active implementation: Vybe food and beverage stock foundation
 
 - [x] Merge the food and beverage inventory design gate in [PR #78](https://github.com/Olexxee/Events/pull/78) after exact-head CI passed.
-- [ ] Implement organization-scoped sellable variants and approved fulfilment locations.
-- [ ] Implement location + variant stock balances and append-only movement ledger with database constraints.
-- [ ] Add PostgreSQL tests for movement idempotency, quarantine, stock non-negativity, authorization and audit/outbox atomicity.
-- [ ] Add stock reservations bound to variant, location and server-issued quote; this remains a separate next slice.
+- [x] Implement organization-scoped sellable variants and approved fulfilment locations in [PR #79](https://github.com/Olexxee/Events/pull/79).
+- [x] Implement location + variant stock balances and append-only movement ledger with database constraints in [PR #79](https://github.com/Olexxee/Events/pull/79).
+- [x] Add PostgreSQL tests for movement idempotency, concurrency, quarantine, stock non-negativity, authorization and audit/outbox atomicity in [PR #79](https://github.com/Olexxee/Events/pull/79).
+- [x] Add immutable sellable variant commercial versions and server-issued NGN quote snapshots in this phase.
+- [ ] Add stock reservations bound to variant, location and server-issued quote; keep reservation and quote separate.
 - [ ] Wire trusted Commerce commit/release and provider fulfilment only after the reservation contract is implemented.
 - [ ] Keep alcoholic beverages, delivery, event allocations, variable-weight items, batch/expiry tracking and payments out of this slice.
 
@@ -65,8 +66,8 @@ This is the implementation queue, not a statement that listed capabilities alrea
 ## Parallel Vybe readiness work
 
 - [x] Audit Vybe customer, provider, inventory, booking and Commerce boundaries in [docs/VYBE_COMMERCE_INTEGRATION_AUDIT.md](VYBE_COMMERCE_INTEGRATION_AUDIT.md).
-- [ ] Define a server-issued Vybe quote snapshot contract bound to the selected offering version, price basis, currency, quantity and hold expiry.
-- [ ] Add quote/price snapshot persistence or a verifiable immutable quote reference to supported Vybe holds; reject client-supplied prices.
+- [x] Define a server-issued Vybe quote snapshot contract bound to the selected offering version, immutable variant price version, currency, quantity and quote expiry.
+- [x] Persist immutable quote/price snapshots; reject client-supplied prices. See the variant pricing and quote implementation PR for this phase.
 - [ ] Close provider inventory management gaps: private evidence contract, organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history.
 - [ ] Add category-specific publish-readiness checks that verify actual inventory/supply and recheck readiness during publish; distinguish PUBLISHED from BOOKABLE.
 - [ ] Define event-association visibility and discovery rules before exposing EVENT_SPECIFIC or EVENT_ASSOCIATED provider controls.

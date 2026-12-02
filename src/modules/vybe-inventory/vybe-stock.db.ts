@@ -21,6 +21,24 @@ function normalized(value: string) {
   return value.trim().replace(/\s+/g, " ");
 }
 
+function assertNonAgeRestrictedDrinks(
+  offering: Awaited<ReturnType<typeof assertOfferingCanTrade>>
+) {
+  if (offering.category !== "DRINKS") return;
+  const published = offering.versions.find(
+    (version) => version.version === offering.currentPublishedVersion
+  );
+  const content = published?.content as Record<string, unknown> | undefined;
+  const attributes = content?.attributes as Record<string, unknown> | undefined;
+  if (attributes?.ageRestricted !== false) {
+    fail(
+      "VYBE_AGE_RESTRICTED_DRINKS_UNSUPPORTED",
+      "Age-restricted drinks cannot use this non-age-restricted stock workflow",
+      422
+    );
+  }
+}
+
 async function recordStockEvent(
   tx: Prisma.TransactionClient,
   input: {
@@ -167,6 +185,8 @@ export async function createVybeSellableVariant(input: {
   name: string;
   unitLabel: string;
   unitsPerSellable: number;
+  amountMinor: string;
+  currency: "NGN";
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
@@ -184,6 +204,7 @@ export async function createVybeSellableVariant(input: {
         422
       );
     }
+    assertNonAgeRestrictedDrinks(offering);
     if (offering.providerProfile.organizationId !== input.organizationId) {
       fail(
         "VYBE_INVENTORY_FORBIDDEN",
@@ -203,6 +224,20 @@ export async function createVybeSellableVariant(input: {
       }
     });
 
+    const variantVersion = await tx.vybeSellableVariantVersion.create({
+      data: {
+        variantId: variant.id,
+        version: 1,
+        name: variant.name,
+        unitLabel: variant.unitLabel,
+        unitsPerSellable: variant.unitsPerSellable,
+        amountMinor: BigInt(input.amountMinor),
+        currency: input.currency,
+        pricingUnit: "PER_ITEM",
+        createdByUserId: input.actorUserId
+      }
+    });
+
     await recordStockEvent(tx, {
       actorUserId: input.actorUserId,
       action: "vybe.stock.variant_created",
@@ -216,11 +251,21 @@ export async function createVybeSellableVariant(input: {
         offeringId: offering.id,
         sku: variant.sku,
         unitLabel: variant.unitLabel,
-        unitsPerSellable: variant.unitsPerSellable
+        unitsPerSellable: variant.unitsPerSellable,
+        variantVersion: variantVersion.version,
+        amountMinor: variantVersion.amountMinor.toString(),
+        currency: variantVersion.currency
       }
     });
 
-    return variant;
+    return {
+      ...variant,
+      price: {
+        amountMinor: variantVersion.amountMinor.toString(),
+        currency: variantVersion.currency,
+        pricingUnit: variantVersion.pricingUnit
+      }
+    };
   });
 }
 
