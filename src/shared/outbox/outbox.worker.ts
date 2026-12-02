@@ -78,8 +78,8 @@ async function claimMessages(
           AND failed_at IS NULL
           AND available_at <= CURRENT_TIMESTAMP
         ORDER BY occurred_at ASC, id ASC
-        FOR UPDATE SKIP LOCKED
         LIMIT ${batchSize}
+        FOR UPDATE SKIP LOCKED
       )
       UPDATE outbox_messages AS message
       SET
@@ -184,6 +184,8 @@ async function processMessage(
       where: { id: message.aggregateId },
       select: {
         id: true,
+        eventId: true,
+        recipientUserId: true,
         status: true,
         deliveryStatus: true,
         expiresAt: true,
@@ -200,6 +202,13 @@ async function processMessage(
 
     if (!invitation) {
       await markFailed(message, "INVITATION_NOT_FOUND");
+      return "failed";
+    }
+    if (
+      payload.eventId !== invitation.eventId ||
+      payload.recipientUserId !== invitation.recipientUserId
+    ) {
+      await markFailed(message, "INVALID_INVITATION_DELIVERY_PAYLOAD");
       return "failed";
     }
 
