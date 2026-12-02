@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Prisma } from "@prisma/client";
+import type { VybeOfferingContent } from "../src/modules/vybe-catalogue/vybe-catalogue.validators.js";
 import {
   connectDatabase,
   disconnectDatabase,
@@ -7,7 +8,8 @@ import {
 } from "../src/infrastructure/database/prisma.js";
 import {
   getOrganizationVybeOffering,
-  listOrganizationVybeOfferings
+  listOrganizationVybeOfferings,
+  updateOfferingDraft
 } from "../src/modules/vybe-catalogue/vybe-catalogue.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -167,6 +169,170 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
       version: 1,
       status: "PUBLISHED"
     });
+  });
+
+  it("inherits active published media when the first new draft version is created", async () => {
+    const { user, organization, profile } = await createOrganization();
+    const application = await prisma.vybeProviderApplication.create({
+      data: {
+        organizationId: organization.id,
+        applicantUserId: user.id,
+        category: "DINING",
+        serviceDescription:
+          "Provide managed dining experiences for local events.",
+        supplyAuthorityStatement:
+          "The organization operates and controls this dining service.",
+        supplyAuthorityAttested: true,
+        termsVersion: "vybe-provider-v1",
+        termsAcceptedAt: new Date(),
+        status: "APPROVED",
+        reviewedAt: new Date(),
+        locations: {
+          create: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }]
+        }
+      }
+    });
+    await prisma.vybeProviderApproval.create({
+      data: {
+        applicationId: application.id,
+        providerProfileId: profile.id,
+        category: "DINING",
+        status: "ACTIVE",
+        locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }],
+        conditions: [],
+        approvedByUserId: user.id
+      }
+    });
+
+    const offering = await prisma.vybeOffering.create({
+      data: {
+        providerProfileId: profile.id,
+        category: "DINING",
+        status: "PUBLISHED",
+        currentPublishedVersion: 1,
+        createdByUserId: user.id,
+        versions: {
+          create: {
+            version: 1,
+            status: "PUBLISHED",
+            content: {
+              ...contentDraft,
+              title: "Published dining experience",
+              attributes: {
+                category: "DINING",
+                cuisine: "Nigerian",
+                servicePeriods: ["DINNER"],
+                minPartySize: 1,
+                maxPartySize: 20,
+                reservationDurationMinutes: 90
+              }
+            } as Prisma.InputJsonValue,
+            createdByUserId: user.id,
+            publishedAt: new Date()
+          }
+        }
+      },
+      include: { versions: true }
+    });
+    const publishedVersion = offering.versions[0];
+    if (!publishedVersion) throw new Error("Expected a published version");
+
+    const activeMedia = await prisma.mediaAsset.create({
+      data: {
+        organizationId: organization.id,
+        ownerUserId: user.id,
+        resourceType: "IMAGE",
+        purpose: "VYBE_OFFERING",
+        status: "ACTIVE",
+        publicId: `vybe-inherit/${crypto.randomUUID()}`,
+        cloudinaryAssetId: `vybe-inherit-active-${crypto.randomUUID()}`,
+        secureUrl: "https://res.cloudinary.com/test/image/upload/v1/active.jpg",
+        format: "jpg",
+        bytes: 12000,
+        width: 1200,
+        height: 800,
+        expiresAt: new Date(Date.now() + 60_000),
+        uploadedAt: new Date()
+      }
+    });
+    const expiredMedia = await prisma.mediaAsset.create({
+      data: {
+        organizationId: organization.id,
+        ownerUserId: user.id,
+        resourceType: "IMAGE",
+        purpose: "VYBE_OFFERING",
+        status: "EXPIRED",
+        publicId: `vybe-inherit/${crypto.randomUUID()}`,
+        cloudinaryAssetId: `vybe-inherit-expired-${crypto.randomUUID()}`,
+        secureUrl:
+          "https://res.cloudinary.com/test/image/upload/v1/expired.jpg",
+        format: "jpg",
+        bytes: 12000,
+        width: 1200,
+        height: 800,
+        expiresAt: new Date(Date.now() - 60_000),
+        uploadedAt: new Date(Date.now() - 120_000)
+      }
+    });
+    await prisma.mediaAttachment.createMany({
+      data: [
+        {
+          mediaAssetId: activeMedia.id,
+          offeringVersionId: publishedVersion.id,
+          role: "GALLERY",
+          sortOrder: 0
+        },
+        {
+          mediaAssetId: expiredMedia.id,
+          offeringVersionId: publishedVersion.id,
+          role: "GALLERY",
+          sortOrder: 1
+        }
+      ]
+    });
+
+    const nextContent: VybeOfferingContent = {
+      title: "Updated dining draft",
+      description: "A complete updated dining draft for the provider editor.",
+      mediaRefs: [],
+      inclusions: [],
+      exclusions: [],
+      location: { city: "Ibadan", state: "Oyo", country: "Nigeria" },
+      eventAssociation: "PROVIDER_WIDE",
+      price: { amountMinor: "250000", currency: "NGN", unit: "PER_PERSON" },
+      cancellationTerms:
+        "Customer cancellation terms are shown before booking.",
+      fulfilmentTerms:
+        "The provider fulfils the dining experience as described.",
+      attributes: {
+        category: "DINING",
+        cuisine: "Nigerian",
+        servicePeriods: ["DINNER"],
+        minPartySize: 1,
+        maxPartySize: 20,
+        reservationDurationMinutes: 90
+      }
+    };
+    await updateOfferingDraft({
+      offeringId: offering.id,
+      actorUserId: user.id,
+      content: nextContent
+    });
+
+    const result = await getOrganizationVybeOffering({
+      organizationId: organization.id,
+      actorUserId: user.id,
+      offeringId: offering.id
+    });
+    expect(result?.draftVersion?.mediaAttachments).toHaveLength(1);
+    expect(result?.draftVersion?.mediaAttachments[0]?.mediaAsset.id).toBe(
+      activeMedia.id
+    );
+    await expect(
+      prisma.mediaAttachment.count({
+        where: { offeringVersionId: publishedVersion.id }
+      })
+    ).resolves.toBe(2);
   });
 
   it("paginates with an organization-scoped cursor", async () => {

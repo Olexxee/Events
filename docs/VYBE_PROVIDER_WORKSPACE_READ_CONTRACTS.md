@@ -64,7 +64,7 @@ The list cursor is accepted only when it belongs to an offering in the same orga
 - Expired approvals are reported accurately without mutating records during GET requests.
 - Managed offering detail is organization-scoped and never falls back to public catalogue reads.
 - Draft media comes from the draft version's relational MediaAttachment records; inactive assets are excluded.
-- Published versions remain immutable and separate from the editable draft.
+- Published versions remain immutable and separate from the editable draft. When the first new draft is created from a published version, active published media attachments are copied to the draft; inactive assets are not copied.
 - These read APIs do not create inventory, holds, bookings, orders or payment state.
 
 

@@ -224,7 +224,7 @@ export async function updateOfferingDraft(input: {
       });
     } else {
       const version = (offering.versions[0]?.version ?? 0) + 1;
-      draft = await tx.vybeOfferingVersion.create({
+      const newDraft = await tx.vybeOfferingVersion.create({
         data: {
           offeringId: offering.id,
           version,
@@ -232,6 +232,32 @@ export async function updateOfferingDraft(input: {
           createdByUserId: input.actorUserId
         }
       });
+      draft = newDraft;
+
+      const publishedVersion = offering.versions.find(
+        (item) =>
+          item.status === "PUBLISHED" &&
+          item.version === offering.currentPublishedVersion
+      );
+      if (publishedVersion) {
+        const publishedAttachments = await tx.mediaAttachment.findMany({
+          where: {
+            offeringVersionId: publishedVersion.id,
+            mediaAsset: { status: "ACTIVE" }
+          },
+          select: { mediaAssetId: true, role: true, sortOrder: true }
+        });
+        if (publishedAttachments.length) {
+          await tx.mediaAttachment.createMany({
+            data: publishedAttachments.map((attachment) => ({
+              mediaAssetId: attachment.mediaAssetId,
+              offeringVersionId: newDraft.id,
+              role: attachment.role,
+              sortOrder: attachment.sortOrder
+            }))
+          });
+        }
+      }
     }
     await tx.auditLog.create({
       data: {
