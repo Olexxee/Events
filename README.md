@@ -8,7 +8,7 @@
 >
 > **Ticketing organizer contract:** Backend management APIs are implemented in [PR #72](https://github.com/Olexxee/Events/pull/72), governed by [docs/TICKETING_ORGANIZER_MANAGEMENT_DESIGN.md](docs/TICKETING_ORGANIZER_MANAGEMENT_DESIGN.md); audit and remediation history is tracked in [docs/TICKETING_CATALOGUE_AUDIT.md](docs/TICKETING_CATALOGUE_AUDIT.md).
 >
-> **Commerce boundary:** The current cross-domain order/reservation design gate is [docs/COMMERCE_ORCHESTRATION_DESIGN.md](docs/COMMERCE_ORCHESTRATION_DESIGN.md). It preserves Ticketing and Vybe inventory ownership and keeps Payments separate.
+> **Commerce boundary:** The current cross-domain order/reservation design gate is [docs/COMMERCE_ORCHESTRATION_DESIGN.md](docs/COMMERCE_ORCHESTRATION_DESIGN.md). It preserves Ticketing and Vybe inventory ownership and keeps Payments separate. The parallel Vybe booking/provider readiness audit is [docs/VYBE_COMMERCE_INTEGRATION_AUDIT.md](docs/VYBE_COMMERCE_INTEGRATION_AUDIT.md).
 
 > **Status:** Shared foundation, Identity & Access, organizer applications, Event marketplace core, Ticketing catalogue/holds, organizer management APIs/UI, guest-readable public catalogue and public selection preview, and Vybe provider, catalogue, quantity-pool inventory, and time-slot provider setup implemented; public time-slot occurrence discovery merged; public time-slot and accommodation room-category discovery merged; customer availability is read-only; capacity-session and exclusive-resource time-slot holds implemented; booking lifecycle design approved in [docs/VYBE_BOOKING_DESIGN.md](docs/VYBE_BOOKING_DESIGN.md); staged category activation remains gated by operational readiness  
 > **Market:** Nigeria  
