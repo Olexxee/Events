@@ -1,7 +1,4 @@
-export type TicketEventVisibility =
-  | "PUBLIC"
-  | "UNLISTED"
-  | "INVITATION_ONLY";
+export type TicketEventVisibility = "PUBLIC" | "UNLISTED" | "INVITATION_ONLY";
 export type TicketEventAccessPolicy =
   | "OPEN"
   | "APPROVAL_REQUIRED"
