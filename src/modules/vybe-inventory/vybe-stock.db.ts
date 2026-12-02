@@ -448,7 +448,13 @@ export async function recordVybeStockMovement(input: {
           break;
         case "ADJUSTMENT_OUT":
         case "WASTE":
-          if (onHandQuantity - quarantinedQuantity - balance.heldQuantity - balance.committedQuantity < input.quantity) {
+          if (
+            onHandQuantity -
+              quarantinedQuantity -
+              balance.heldQuantity -
+              balance.committedQuantity <
+            input.quantity
+          ) {
             fail(
               "VYBE_STOCK_INSUFFICIENT_AVAILABLE",
               "The movement would reduce available stock below zero"
@@ -457,7 +463,13 @@ export async function recordVybeStockMovement(input: {
           onHandQuantity -= input.quantity;
           break;
         case "QUARANTINE":
-          if (onHandQuantity - quarantinedQuantity - balance.heldQuantity - balance.committedQuantity < input.quantity) {
+          if (
+            onHandQuantity -
+              quarantinedQuantity -
+              balance.heldQuantity -
+              balance.committedQuantity <
+            input.quantity
+          ) {
             fail(
               "VYBE_STOCK_INSUFFICIENT_AVAILABLE",
               "Cannot quarantine more than the available stock"

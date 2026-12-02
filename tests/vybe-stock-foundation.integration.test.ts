@@ -500,7 +500,6 @@ describe.skipIf(!enabled)(
       });
     });
 
-
     it("holds quoted stock once and releases it exactly once", async () => {
       await recordVybeStockMovement({
         actorUserId: ownerId,

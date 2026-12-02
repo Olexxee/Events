@@ -26,9 +26,7 @@ function assertNonAgeRestrictedDrinks(
     (version) => version.version === offering.currentPublishedVersion
   );
   const content = published?.content as Record<string, unknown> | undefined;
-  const attributes = content?.attributes as
-    | Record<string, unknown>
-    | undefined;
+  const attributes = content?.attributes as Record<string, unknown> | undefined;
   if (attributes?.ageRestricted !== false) {
     fail(
       "VYBE_AGE_RESTRICTED_DRINKS_UNSUPPORTED",
@@ -47,8 +45,7 @@ function assertQuoteLocationMatchesOffering(
   );
   const content = published?.content as Record<string, unknown> | undefined;
   const offeringLocation = content?.location as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   if (
     String(offeringLocation?.city ?? "").toLowerCase() !==
       location.city.toLowerCase() ||
@@ -166,7 +163,10 @@ export async function createVybeStockReservation(input: {
       }
       const now = new Date();
       if (quote.expiresAt <= now) {
-        fail("VYBE_QUOTE_EXPIRED", "The quote has expired; request a new quote");
+        fail(
+          "VYBE_QUOTE_EXPIRED",
+          "The quote has expired; request a new quote"
+        );
       }
 
       const variant = await tx.vybeSellableVariant.findUnique({
@@ -231,7 +231,10 @@ export async function createVybeStockReservation(input: {
         );
       }
 
-      const offering = await assertOfferingCanTrade(tx, lockedVariant.offeringId);
+      const offering = await assertOfferingCanTrade(
+        tx,
+        lockedVariant.offeringId
+      );
       assertNonAgeRestrictedDrinks(offering);
       assertQuoteLocationMatchesOffering(offering, lockedLocation);
       if (
@@ -329,7 +332,10 @@ export async function createVybeStockReservation(input: {
         where: { id: quote.id }
       });
       if (lockedQuote.expiresAt <= new Date()) {
-        fail("VYBE_QUOTE_EXPIRED", "The quote has expired; request a new quote");
+        fail(
+          "VYBE_QUOTE_EXPIRED",
+          "The quote has expired; request a new quote"
+        );
       }
 
       const currentBalance = await tx.vybeStockBalance.findUniqueOrThrow({
@@ -352,9 +358,7 @@ export async function createVybeStockReservation(input: {
       });
       const holdDurationSeconds =
         policy?.holdDurationSeconds ?? DEFAULT_HOLD_DURATION_SECONDS;
-      const expiresAt = new Date(
-        now.getTime() + holdDurationSeconds * 1000
-      );
+      const expiresAt = new Date(now.getTime() + holdDurationSeconds * 1000);
 
       const updatedBalance = await tx.vybeStockBalance.update({
         where: { id: currentBalance.id },
