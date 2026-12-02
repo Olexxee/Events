@@ -80,3 +80,13 @@ export const platformGrantRevokeSchema = z.object({
   params: z.object({ eventId: uuid, grantId: uuid }),
   query: z.object({})
 });
+
+export const invitationResendSchema = z.object({
+  body: z.object({}),
+  params: z.object({
+    organizationId: uuid,
+    eventId: uuid,
+    invitationId: uuid
+  }),
+  query: z.object({})
+});
