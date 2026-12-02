@@ -10,6 +10,17 @@ function fail(code: string, message: string, status = 409): never {
   throw new AppError(code, message, status);
 }
 
+function asManagedTicketType<
+  T extends { versions: { version: number; name: string; description: string | null; admissionClass: string | null; unitPriceMinor: bigint; currency: string; benefits: Prisma.JsonValue; transferable: boolean }[]; currentVersion: number }
+>(ticketType: T) {
+  const { versions, ...rest } = ticketType;
+  const version = versions.find((item) => item.version === ticketType.currentVersion);
+  return {
+    ...rest,
+    currentVersion: version ? asPublicVersion(version) : null
+  };
+}
+
 function asPublicVersion(version: {
   version: number;
   name: string;
@@ -245,6 +256,15 @@ export async function updateTicketTypeSalesRules(input: {
       );
     }
 
+    if (
+      salesStartsAt?.getTime() === ticketType.salesStartsAt?.getTime() &&
+      salesEndsAt?.getTime() === ticketType.salesEndsAt?.getTime() &&
+      minPerOrder === ticketType.minPerOrder &&
+      maxPerOrder === ticketType.maxPerOrder
+    ) {
+      return asManagedTicketType(ticketType);
+    }
+
     const updated = await tx.ticketType.update({
       where: { id: ticketType.id },
       data: { salesStartsAt, salesEndsAt, minPerOrder, maxPerOrder }
@@ -263,7 +283,7 @@ export async function updateTicketTypeSalesRules(input: {
         maxPerOrder
       }
     });
-    return updated;
+    return asManagedTicketType({ ...ticketType, ...updated });
   });
 }
 
@@ -284,7 +304,7 @@ export async function changeTicketTypeStatus(input: {
       input.eventId,
       input.ticketTypeId
     );
-    if (ticketType.status === input.status) return ticketType;
+    if (ticketType.status === input.status) return asManagedTicketType(ticketType);
     if (ticketType.status === "ARCHIVED") {
       fail("TICKET_TYPE_ARCHIVED", "Archived ticket types cannot be reactivated");
     }
@@ -337,7 +357,7 @@ export async function changeTicketTypeStatus(input: {
       eventType: "TicketTypeStatusChanged",
       metadata: { previousStatus: ticketType.status, status: input.status }
     });
-    return updated;
+    return asManagedTicketType({ ...ticketType, ...updated });
   });
 }
 
@@ -366,7 +386,7 @@ export async function adjustTicketTypeCapacity(input: {
         "Ticket capacity has changed; reload inventory before adjusting it"
       );
     }
-    if (ticketType.capacity === input.newCapacity) return ticketType;
+    if (ticketType.capacity === input.newCapacity) return asManagedTicketType(ticketType);
     if (input.newCapacity > ticketType.capacity) {
       if (
         ticketType.status === "ARCHIVED" ||
@@ -416,7 +436,7 @@ export async function adjustTicketTypeCapacity(input: {
         reason: input.reason
       }
     });
-    return updated;
+    return asManagedTicketType({ ...ticketType, ...updated });
   });
 }
 
@@ -461,65 +481,65 @@ export async function listManagedTicketHolds(input: {
   cursor?: string;
   limit: number;
 }) {
-  await prisma.$transaction((tx) =>
-    assertEventManagerAccess(tx, input.eventId, input.actorUserId)
-  );
-  const cursor = input.cursor
-    ? decodeHoldCursor(input.cursor, input.eventId)
-    : null;
-  const rows = await prisma.ticketHold.findMany({
-    where: {
-      eventId: input.eventId,
-      ...(input.status ? { status: input.status } : {}),
-      ...(cursor
-        ? {
-            OR: [
-              { createdAt: { lt: new Date(cursor.createdAt) } },
-              {
-                createdAt: new Date(cursor.createdAt),
-                id: { lt: cursor.id }
-              }
-            ]
-          }
-        : {})
-    },
-    include: {
-      lines: {
-        include: { ticketType: { select: { id: true, name: true } } },
-        orderBy: { createdAt: "asc" }
+  return prisma.$transaction(async (tx) => {
+    await assertEventManagerAccess(tx, input.eventId, input.actorUserId);
+    const cursor = input.cursor
+      ? decodeHoldCursor(input.cursor, input.eventId)
+      : null;
+    const rows = await tx.ticketHold.findMany({
+      where: {
+        eventId: input.eventId,
+        ...(input.status ? { status: input.status } : {}),
+        ...(cursor
+          ? {
+              OR: [
+                { createdAt: { lt: new Date(cursor.createdAt) } },
+                {
+                  createdAt: new Date(cursor.createdAt),
+                  id: { lt: cursor.id }
+                }
+              ]
+            }
+          : {})
+      },
+      include: {
+        lines: {
+          include: { ticketType: { select: { id: true, name: true } } },
+          orderBy: { createdAt: "asc" }
+        }
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: input.limit + 1
+    });
+    const hasMore = rows.length > input.limit;
+    const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
+    const last = pageRows.at(-1);
+    return {
+      items: pageRows.map((hold) => ({
+        id: hold.id,
+        status: hold.status,
+        createdAt: hold.createdAt,
+        expiresAt: hold.expiresAt,
+        lines: hold.lines.map((line) => ({
+          ticketTypeId: line.ticketTypeId,
+          ticketTypeName: line.ticketType.name,
+          quantity: line.quantity,
+          typeVersion: line.typeVersion,
+          unitPriceMinor: line.unitPriceMinor.toString(),
+          currency: line.currency
+        }))
+      })),
+      pageInfo: {
+        hasMore,
+        nextCursor:
+          hasMore && last
+            ? encodeHoldCursor({
+                eventId: input.eventId,
+                createdAt: last.createdAt.toISOString(),
+                id: last.id
+              })
+            : null
       }
-    },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: input.limit + 1
+    };
   });
-  const hasMore = rows.length > input.limit;
-  const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
-  const last = pageRows.at(-1);
-  return {
-    items: pageRows.map((hold) => ({
-      id: hold.id,
-      status: hold.status,
-      createdAt: hold.createdAt,
-      expiresAt: hold.expiresAt,
-      lines: hold.lines.map((line) => ({
-        ticketTypeId: line.ticketTypeId,
-        ticketTypeName: line.ticketType.name,
-        quantity: line.quantity,
-        typeVersion: line.typeVersion,
-        unitPriceMinor: line.unitPriceMinor.toString(),
-        currency: line.currency
-      }))
-    })),
-    pageInfo: {
-      hasMore,
-      nextCursor:
-        hasMore && last
-          ? encodeHoldCursor({
-              eventId: input.eventId,
-              createdAt: last.createdAt.toISOString(),
-              id: last.id
-            })
-          : null
-    }
-  };
 }
