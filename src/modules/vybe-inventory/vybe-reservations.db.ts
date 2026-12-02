@@ -194,12 +194,47 @@ export async function createVybeStockReservation(input: {
         );
       }
 
-      const offering = await assertOfferingCanTrade(tx, variant.offeringId);
+      await tx.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`SELECT id
+          FROM vybe_sellable_variants
+          WHERE id = ${variant.id}::uuid
+          FOR SHARE`
+      );
+      await tx.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`SELECT id
+          FROM vybe_offerings
+          WHERE id = ${variant.offeringId}::uuid
+          FOR SHARE`
+      );
+      await tx.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`SELECT id
+          FROM vybe_fulfilment_locations
+          WHERE id = ${location.id}::uuid
+          FOR SHARE`
+      );
+      const lockedVariant = await tx.vybeSellableVariant.findUniqueOrThrow({
+        where: { id: variant.id },
+        include: { offering: { include: { providerProfile: true } } }
+      });
+      const lockedLocation = await tx.vybeFulfilmentLocation.findUniqueOrThrow({
+        where: { id: location.id }
+      });
+      if (
+        lockedVariant.status !== "ACTIVE" ||
+        lockedLocation.status !== "ACTIVE"
+      ) {
+        fail(
+          "VYBE_STOCK_RESOURCE_UNAVAILABLE",
+          "The quoted variant or fulfilment location is no longer active"
+        );
+      }
+
+      const offering = await assertOfferingCanTrade(tx, lockedVariant.offeringId);
       assertNonAgeRestrictedDrinks(offering);
-      assertQuoteLocationMatchesOffering(offering, location);
+      assertQuoteLocationMatchesOffering(offering, lockedLocation);
       if (
         offering.currentPublishedVersion !== quote.offeringVersion ||
-        variant.currentVersion !== quote.variantVersion
+        lockedVariant.currentVersion !== quote.variantVersion
       ) {
         fail(
           "VYBE_QUOTE_STALE",
@@ -210,7 +245,7 @@ export async function createVybeStockReservation(input: {
       const variantVersion = await tx.vybeSellableVariantVersion.findUnique({
         where: {
           variantId_version: {
-            variantId: variant.id,
+            variantId: lockedVariant.id,
             version: quote.variantVersion
           }
         }
@@ -286,6 +321,13 @@ export async function createVybeStockReservation(input: {
           "VYBE_QUOTE_ALREADY_RESERVED",
           "This quote has already been used to create a stock reservation"
         );
+      }
+
+      const lockedQuote = await tx.vybeStockQuote.findUniqueOrThrow({
+        where: { id: quote.id }
+      });
+      if (lockedQuote.expiresAt <= new Date()) {
+        fail("VYBE_QUOTE_EXPIRED", "The quote has expired; request a new quote");
       }
 
       const currentBalance = await tx.vybeStockBalance.findUniqueOrThrow({
