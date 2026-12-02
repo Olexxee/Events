@@ -1,4 +1,4 @@
-import { createLogger } from "../../infrastructure/logging/logger.js";
+import type { createLogger } from "../../infrastructure/logging/logger.js";
 import { expireVybeStockReservations } from "./vybe-reservations.db.js";
 
 type WorkerLogger = ReturnType<typeof createLogger>;
