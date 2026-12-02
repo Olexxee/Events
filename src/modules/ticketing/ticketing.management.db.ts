@@ -116,8 +116,8 @@ export async function createTicketTypeVersion(input: {
   admissionClass?: string | null;
   priceMinor: string;
   currency: "NGN";
-  benefits: Prisma.InputJsonValue;
-  transferable: boolean;
+  benefits?: Prisma.InputJsonValue;
+  transferable?: boolean;
 }) {
   return prisma.$transaction(async (tx) => {
     const event = await assertEventManagerAccess(
@@ -154,8 +154,15 @@ export async function createTicketTypeVersion(input: {
 
     const versionNumber = ticketType.currentVersion + 1;
     const price = BigInt(input.priceMinor);
-    const description = input.description ?? null;
-    const admissionClass = input.admissionClass ?? null;
+    const description =
+      input.description === undefined ? previous.description : input.description;
+    const admissionClass =
+      input.admissionClass === undefined
+        ? previous.admissionClass
+        : input.admissionClass;
+    const benefits =
+      input.benefits ?? (previous.benefits as Prisma.InputJsonValue);
+    const transferable = input.transferable ?? previous.transferable;
     const version = await tx.ticketTypeVersion.create({
       data: {
         ticketTypeId: ticketType.id,
@@ -165,8 +172,8 @@ export async function createTicketTypeVersion(input: {
         admissionClass,
         unitPriceMinor: price,
         currency: input.currency,
-        benefits: input.benefits,
-        transferable: input.transferable,
+        benefits,
+        transferable,
         createdByUserId: input.actorUserId
       }
     });
@@ -191,7 +198,8 @@ export async function createTicketTypeVersion(input: {
         version: versionNumber,
         previousPriceMinor: previous.unitPriceMinor.toString(),
         unitPriceMinor: price.toString(),
-        currency: input.currency
+        currency: input.currency,
+        transferable
       }
     });
     return {
