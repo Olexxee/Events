@@ -12,13 +12,11 @@ The backend contains a useful first slice: ticket types, immutable version-one p
 
 It is not yet a complete organizer Ticketing module. The frontend still renders a status placeholder. The backend has no ticket-type update/pause/archive/capacity-management endpoints, no hold inspection endpoint, no hold consumption/fulfilment contract, and no issued-ticket, transfer, QR, or admission models. Those absences are consistent with the approved design's staged implementation boundary; they must not be presented as working features.
 
-Two defects should be fixed before building the frontend against this API:
-1. The ticket price validator's digit expression is double-escaped and does not match ordinary numeric strings.
-2. Public catalogue eligibility and hold-creation eligibility apply different source restrictions for invitation-only visibility.
+Both P1 defects and the P2 hold-lifecycle findings identified in this audit have been corrected and merged. The remaining gap is the organizer management surface: version updates, lifecycle commands, capacity adjustments, and hold inspection. Production smoke testing is still outstanding.
 
 ## 0. Remediation status
 
-- **P2 hold idempotency, release concurrency, public schedule eligibility, and organizer read access:** implemented on PR #70 with PostgreSQL regression coverage; exact-head CI and merge are pending.
+- **P2 hold idempotency, release concurrency, public schedule eligibility, and organizer read access:** implemented and merged in [PR #70](https://github.com/Olexxee/Events/pull/70). Exact latest-head CI passed in [run #623](https://github.com/Olexxee/Events/actions/runs/46970041538); production smoke testing remains outstanding.
 
 - **P1 price validator:** corrected and merged in PR #68. The request schema accepts digit-only minor-unit strings and rejects signed, decimal, whitespace, empty, and overlong values. Automated validator coverage added.
 - **P1 catalogue/hold access mismatch:** corrected and merged in PR #68. Both paths use the same eligibility helpers, with matrix coverage for supported visibility/access-policy combinations and grant sources.
@@ -57,9 +55,9 @@ The current schema contains only:
 
 There are no `Ticket`, `TicketTransfer`, `TicketCheckIn`, `TicketEntitlement`, or `EntitlementRedemption` records yet. There is also no Commerce order/order-item model in the current backend module tree.
 
-## 2. Findings requiring correction
+## 2. Resolved findings (historical audit record)
 
-### P1 — Price validation rejects normal numeric prices
+### P1 — Price validation rejects normal numeric prices <RESOLVED in PR #68>
 
 **Location:** `src/modules/ticketing/ticketing.validators.ts:17`
 
@@ -69,7 +67,7 @@ The integration tests call `createTicketType` directly and do not exercise this 
 
 **Required correction:** use the single-backslash digit class `/^\d{1,18}$/` and add a validator/controller test accepting valid digit strings while rejecting empty, signed, decimal, whitespace, and overlong values.
 
-### P1 — Invitation-only catalogue and hold checks disagree
+### P1 — Invitation-only catalogue and hold checks disagree <RESOLVED in PR #68>
 
 **Locations:**
 - `src/modules/ticketing/ticketing.db.ts:189-202` — public catalogue access check
@@ -81,9 +79,9 @@ For a valid event configuration with invitation-only visibility and a different 
 
 **Required correction:** extract one shared eligibility predicate/service contract and use it for both catalogue visibility and hold creation. Add matrix tests for every supported `visibility × accessPolicy × grant source` combination. The UI must never advertise a ticket as selectable if the hold endpoint will reject the same user for access-policy reasons.
 
-## 3. Further backend hardening
+## 3. Resolved P2 backend hardening
 
-### P2 — Idempotency comparison omits checkout reference
+### P2 — Idempotency comparison omits checkout reference <RESOLVED in PR #70>
 
 **Location:** `src/modules/ticketing/ticketing.db.ts:299-309`
 
@@ -91,7 +89,7 @@ When an existing hold is found for the same user and idempotency key, the implem
 
 **Correction in PR #70:** replay comparison now includes nullable checkout reference alongside event and ticket-type quantities. Regression coverage verifies same-payload replay and changed checkout reference/quantity. A canonical request hash is not needed for this bounded current contract.
 
-### P2 — Organizer read access is blocked outside PUBLISHED
+### P2 — Organizer read access is blocked outside PUBLISHED <RESOLVED in PR #70>
 
 **Location:** `src/modules/ticketing/ticketing.db.ts:25-61` (shared organizer assertion)
 
@@ -99,7 +97,7 @@ The shared organizer guard used by ticket-type creation and the organizer catalo
 
 **Correction in PR #70:** organizer authorization is now separate from ticket creation's PUBLISHED + CLEAR requirement. Authorized organizers can read inventory while SALES_PAUSED and ONGOING; ticket creation remains restricted.
 
-### P2 — Public catalogue can outlive the event schedule
+### P2 — Public catalogue can outlive the event schedule <RESOLVED in PR #70>
 
 **Location:** `src/modules/ticketing/ticketing.db.ts:160-182`
 
@@ -107,7 +105,7 @@ The public catalogue checks event status, moderation, organization status, and p
 
 **Correction in PR #70:** public catalogue reads now calculate the latest schedule end and reject the catalogue after the admission window, matching hold creation.
 
-### P2 — Hold release transition is not explicitly concurrency-guarded
+### P2 — Hold release transition is not explicitly concurrency-guarded <RESOLVED in PR #70>
 
 **Location:** `src/modules/ticketing/ticketing.db.ts:516-550`
 
@@ -121,10 +119,10 @@ These are not necessarily defects in the first implementation slice. They are pr
 
 | Priority | Capability | Current state | Required contract |
 |---|---|---|---|
-| P1 | Organizer catalogue editor | Missing | Create, edit through immutable versions, pause/resume, archive |
-| P1 | Capacity management | Create-time capacity only | Audited capacity increase; reject reductions below active holds + issued quantity |
-| P1 | Organizer inventory controls | Read summary only | Per-type capacity, held, issued, available, sales window, status |
-| P1 | Hold inspection | No read endpoint | User-scoped hold status, lines, expiry, and checkout reference |
+| P1 | Organizer catalogue editor | Partially implemented: create/read only | Immutable version updates, pause/resume, archive |
+| P1 | Capacity management | Create-time capacity only | Audited capacity adjustments; reject reductions below active holds + issued quantity |
+| P1 | Organizer inventory controls | Read summary exists | Complete management controls and audited adjustment history |
+| P1 | Hold inspection | No organizer read endpoint | Event-scoped, cursor-paginated hold state and line snapshots; no buyer PII |
 | P1 | Public ticket selection | Backend read exists; frontend absent | Ticket cards, quantity limits, sold-out/sales-window states, access-required state |
 | P1 | API contract tests | Only DB-layer tests currently cover core holds | Route auth, validation, response DTO, access matrix and error mapping |
 | P2 | Hold consumption | Missing | Internal idempotent consume operation bound to verified order-item fulfilment |
@@ -137,13 +135,7 @@ These are not necessarily defects in the first implementation slice. They are pr
 
 ## 5. Test coverage assessment
 
-The PostgreSQL integration suite currently has four database tests:
-1. Version-one price and benefit snapshot creation.
-2. Atomic multi-ticket-type hold creation and ten-minute expiry.
-3. Competing concurrent holds cannot oversell the final unit.
-4. Expired holds are released synchronously before a new allocation.
-
-CI provisions PostgreSQL 16, deploys migrations, and runs the test suite with `DATABASE_URL` set, so this suite is enabled in CI. However, the suite does not currently test the HTTP validators/routes, the invitation-only access matrix, idempotency-key payload mismatch, concurrent hold release, organizer permissions across event states, or a full checkout/fulfilment lifecycle.
+The PostgreSQL integration suite now has eight Ticketing tests, including idempotency mismatch, concurrent release, schedule closure, and organizer read access across event states. The exact latest PR #70 head passed Prisma validation, migration deployment, typecheck, lint, formatting, tests, and build in CI run #623. Route-level tests for the new organizer management commands remain required in the next slice. A full checkout/fulfilment lifecycle remains intentionally out of scope.
 
 The concurrency hold test is a good foundation, but it does not prove ticket issuance correctness because ticket issuance and hold consumption do not exist yet.
 
@@ -151,13 +143,11 @@ The concurrency hold test is a good foundation, but it does not prove ticket iss
 
 The dependency graph should be respected; do not start with checkout or QR screens.
 
-1. **Close P1 backend defects:** price validator and shared access-eligibility rule; add route-level tests.
-2. **Harden inventory commands:** idempotency fingerprint, conditional hold release, event schedule rule, and organizer read authorization.
-3. **Complete organizer catalogue APIs:** update/version, pause/resume, archive, capacity adjustment, inventory summary, hold inspection.
-4. **Build organizer Ticket Catalogue UI:** event-scoped ticket types, create/edit/version flow, sales windows, per-order limits, capacity and inventory states.
-5. **Build public ticket selection UI:** display the server-authoritative catalogue and access/sales availability. Do not create an order or collect payment in this slice.
-6. **Design Commerce boundary:** order and order-item contract, free-registration policy, hold-to-order binding, and compensation/reconciliation behavior.
-7. **Only after Commerce is specified:** consume holds, issue tickets from verified fulfilment, then transfers, QR admission and entitlements.
+1. **Complete organizer catalogue APIs:** immutable version updates, pause/resume/archive, audited capacity adjustments, and event-scoped hold inspection. Follow [the organizer management contract](TICKETING_ORGANIZER_MANAGEMENT_DESIGN.md).
+2. **Build organizer Ticket Catalogue UI:** event-scoped ticket types, create/edit/version flow, sales windows, per-order limits, capacity and inventory states.
+3. **Build public ticket selection UI:** display the server-authoritative catalogue and access/sales availability. Do not create an order or collect payment in this slice.
+4. **Design Commerce boundary:** order and order-item contract, free-registration policy, hold-to-order binding, and compensation/reconciliation behavior.
+5. **Only after Commerce is specified:** consume holds, issue tickets from verified fulfilment, then transfers, QR admission and entitlements.
 
 ## 7. Non-negotiable boundaries for the next slice
 
@@ -172,4 +162,4 @@ The dependency graph should be respected; do not start with checkout or QR scree
 
 ---
 
-**Audit conclusion:** the existing inventory foundation is worth keeping. Fix the two P1 defects and harden the existing hold lifecycle before exposing it in the organizer UI. Then complete organizer catalogue management and public ticket selection as a deliberately non-payment slice.
+**Audit conclusion:** the existing inventory foundation is worth keeping. The two P1 defects and four P2 hold-lifecycle findings are resolved and merged. The next dependency-ordered slice is organizer catalogue management, governed by [the organizer management contract](TICKETING_ORGANIZER_MANAGEMENT_DESIGN.md), followed by organizer and public ticket-selection interfaces. Payment and issuance remain excluded.
