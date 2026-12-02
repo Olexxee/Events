@@ -143,7 +143,7 @@ describe.skipIf(!enabled)(
       await disconnectDatabase();
     });
 
-    it("records receipts, quarantine and waste without negative available stock", async () => {
+    it("records receipts and quarantine without overselling", async () => {
       const receipt = await recordVybeStockMovement({
         actorUserId: ownerId,
         variantId,
@@ -201,7 +201,7 @@ describe.skipIf(!enabled)(
       });
     });
 
-    it("replays the same movement idempotently without changing stock twice", async () => {
+    it("replays stock movements idempotently without double-counting", async () => {
       const idempotencyKey = `receipt-${crypto.randomUUID()}`;
       const input = {
         actorUserId: ownerId,
@@ -240,7 +240,7 @@ describe.skipIf(!enabled)(
       ).toBe(1);
     });
 
-    it("rejects stock writes from outside the provider organization", async () => {
+    it("rejects stock writes from non-members of the provider organization", async () => {
       const outsider = await prisma.user.create({
         data: {
           email: `vybe-outsider-${crypto.randomUUID()}@events.test`

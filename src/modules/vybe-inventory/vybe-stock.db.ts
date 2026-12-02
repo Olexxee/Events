@@ -2,7 +2,9 @@ import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
-import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
+import {
+  assertOrganizationAuthority
+} from "../organizations/organizations.contracts.js";
 import { assertOfferingCanTrade } from "./vybe-inventory.db.js";
 
 type StockMovementType =
