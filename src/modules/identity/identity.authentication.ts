@@ -26,6 +26,35 @@ export const authenticateRequest: RequestHandler = async (req, _res, next) => {
   }
 };
 
+export const authenticateOptionalRequest: RequestHandler = async (
+  req,
+  _res,
+  next
+) => {
+  const authorization = req.get("authorization");
+  if (!authorization) return next();
+
+  const match = authorization.match(/^Bearer ([A-Za-z0-9_-]{32,512})$/);
+  const accessToken = match?.[1];
+  if (!accessToken) {
+    return next(
+      new AppError(
+        "UNAUTHENTICATED",
+        "The supplied access token is invalid",
+        401
+      )
+    );
+  }
+
+  try {
+    const result = await authenticateAccessToken(accessToken);
+    req.auth = result.auth;
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+};
+
 export function requireOrganizationPermission(
   permission: string
 ): RequestHandler {

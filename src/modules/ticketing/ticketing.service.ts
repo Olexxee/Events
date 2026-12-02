@@ -6,7 +6,7 @@ export async function createTicketType(
 ) {
   return db.createTicketType(input);
 }
-export async function listTicketTypes(eventId: string, userId: string) {
+export async function listTicketTypes(eventId: string, userId: string | null) {
   return db.listTicketTypes(eventId, userId);
 }
 export async function listManagedTicketTypes(eventId: string, userId: string) {
