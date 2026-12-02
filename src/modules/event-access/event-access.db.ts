@@ -487,7 +487,7 @@ export async function listInvitations(
   options: {
     cursor?: string;
     limit: number;
-    status?: "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED";
+    status?: "PENDING" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "REVOKED";
   }
 ) {
   return prisma.$transaction(async (tx) => {
@@ -537,7 +537,7 @@ export async function listGrants(
   options: {
     cursor?: string;
     limit: number;
-    status?: "ACTIVE" | "REVOKED";
+    status?: "ACTIVE" | "REVOKED" | "EXPIRED";
   }
 ) {
   return prisma.$transaction(async (tx) => {
