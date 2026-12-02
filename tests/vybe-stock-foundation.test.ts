@@ -51,6 +51,8 @@ describe("Vybe food and beverage stock request contracts", () => {
         name: "Cola 330ml",
         unitLabel: "can",
         unitsPerSellable: 1,
+        amountMinor: "1500",
+        currency: "NGN",
         price: 1000
       }
     });

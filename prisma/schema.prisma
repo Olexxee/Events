@@ -300,6 +300,12 @@ enum VybeStockMovementType {
   @@map("vybe_stock_movement_type")
 }
 
+enum VybeStockPricingUnit {
+  PER_ITEM
+
+  @@map("vybe_stock_pricing_unit")
+}
+
 enum VybeInventoryHoldStatus {
   ACTIVE
   RELEASED
@@ -1353,17 +1359,42 @@ model VybeSellableVariant {
   name              String                    @db.VarChar(160)
   unitLabel         String                    @map("unit_label") @db.VarChar(40)
   unitsPerSellable  Int                       @default(1) @map("units_per_sellable")
+  currentVersion    Int                       @default(1) @map("current_version")
   status            VybeSellableVariantStatus @default(ACTIVE)
   createdByUserId   String                    @map("created_by_user_id") @db.Uuid
   createdAt         DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
   offering          VybeOffering              @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  versions          VybeSellableVariantVersion[]
   stockBalances     VybeStockBalance[]
   stockMovements    VybeStockMovement[]
+  quotes            VybeStockQuote[]
 
   @@unique([offeringId, sku], map: "vybe_sellable_variants_offering_sku_key")
   @@index([offeringId, status, createdAt], map: "vybe_sellable_variants_offering_status_idx")
   @@map("vybe_sellable_variants")
+}
+
+model VybeSellableVariantVersion {
+  id               String                 @id @default(uuid()) @db.Uuid
+  variantId        String                 @map("variant_id") @db.Uuid
+  version          Int
+  name             String                 @db.VarChar(160)
+  unitLabel        String                 @map("unit_label") @db.VarChar(40)
+  unitsPerSellable Int                    @map("units_per_sellable")
+  amountMinor      BigInt                 @map("amount_minor")
+  currency         String                 @default("NGN") @db.Char(3)
+  idempotencyKey   String?                @map("idempotency_key") @db.VarChar(128)
+  requestHash      String?                @map("request_hash") @db.Char(64)
+  pricingUnit      VybeStockPricingUnit   @default(PER_ITEM) @map("pricing_unit")
+  createdByUserId  String                 @map("created_by_user_id") @db.Uuid
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  variant          VybeSellableVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([variantId, version], map: "vybe_sellable_variant_versions_variant_version_key")
+  @@unique([variantId, idempotencyKey], map: "vybe_sellable_variant_versions_variant_idempotency_key")
+  @@index([variantId, createdAt], map: "vybe_sellable_variant_versions_variant_created_idx")
+  @@map("vybe_sellable_variant_versions")
 }
 
 model VybeFulfilmentLocation {
@@ -1384,6 +1415,7 @@ model VybeFulfilmentLocation {
   providerProfile   VybeProviderProfile            @relation(fields: [providerProfileId], references: [id], onDelete: Restrict)
   stockBalances    VybeStockBalance[]
   stockMovements   VybeStockMovement[]
+  quotes           VybeStockQuote[]
 
   @@unique([providerProfileId, code], map: "vybe_fulfilment_locations_provider_code_key")
   @@index([providerProfileId, status, city], map: "vybe_fulfilment_locations_provider_status_idx")
@@ -1427,6 +1459,34 @@ model VybeStockMovement {
   @@index([balanceId, createdAt], map: "vybe_stock_movements_balance_created_idx")
   @@index([variantId, locationId, createdAt], map: "vybe_stock_movements_variant_location_created_idx")
   @@map("vybe_stock_movements")
+}
+
+model VybeStockQuote {
+  id               String               @id @default(uuid()) @db.Uuid
+  quoteReference   String               @unique @map("quote_reference") @db.VarChar(48)
+  customerUserId   String               @map("customer_user_id") @db.Uuid
+  offeringId       String               @map("offering_id") @db.Uuid
+  offeringVersion  Int                  @map("offering_version")
+  variantId        String               @map("variant_id") @db.Uuid
+  variantVersion   Int                  @map("variant_version")
+  locationId       String               @map("location_id") @db.Uuid
+  quantity         Int
+  unitAmountMinor  BigInt               @map("unit_amount_minor")
+  lineAmountMinor  BigInt               @map("line_amount_minor")
+  currency         String               @default("NGN") @db.Char(3)
+  pricingUnit      VybeStockPricingUnit @default(PER_ITEM) @map("pricing_unit")
+  idempotencyKey   String               @map("idempotency_key") @db.VarChar(128)
+  requestHash      String               @map("request_hash") @db.Char(64)
+  snapshot         Json
+  expiresAt        DateTime             @map("expires_at") @db.Timestamptz(6)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  variant          VybeSellableVariant  @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  location         VybeFulfilmentLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@unique([customerUserId, idempotencyKey], map: "vybe_stock_quotes_customer_idempotency_key")
+  @@index([customerUserId, createdAt], map: "vybe_stock_quotes_customer_created_idx")
+  @@index([variantId, locationId, expiresAt], map: "vybe_stock_quotes_variant_location_expiry_idx")
+  @@map("vybe_stock_quotes")
 }
 
 model VybeInventoryPool {

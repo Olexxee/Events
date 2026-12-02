@@ -18,6 +18,14 @@ import {
 } from "./vybe-inventory.validators.js";
 
 import {
+  createVybeSellableVariantVersionController,
+  createVybeStockQuoteController
+} from "./vybe-commercial.controller.js";
+import {
+  createVybeSellableVariantVersionSchema,
+  createVybeStockQuoteSchema
+} from "./vybe-commercial.validators.js";
+import {
   createVybeFulfilmentLocationController,
   createVybeSellableVariantController,
   listVybeProviderStockController,
@@ -32,6 +40,20 @@ import {
 
 export const vybeInventoryRouter = Router();
 
+vybeInventoryRouter.post(
+  "/vybe/inventory/variants/:variantId/versions",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(createVybeSellableVariantVersionSchema),
+  createVybeSellableVariantVersionController
+);
+vybeInventoryRouter.post(
+  "/vybe/inventory/quotes",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(createVybeStockQuoteSchema),
+  createVybeStockQuoteController
+);
 vybeInventoryRouter.get(
   "/vybe/inventory/stock",
   authenticateRequest,
