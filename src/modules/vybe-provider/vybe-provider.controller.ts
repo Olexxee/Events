@@ -9,6 +9,9 @@ import {
   getOrganizationVybeProviderApplications,
   getOrganizationVybeProviderApprovals,
   getVybeProviderApplicationQueue,
+  getProviderEvidenceForApplicantDownload,
+  getProviderEvidenceForReviewerDownload,
+  recordProviderEvidenceAccessDenied,
   submitAdditionalVybeProviderEvidence,
   updateVybeProviderApprovalStatus
 } from "./vybe-provider.service.js";
@@ -215,3 +218,50 @@ export const organizationVybeProviderApprovalsController: RequestHandler =
       return next(error);
     }
   };
+
+
+type ProviderEvidenceDownloadParams = {
+  params: { applicationId: string; evidenceId: string; organizationId?: string };
+};
+
+export const downloadVybeProviderEvidenceForOrganizationController: RequestHandler = async (req, res, next) => {
+  try {
+    const auth = requireAuth(req);
+    const params = getValidatedRequest<ProviderEvidenceDownloadParams>(res).params;
+    const asset = await getProviderEvidenceForApplicantDownload({
+      applicationId: params.applicationId,
+      evidenceId: params.evidenceId,
+      organizationId: params.organizationId ?? "",
+      actorUserId: auth.subjectId
+    });
+    const { streamPrivateMediaAsset } = await import("../media/media.service.js");
+    await streamPrivateMediaAsset(asset, res);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const downloadVybeProviderEvidenceForReviewerController: RequestHandler = async (req, res, next) => {
+  try {
+    const auth = requireAuth(req);
+    const params = getValidatedRequest<ProviderEvidenceDownloadParams>(res).params;
+    if (!auth.permissions.includes("platform:vybe:providers:review")) {
+      await recordProviderEvidenceAccessDenied({
+        applicationId: params.applicationId,
+        evidenceId: params.evidenceId,
+        actorUserId: auth.subjectId,
+        reason: "missing_review_permission"
+      });
+      throw new AppError("FORBIDDEN", "You do not have permission to review provider evidence", 403);
+    }
+    const asset = await getProviderEvidenceForReviewerDownload({
+      applicationId: params.applicationId,
+      evidenceId: params.evidenceId,
+      actorUserId: auth.subjectId
+    });
+    const { streamPrivateMediaAsset } = await import("../media/media.service.js");
+    await streamPrivateMediaAsset(asset, res);
+  } catch (error) {
+    return next(error);
+  }
+};
