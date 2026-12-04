@@ -949,7 +949,7 @@ describe.skipIf(!enabled)(
         variantId,
         status: "PAUSED",
         expectedLifecycleVersion: 1
-      })).rejects.toMatchObject({ code: "VYBE_INVENTORY_FORBIDDEN" });
+      })).rejects.toMatchObject({ code: "VYBE_STOCK_VARIANT_NOT_FOUND" });
     });
     it("rejects stock writes from non-members of the provider organization", async () => {
       const outsider = await prisma.user.create({
