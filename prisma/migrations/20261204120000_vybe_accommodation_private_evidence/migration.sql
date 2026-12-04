@@ -55,3 +55,12 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+
+-- Application writes now persist verified evidence only in the shared ledger.
+-- The legacy compatibility columns must permit NULL for new allocation records.
+ALTER TABLE "vybe_accommodation_allocations"
+  ALTER COLUMN "evidence_reference" DROP NOT NULL;
+
+ALTER TABLE "vybe_accommodation_allocation_adjustments"
+  ALTER COLUMN "evidence_reference" DROP NOT NULL;
