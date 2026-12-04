@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authenticateRequest } from "../identity/identity.authentication.js";
 import { requireAuthenticated } from "../../shared/middleware/authentication.js";
+import { privateEvidenceUploadRateLimit } from "../../shared/middleware/database-rate-limit.js";
 import {
   uploadMediaController,
   uploadPrivateEvidenceController
@@ -25,6 +26,7 @@ mediaRouter.post(
   "/media/private-evidence/upload",
   authenticateRequest,
   requireAuthenticated,
+  privateEvidenceUploadRateLimit,
   privateEvidenceUploadMiddleware,
   processPrivateEvidenceUploadMiddleware,
   uploadPrivateEvidenceController
