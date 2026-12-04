@@ -53,4 +53,5 @@ export {
 export { assertOfferingCanTrade as assertVybeOfferingCanTrade } from "./vybe-inventory.db.js";
 
 export const listVybeProviderInventoryPools = listProviderInventoryPools;
-export const listVybeProviderInventoryPoolAllocations = listProviderInventoryPoolAllocations;
+export const listVybeProviderInventoryPoolAllocations =
+  listProviderInventoryPoolAllocations;
