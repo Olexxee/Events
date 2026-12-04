@@ -339,17 +339,17 @@ export async function createVybeStockQuote(input: {
         );
       }
       await tx.$queryRaw<Array<{ id: string }>>(
-        Prisma.sql`SELECT id FROM vybe_sellable_variants WHERE id = ${lockedVariant.id}::uuid FOR SHARE`
+        Prisma.sql`SELECT id FROM vybe_sellable_variants WHERE id = ${variant.id}::uuid FOR SHARE`
       );
       await tx.$queryRaw<Array<{ id: string }>>(
-        Prisma.sql`SELECT id FROM vybe_fulfilment_locations WHERE id = ${lockedLocation.id}::uuid FOR SHARE`
+        Prisma.sql`SELECT id FROM vybe_fulfilment_locations WHERE id = ${location.id}::uuid FOR SHARE`
       );
       const lockedVariant = await tx.vybeSellableVariant.findUniqueOrThrow({
-        where: { id: lockedVariant.id },
+        where: { id: variant.id },
         include: { offering: { include: { providerProfile: true } } }
       });
       const lockedLocation = await tx.vybeFulfilmentLocation.findUniqueOrThrow({
-        where: { id: lockedLocation.id }
+        where: { id: location.id }
       });
       if (
         lockedVariant.status !== "ACTIVE" ||
@@ -364,7 +364,7 @@ export async function createVybeStockQuote(input: {
 
       const offering = await assertOfferingCanTrade(tx, lockedVariant.offeringId);
       assertNonAgeRestrictedDrinks(offering);
-      assertLocationMatchesOffering(offering, location);
+      assertLocationMatchesOffering(offering, lockedLocation);
 
       const version = await tx.vybeSellableVariantVersion.findUnique({
         where: {
