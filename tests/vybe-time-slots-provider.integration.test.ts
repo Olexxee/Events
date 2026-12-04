@@ -589,7 +589,9 @@ describe.skipIf(!enabled)(
         )
       });
       await createTimeSlotCapacityHold({
-        occurrenceId: occurrence.id, userId: customer.id, quantity: 1,
+        occurrenceId: occurrence.id,
+        userId: customer.id,
+        quantity: 1,
         idempotencyKey: `hold-${crypto.randomUUID()}-key`
       });
       await expect(
@@ -602,9 +604,10 @@ describe.skipIf(!enabled)(
           status: "PAUSED"
         })
       ).rejects.toMatchObject({ code: "VYBE_TIME_SLOT_ACTIVE_HOLDS" });
-      expect((await prisma.vybeTimeSlotOccurrence.findUniqueOrThrow({
+      const unchanged = await prisma.vybeTimeSlotOccurrence.findUniqueOrThrow({
         where: { id: occurrence.id }
-      })).version).toBe(1);
+      });
+      expect(unchanged.version).toBe(1);
     });
 
     it("rejects cross-organization resource-group lookups and cursors", async () => {
