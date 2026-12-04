@@ -1,11 +1,4 @@
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it
-} from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   connectDatabase,
   disconnectDatabase,
@@ -144,8 +137,7 @@ describe.skipIf(!enabled)(
           accessScope: "PRIVATE_EVIDENCE",
           scanStatus: "CLEAN",
           status: "ACTIVE",
-          publicId:
-            `events/organizations/${organizationId}/vybe/private-evidence/${crypto.randomUUID()}`,
+          publicId: `events/organizations/${organizationId}/vybe/private-evidence/${crypto.randomUUID()}`,
           cloudinaryAssetId: `test-${crypto.randomUUID()}`,
           secureUrl: null,
           format: "pdf",
@@ -195,72 +187,66 @@ describe.skipIf(!enabled)(
       });
     });
 
-    it(
-      "rolls back initial allocation when evidence has the wrong purpose",
-      async () => {
-        const allocationCountBefore =
-          await prisma.vybeInventoryAllocation.count();
-        const mediaAssetId = await createInventoryEvidenceAsset(
-          "VYBE_PROVIDER_EVIDENCE"
-        );
-        await expect(
-          createInventoryPool({
-            organizationId,
-            offeringId,
-            actorUserId: ownerId,
-            allocatedQuantity: 8,
-            reason: "Allocation with invalid evidence purpose",
-            mediaAssetId
-          })
-        ).rejects.toMatchObject({
-          code: "VYBE_INVENTORY_EVIDENCE_ASSET_INVALID"
-        });
-        expect(
-          await prisma.vybeInventoryPool.findUnique({ where: { offeringId } })
-        ).toBeNull();
-        expect(
-          await prisma.vybeInventoryAllocation.count()
-        ).toBe(allocationCountBefore);
-      }
-    );
-
-    it(
-      "rolls back allocation adjustments when evidence validation fails",
-      async () => {
-        const pool = await createInventoryPool({
+    it("rolls back initial allocation when evidence has the wrong purpose", async () => {
+      const allocationCountBefore =
+        await prisma.vybeInventoryAllocation.count();
+      const mediaAssetId = await createInventoryEvidenceAsset(
+        "VYBE_PROVIDER_EVIDENCE"
+      );
+      await expect(
+        createInventoryPool({
           organizationId,
           offeringId,
           actorUserId: ownerId,
-          allocatedQuantity: 5,
-          reason: "Valid initial inventory allocation",
-          mediaAssetId: await createInventoryEvidenceAsset()
-        });
-        const mediaAssetId = await createInventoryEvidenceAsset(
-          "VYBE_PROVIDER_EVIDENCE"
-        );
-        await expect(
-          adjustInventoryAllocation({
-            poolId: pool.id,
-            actorUserId: ownerId,
-            quantityDelta: 2,
-            reason: "Adjustment with invalid evidence purpose",
-            mediaAssetId
-          })
-        ).rejects.toMatchObject({
-          code: "VYBE_INVENTORY_EVIDENCE_ASSET_INVALID"
-        });
-        expect(
-          await prisma.vybeInventoryPool.findUniqueOrThrow({
-            where: { id: pool.id }
-          })
-        ).toMatchObject({ allocatedQuantity: 5 });
-        expect(
-          await prisma.vybeInventoryAllocation.count({
-            where: { poolId: pool.id }
-          })
-        ).toBe(1);
-      }
-    );
+          allocatedQuantity: 8,
+          reason: "Allocation with invalid evidence purpose",
+          mediaAssetId
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_INVENTORY_EVIDENCE_ASSET_INVALID"
+      });
+      expect(
+        await prisma.vybeInventoryPool.findUnique({ where: { offeringId } })
+      ).toBeNull();
+      expect(await prisma.vybeInventoryAllocation.count()).toBe(
+        allocationCountBefore
+      );
+    });
+
+    it("rolls back allocation adjustments when evidence validation fails", async () => {
+      const pool = await createInventoryPool({
+        organizationId,
+        offeringId,
+        actorUserId: ownerId,
+        allocatedQuantity: 5,
+        reason: "Valid initial inventory allocation",
+        mediaAssetId: await createInventoryEvidenceAsset()
+      });
+      const mediaAssetId = await createInventoryEvidenceAsset(
+        "VYBE_PROVIDER_EVIDENCE"
+      );
+      await expect(
+        adjustInventoryAllocation({
+          poolId: pool.id,
+          actorUserId: ownerId,
+          quantityDelta: 2,
+          reason: "Adjustment with invalid evidence purpose",
+          mediaAssetId
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_INVENTORY_EVIDENCE_ASSET_INVALID"
+      });
+      expect(
+        await prisma.vybeInventoryPool.findUniqueOrThrow({
+          where: { id: pool.id }
+        })
+      ).toMatchObject({ allocatedQuantity: 5 });
+      expect(
+        await prisma.vybeInventoryAllocation.count({
+          where: { poolId: pool.id }
+        })
+      ).toBe(1);
+    });
 
     it("prevents concurrent holds from overselling inventory", async () => {
       await createInventoryPool({
@@ -683,9 +669,7 @@ describe.skipIf(!enabled)(
       ).toBe(1);
     });
 
-    it(
-      "allows only one accepted cancellation when concurrent requests use different keys",
-      async () => {
+    it("allows only one accepted cancellation when concurrent requests use different keys", async () => {
       const pool = await createInventoryPool({
         organizationId,
         offeringId,
@@ -751,9 +735,7 @@ describe.skipIf(!enabled)(
       ).toBe(1);
     });
 
-    it(
-      "returns the same not-found response for unknown and not-owned bookings",
-      async () => {
+    it("returns the same not-found response for unknown and not-owned bookings", async () => {
       const pool = await createInventoryPool({
         organizationId,
         offeringId,
@@ -824,9 +806,7 @@ describe.skipIf(!enabled)(
       ).toMatchObject({ committedQuantity: 1 });
     });
 
-    it(
-      "fails closed when the immutable offering version has no structured cancellation policy",
-      async () => {
+    it("fails closed when the immutable offering version has no structured cancellation policy", async () => {
       const provider = await prisma.vybeOffering.findUniqueOrThrow({
         where: { id: offeringId },
         select: { providerProfileId: true }
@@ -1021,9 +1001,7 @@ describe.skipIf(!enabled)(
       ).toMatchObject({ status: "ACTIVE" });
     });
 
-    it(
-      "rolls back hold conversion and inventory commitment if booking creation fails",
-      async () => {
+    it("rolls back hold conversion and inventory commitment if booking creation fails", async () => {
       const pool = await createInventoryPool({
         organizationId,
         offeringId,
@@ -1091,9 +1069,7 @@ describe.skipIf(!enabled)(
       ).toBe(0);
     });
 
-    it(
-      "accepts a paid booking only with positive server-verified confirmation evidence",
-      async () => {
+    it("accepts a paid booking only with positive server-verified confirmation evidence", async () => {
       await createInventoryPool({
         organizationId,
         offeringId,
@@ -1189,9 +1165,7 @@ describe.skipIf(!enabled)(
       ).toBe(0);
     });
 
-    it(
-      "expires a quantity hold instead of confirming it after its deadline",
-      async () => {
+    it("expires a quantity hold instead of confirming it after its deadline", async () => {
       await createInventoryPool({
         organizationId,
         offeringId,
