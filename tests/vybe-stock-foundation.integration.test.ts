@@ -784,7 +784,6 @@ describe.skipIf(!enabled)(
       ).rejects.toMatchObject({ code: "ORGANIZATION_AUTHORITY_REQUIRED" });
     });
 
-
     it("pauses and resumes provider stock without cancelling holds or blocking stock corrections", async () => {
       await recordVybeStockMovement({
         actorUserId: ownerId,
@@ -846,13 +845,15 @@ describe.skipIf(!enabled)(
         })
       ).toBe(1);
 
-      await expect(createVybeStockQuote({
-        customerUserId: ownerId,
-        variantId,
-        locationId,
-        quantity: 1,
-        idempotencyKey: `paused-location-quote-${crypto.randomUUID()}`
-      })).rejects.toMatchObject({ code: "VYBE_STOCK_RESOURCE_UNAVAILABLE" });
+      await expect(
+        createVybeStockQuote({
+          customerUserId: ownerId,
+          variantId,
+          locationId,
+          quantity: 1,
+          idempotencyKey: `paused-location-quote-${crypto.randomUUID()}`
+        })
+      ).rejects.toMatchObject({ code: "VYBE_STOCK_RESOURCE_UNAVAILABLE" });
 
       const adjustment = await recordVybeStockMovement({
         actorUserId: ownerId,
@@ -864,9 +865,13 @@ describe.skipIf(!enabled)(
         reason: "Correct physical stock while sales are paused"
       });
       expect(adjustment.balance.onHandQuantity).toBe(6);
-      expect((await prisma.vybeStockReservation.findUniqueOrThrow({
-        where: { id: reservation.reservation.id }
-      })).status).toBe("ACTIVE_HOLD");
+      expect(
+        (
+          await prisma.vybeStockReservation.findUniqueOrThrow({
+            where: { id: reservation.reservation.id }
+          })
+        ).status
+      ).toBe("ACTIVE_HOLD");
 
       const released = await releaseVybeStockReservation({
         reservationId: reservation.reservation.id,
@@ -899,13 +904,15 @@ describe.skipIf(!enabled)(
         status: "PAUSED",
         lifecycleVersion: 2
       });
-      await expect(createVybeStockQuote({
-        customerUserId: ownerId,
-        variantId,
-        locationId,
-        quantity: 1,
-        idempotencyKey: `paused-variant-quote-${crypto.randomUUID()}`
-      })).rejects.toMatchObject({ code: "VYBE_STOCK_RESOURCE_UNAVAILABLE" });
+      await expect(
+        createVybeStockQuote({
+          customerUserId: ownerId,
+          variantId,
+          locationId,
+          quantity: 1,
+          idempotencyKey: `paused-variant-quote-${crypto.randomUUID()}`
+        })
+      ).rejects.toMatchObject({ code: "VYBE_STOCK_RESOURCE_UNAVAILABLE" });
       const resumedVariant = await setVybeSellableVariantStatus({
         organizationId,
         actorUserId: ownerId,
@@ -929,35 +936,43 @@ describe.skipIf(!enabled)(
         expectedLifecycleVersion: 1,
         reason: "Pause the location for concurrency testing"
       });
-      await expect(setVybeFulfilmentLocationStatus({
-        organizationId,
-        actorUserId: ownerId,
-        locationId,
-        status: "ACTIVE",
-        expectedLifecycleVersion: 1,
-        reason: "Attempt stale location resume"
-      })).rejects.toMatchObject({ code: "VYBE_STOCK_LIFECYCLE_CONFLICT" });
+      await expect(
+        setVybeFulfilmentLocationStatus({
+          organizationId,
+          actorUserId: ownerId,
+          locationId,
+          status: "ACTIVE",
+          expectedLifecycleVersion: 1,
+          reason: "Attempt stale location resume"
+        })
+      ).rejects.toMatchObject({ code: "VYBE_STOCK_LIFECYCLE_CONFLICT" });
       expect(paused.lifecycleVersion).toBe(2);
 
       const outsider = await prisma.user.create({
-        data: { email: `vybe-lifecycle-outsider-${crypto.randomUUID()}@events.test` }
+        data: {
+          email: `vybe-lifecycle-outsider-${crypto.randomUUID()}@events.test`
+        }
       });
       const otherOrg = await prisma.organization.create({
         data: {
           name: "Other Lifecycle Provider",
           slug: `other-lifecycle-${crypto.randomUUID()}`,
           createdById: outsider.id,
-          memberships: { create: { userId: outsider.id, role: "OWNER", status: "ACTIVE" } }
+          memberships: {
+            create: { userId: outsider.id, role: "OWNER", status: "ACTIVE" }
+          }
         }
       });
-      await expect(setVybeSellableVariantStatus({
-        organizationId: otherOrg.id,
-        actorUserId: outsider.id,
-        variantId,
-        status: "PAUSED",
-        expectedLifecycleVersion: 1,
-        reason: "Unauthorized cross-provider pause attempt"
-      })).rejects.toMatchObject({ code: "VYBE_STOCK_VARIANT_NOT_FOUND" });
+      await expect(
+        setVybeSellableVariantStatus({
+          organizationId: otherOrg.id,
+          actorUserId: outsider.id,
+          variantId,
+          status: "PAUSED",
+          expectedLifecycleVersion: 1,
+          reason: "Unauthorized cross-provider pause attempt"
+        })
+      ).rejects.toMatchObject({ code: "VYBE_STOCK_VARIANT_NOT_FOUND" });
     });
     it("rejects stock writes from non-members of the provider organization", async () => {
       const outsider = await prisma.user.create({
