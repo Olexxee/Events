@@ -434,28 +434,25 @@ export async function updateProviderTimeSlotOccurrence(input: {
     }
 
     const now = new Date();
-    const [
-      activeHolds,
-      confirmedBookings,
-      committedOccupancies
-    ] = await Promise.all([
-      tx.vybeTimeSlotHold.count({
-        where: {
-          occurrenceId: current.id,
-          status: "ACTIVE",
-          expiresAt: { gt: now }
-        }
-      }),
-      tx.vybeBooking.count({
-        where: {
-          status: "CONFIRMED",
-          timeSlotHold: { is: { occurrenceId: current.id } }
-        }
-      }),
-      tx.vybeTimeSlotResourceOccupancy.count({
-        where: { occurrenceId: current.id, status: "COMMITTED" }
-      })
-    ]);
+    const [activeHolds, confirmedBookings, committedOccupancies] =
+      await Promise.all([
+        tx.vybeTimeSlotHold.count({
+          where: {
+            occurrenceId: current.id,
+            status: "ACTIVE",
+            expiresAt: { gt: now }
+          }
+        }),
+        tx.vybeBooking.count({
+          where: {
+            status: "CONFIRMED",
+            timeSlotHold: { is: { occurrenceId: current.id } }
+          }
+        }),
+        tx.vybeTimeSlotResourceOccupancy.count({
+          where: { occurrenceId: current.id, status: "COMMITTED" }
+        })
+      ]);
     if (activeHolds > 0) {
       fail(
         "VYBE_TIME_SLOT_ACTIVE_HOLDS",
