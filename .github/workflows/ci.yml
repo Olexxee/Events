@@ -44,6 +44,10 @@ jobs:
         run: npm run prisma:migrate:deploy
       - run: npm run typecheck
       - run: npm run lint
+      - name: Temporary formatter diff capture
+        run: |
+          npx prettier --write src/modules/vybe-accommodation/vybe-accommodation.db.ts src/modules/vybe-inventory/vybe-inventory.db.ts tests/vybe-accommodation-supply.integration.test.ts tests/vybe-inventory.integration.test.ts tests/vybe-time-slots-capacity-holds.integration.test.ts tests/vybe-time-slots-exclusive-holds.integration.test.ts tests/vybe-time-slots-provider.integration.test.ts
+          git diff -- src/modules/vybe-accommodation/vybe-accommodation.db.ts src/modules/vybe-inventory/vybe-inventory.db.ts tests/vybe-accommodation-supply.integration.test.ts tests/vybe-inventory.integration.test.ts tests/vybe-time-slots-capacity-holds.integration.test.ts tests/vybe-time-slots-exclusive-holds.integration.test.ts tests/vybe-time-slots-provider.integration.test.ts
       - run: npm run format:check
       - run: npm test
       - run: npm run build
