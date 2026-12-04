@@ -1938,6 +1938,7 @@ export async function listProviderTimeSlotOccurrences(input: {
         blockedStartsAt: true,
         blockedEndsAt: true,
         status: true,
+        version: true,
         resourceGroupId: true,
         createdAt: true,
         updatedAt: true,
