@@ -14,6 +14,29 @@ import {
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
 
+async function createPrivateEvidenceAsset(organizationId: string, ownerUserId: string, purpose = "VYBE_INVENTORY_EVIDENCE") {
+  const now = new Date();
+  const asset = await prisma.mediaAsset.create({
+    data: {
+      organizationId,
+      ownerUserId,
+      resourceType: "DOCUMENT",
+      purpose,
+      accessScope: "PRIVATE_EVIDENCE",
+      scanStatus: "CLEAN",
+      status: "ACTIVE",
+      publicId: `events/organizations/${organizationId}/vybe/private-evidence/${crypto.randomUUID()}`,
+      cloudinaryAssetId: `test-${crypto.randomUUID()}`,
+      secureUrl: null,
+      format: "pdf",
+      bytes: 1024,
+      expiresAt: new Date(now.getTime() + 60 * 60 * 1000),
+      uploadedAt: now
+    }
+  });
+  return asset.id;
+}
+
 describe.skipIf(!enabled)(
   "Vybe time-slot provider setup PostgreSQL integration",
   () => {
@@ -112,6 +135,41 @@ describe.skipIf(!enabled)(
       };
     }
 
+    it("rejects non-inventory evidence and rolls back the occurrence", async () => {
+      const provider = await createProviderFixture("invalid-evidence");
+      const mediaAssetId = await createPrivateEvidenceAsset(
+        provider.organizationId,
+        provider.userId,
+        "VYBE_PROVIDER_EVIDENCE"
+      );
+      const before = await prisma.vybeTimeSlotOccurrence.count({
+        where: { offeringId: provider.offeringId }
+      });
+
+      await expect(
+        createTimeSlotOccurrence({
+          offeringId: provider.offeringId,
+          actorUserId: provider.userId,
+          inventoryMode: "CAPACITY",
+          timezone: "Africa/Lagos",
+          serviceStartsAt: "2027-01-15T18:00:00+01:00",
+          serviceEndsAt: "2027-01-15T19:00:00+01:00",
+          preBufferSeconds: 0,
+          postBufferSeconds: 0,
+          capacity: 4,
+          mediaAssetId
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_INVENTORY_EVIDENCE_ASSET_INVALID"
+      });
+
+      expect(
+        await prisma.vybeTimeSlotOccurrence.count({
+          where: { offeringId: provider.offeringId }
+        })
+      ).toBe(before);
+    });
+
     it("creates capacity occurrences with immutable offering and interval snapshots", async () => {
       const provider = await createProviderFixture("capacity");
       const occurrence = await createTimeSlotOccurrence({
@@ -124,7 +182,10 @@ describe.skipIf(!enabled)(
         preBufferSeconds: 900,
         postBufferSeconds: 600,
         capacity: 24,
-        supplyEvidenceReference: "provider-supply-register:capacity-24"
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
 
       expect(occurrence).toMatchObject({
@@ -143,15 +204,22 @@ describe.skipIf(!enabled)(
       expect(occurrence.blockedEndsAt.toISOString()).toBe(
         "2027-01-15T18:10:00.000Z"
       );
+      const evidence = await prisma.vybeInventoryEvidence.findFirst({
+        where: {
+          resourceType: "TIME_SLOT_OCCURRENCE",
+          resourceId: occurrence.id,
+          evidencePurpose: "TIME_SLOT_SUPPLY",
+          status: "ACTIVE",
+          mediaAssetId: { not: null }
+        }
+      });
+      expect(evidence).not.toBeNull();
       expect(
         await prisma.auditLog.findFirst({
           where: {
             resourceId: occurrence.id,
             action: "vybe.time_slot_occurrence.created",
-            metadata: {
-              path: ["supplyEvidenceReference"],
-              equals: "provider-supply-register:capacity-24"
-            }
+            metadata: { path: ["inventoryEvidenceId"], equals: evidence?.id }
           }
         })
       ).not.toBeNull();
@@ -163,20 +231,29 @@ describe.skipIf(!enabled)(
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         name: "Main lounge",
-        supplyEvidenceReference: "provider-floor-plan:main-lounge"
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const resource = await createTimeSlotResource({
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         providerResourceKey: `lounge-${crypto.randomUUID()}`,
         name: "Lounge A",
-        supplyEvidenceReference: "provider-asset-register:lounge-a"
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const member = await addTimeSlotResourceGroupMember({
         groupId: group.id,
         resourceId: resource.id,
         actorUserId: provider.userId,
-        supplyEvidenceReference: "provider-allocation-sheet:lounge-a"
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const occurrence = await createTimeSlotOccurrence({
         offeringId: provider.offeringId,
@@ -188,7 +265,10 @@ describe.skipIf(!enabled)(
         preBufferSeconds: 300,
         postBufferSeconds: 900,
         resourceGroupId: group.id,
-        supplyEvidenceReference: "provider-booking-register:exclusive-slot"
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
 
       expect(member.resourceId).toBe(resource.id);
@@ -212,7 +292,10 @@ describe.skipIf(!enabled)(
           preBufferSeconds: 0,
           postBufferSeconds: 0,
           capacity: 4,
-          supplyEvidenceReference: "provider-supply-register:timezone"
+          mediaAssetId: await createPrivateEvidenceAsset(
+            provider.organizationId,
+            provider.userId
+          )
         })
       ).rejects.toMatchObject({
         code: "VYBE_TIME_SLOT_TIMEZONE_OFFSET_MISMATCH"
@@ -226,14 +309,20 @@ describe.skipIf(!enabled)(
         offeringId: first.offeringId,
         actorUserId: first.userId,
         name: "Provider A group",
-        supplyEvidenceReference: "provider-a-floor-plan:group"
+        mediaAssetId: await createPrivateEvidenceAsset(
+          first.organizationId,
+          first.userId
+        )
       });
       const resource = await createTimeSlotResource({
         offeringId: second.offeringId,
         actorUserId: second.userId,
         providerResourceKey: `provider-b-resource-${crypto.randomUUID()}`,
         name: "Provider B asset",
-        supplyEvidenceReference: "provider-b-asset-register:asset"
+        mediaAssetId: await createPrivateEvidenceAsset(
+          second.organizationId,
+          second.userId
+        )
       });
 
       await expect(
@@ -241,7 +330,10 @@ describe.skipIf(!enabled)(
           groupId: group.id,
           resourceId: resource.id,
           actorUserId: first.userId,
-          supplyEvidenceReference: "provider-a-allocation-sheet:invalid"
+          mediaAssetId: await createPrivateEvidenceAsset(
+            first.organizationId,
+            first.userId
+          )
         })
       ).rejects.toMatchObject({
         code: "VYBE_TIME_SLOT_RESOURCE_SCOPE_INVALID"
@@ -254,20 +346,29 @@ describe.skipIf(!enabled)(
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         name: "Group one",
-        supplyEvidenceReference: "provider-layout:group-one"
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const secondGroup = await createTimeSlotResourceGroup({
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         name: "Group two",
-        supplyEvidenceReference: "provider-layout:group-two"
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const resource = await createTimeSlotResource({
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         providerResourceKey: `shared-resource-${crypto.randomUUID()}`,
         name: "Shared physical table",
-        supplyEvidenceReference: "provider-asset-register:shared-table"
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       await addTimeSlotResourceGroupMember({
         groupId: firstGroup.id,
@@ -275,7 +376,10 @@ describe.skipIf(!enabled)(
         actorUserId: provider.userId,
         validFrom: "2027-03-01T00:00:00Z",
         validUntil: "2027-03-02T00:00:00Z",
-        supplyEvidenceReference: "provider-allocation:group-one"
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
 
       await expect(
@@ -285,7 +389,10 @@ describe.skipIf(!enabled)(
           actorUserId: provider.userId,
           validFrom: "2027-03-01T12:00:00Z",
           validUntil: "2027-03-03T00:00:00Z",
-          supplyEvidenceReference: "provider-allocation:group-two"
+          mediaAssetId: await createPrivateEvidenceAsset(
+            provider.organizationId,
+            provider.userId
+          )
         })
       ).rejects.toMatchObject({
         code: "VYBE_TIME_SLOT_RESOURCE_MEMBERSHIP_OVERLAP"

@@ -40,7 +40,7 @@ export const createVybeTimeSlotOccurrenceController: RequestHandler = async (
         postBufferSeconds: number;
         capacity?: number;
         resourceGroupId?: string;
-        supplyEvidenceReference: string;
+        mediaAssetId: string;
       };
     }>(res).body;
     const occurrence = await createVybeTimeSlotOccurrence({
@@ -66,7 +66,7 @@ export const createVybeTimeSlotResourceGroupController: RequestHandler = async (
         name: string;
         validFrom?: string;
         validUntil?: string;
-        supplyEvidenceReference: string;
+        mediaAssetId: string;
       };
     }>(res).body;
     const resourceGroup = await createVybeTimeSlotResourceGroup({
@@ -91,7 +91,7 @@ export const createVybeTimeSlotResourceController: RequestHandler = async (
         offeringId: string;
         providerResourceKey: string;
         name: string;
-        supplyEvidenceReference: string;
+        mediaAssetId: string;
       };
     }>(res).body;
     const resource = await createVybeTimeSlotResource({
@@ -116,7 +116,7 @@ export const addVybeTimeSlotResourceGroupMemberController: RequestHandler =
           resourceId: string;
           validFrom?: string;
           validUntil?: string;
-          supplyEvidenceReference: string;
+          mediaAssetId: string;
         };
       }>(res).body;
       const membership = await addVybeTimeSlotResourceGroupMember({

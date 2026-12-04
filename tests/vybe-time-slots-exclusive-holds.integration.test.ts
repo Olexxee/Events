@@ -19,6 +19,29 @@ import { cancelMyVybeBooking } from "../src/modules/vybe-bookings/vybe-bookings.
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
 
+async function createPrivateEvidenceAsset(organizationId: string, ownerUserId: string) {
+  const now = new Date();
+  const asset = await prisma.mediaAsset.create({
+    data: {
+      organizationId,
+      ownerUserId,
+      resourceType: "DOCUMENT",
+      purpose: "VYBE_INVENTORY_EVIDENCE",
+      accessScope: "PRIVATE_EVIDENCE",
+      scanStatus: "CLEAN",
+      status: "ACTIVE",
+      publicId: `events/organizations/${organizationId}/vybe/private-evidence/${crypto.randomUUID()}`,
+      cloudinaryAssetId: `test-${crypto.randomUUID()}`,
+      secureUrl: null,
+      format: "pdf",
+      bytes: 1024,
+      expiresAt: new Date(now.getTime() + 60 * 60 * 1000),
+      uploadedAt: now
+    }
+  });
+  return asset.id;
+}
+
 describe.skipIf(!enabled)(
   "Vybe exclusive-resource holds PostgreSQL integration",
   () => {
@@ -130,7 +153,10 @@ describe.skipIf(!enabled)(
         offeringId: offering.id,
         actorUserId: user.id,
         name: `Dining resources ${suffix}`,
-        supplyEvidenceReference: `provider-resource-register:${suffix}`
+        mediaAssetId: await createPrivateEvidenceAsset(
+          organization.id,
+          user.id
+        )
       });
       const resources: string[] = [];
       for (let index = 0; index < (input.resourceCount ?? 1); index += 1) {
@@ -139,13 +165,19 @@ describe.skipIf(!enabled)(
           actorUserId: user.id,
           providerResourceKey: `table-${index}-${suffix}`,
           name: `Table ${index + 1}`,
-          supplyEvidenceReference: `provider-resource:${suffix}:${index}`
+          mediaAssetId: await createPrivateEvidenceAsset(
+            organization.id,
+            user.id
+          )
         });
         await addTimeSlotResourceGroupMember({
           groupId: group.id,
           resourceId: resource.id,
           actorUserId: user.id,
-          supplyEvidenceReference: `provider-allocation:${suffix}:${index}`
+          mediaAssetId: await createPrivateEvidenceAsset(
+            organization.id,
+            user.id
+          )
         });
         resources.push(resource.id);
       }
@@ -172,7 +204,10 @@ describe.skipIf(!enabled)(
           postBufferSeconds:
             options.postBufferSeconds ?? input.postBufferSeconds ?? 0,
           resourceGroupId: group.id,
-          supplyEvidenceReference: `provider-occurrence:${suffix}`
+          mediaAssetId: await createPrivateEvidenceAsset(
+            organization.id,
+            user.id
+          )
         });
       }
 
