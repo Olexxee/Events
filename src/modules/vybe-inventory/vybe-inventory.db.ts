@@ -741,16 +741,19 @@ export async function listProviderInventoryPoolAllocations(input: {
         })
       : [];
     const evidenceByResource = new Map(
-      evidence.map((item) => [
-        item.resourceId,
-        {
-          id: item.id,
-          purpose: item.evidencePurpose,
-          status: item.status,
-          createdAt: item.createdAt,
-          uploadedByUserId: item.createdByUserId
-        }
-      ] as const)
+      evidence.map(
+        (item) =>
+          [
+            item.resourceId,
+            {
+              id: item.id,
+              purpose: item.evidencePurpose,
+              status: item.status,
+              createdAt: item.createdAt,
+              uploadedByUserId: item.createdByUserId
+            }
+          ] as const
+      )
     );
     return {
       items: items.map((item) => ({
