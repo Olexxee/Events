@@ -44,11 +44,6 @@ jobs:
         run: npm run prisma:migrate:deploy
       - run: npm run typecheck
       - run: npm run lint
-      - name: Report exact Prettier diff without modifying files
-        if: always()
-        run: |
-          npx prettier tests/vybe-time-slots-provider.integration.test.ts > /tmp/vybe-time-slots-provider.formatted.ts
-          diff -u tests/vybe-time-slots-provider.integration.test.ts /tmp/vybe-time-slots-provider.formatted.ts || true
       - run: npm run format:check
       - run: npm test
       - run: npm run build
