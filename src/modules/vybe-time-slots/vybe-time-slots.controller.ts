@@ -346,7 +346,9 @@ export const updateVybeProviderTimeSlotOccurrenceController: RequestHandler =
   async (req, res, next) => {
     try {
       const auth = requireAuth(req);
-      const { occurrenceId } = getValidatedRequest<{ params: { occurrenceId: string } }>(res).params;
+      const { occurrenceId } = getValidatedRequest<{
+        params: { occurrenceId: string };
+      }>(res).params;
       const body = getValidatedRequest<{
         body: {
           organizationId: string;
@@ -364,7 +366,10 @@ export const updateVybeProviderTimeSlotOccurrenceController: RequestHandler =
       const { organizationId, ...changes } = body;
       return successResponse(res, {
         occurrence: await updateVybeProviderTimeSlotOccurrence({
-          ...changes, occurrenceId, organizationId, actorUserId: auth.subjectId
+          ...changes,
+          occurrenceId,
+          organizationId,
+          actorUserId: auth.subjectId
         })
       });
     } catch (error) {
