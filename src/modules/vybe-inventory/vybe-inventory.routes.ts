@@ -1,4 +1,12 @@
 import { Router } from "express";
+import {
+  listVybeProviderInventoryPoolAllocationsController,
+  listVybeProviderInventoryPoolsController
+} from "./vybe-inventory-pool-reads.controller.js";
+import {
+  listVybeProviderInventoryPoolAllocationsSchema,
+  listVybeProviderInventoryPoolsSchema
+} from "./vybe-inventory-pool-reads.validators.js";
 import { authenticateRequest } from "../identity/identity.authentication.js";
 import { requireAuthenticated } from "../../shared/middleware/authentication.js";
 import { validateRequest } from "../../shared/middleware/validate-request.js";
@@ -162,6 +170,20 @@ vybeInventoryRouter.get(
   "/vybe/offerings/:offeringId/availability",
   validateRequest(getVybeInventoryAvailabilitySchema),
   getVybeInventoryAvailabilityController
+);
+vybeInventoryRouter.get(
+  "/vybe/inventory/pools",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(listVybeProviderInventoryPoolsSchema),
+  listVybeProviderInventoryPoolsController
+);
+vybeInventoryRouter.get(
+  "/vybe/inventory/pools/:poolId/allocations",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(listVybeProviderInventoryPoolAllocationsSchema),
+  listVybeProviderInventoryPoolAllocationsController
 );
 vybeInventoryRouter.post(
   "/vybe/inventory/pools",
