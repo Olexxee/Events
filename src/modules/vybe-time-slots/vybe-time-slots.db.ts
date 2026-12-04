@@ -425,7 +425,7 @@ export async function updateProviderTimeSlotOccurrence(input: {
         where: { occurrenceId: current.id, status: "ACTIVE", expiresAt: { gt: now } }
       }),
       tx.vybeBooking.count({
-        where: { status: "CONFIRMED", timeSlotHold: { occurrenceId: current.id } }
+        where: { status: "CONFIRMED", timeSlotHold: { is: { occurrenceId: current.id } } }
       }),
       tx.vybeTimeSlotResourceOccupancy.count({
         where: { occurrenceId: current.id, status: "COMMITTED" }
