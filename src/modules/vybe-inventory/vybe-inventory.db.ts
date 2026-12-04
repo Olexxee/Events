@@ -548,7 +548,6 @@ export async function releaseInventoryHold(input: {
   });
 }
 
-
 export async function listProviderInventoryPools(input: {
   organizationId: string;
   actorUserId: string;
@@ -567,7 +566,11 @@ export async function listProviderInventoryPools(input: {
       select: { id: true }
     });
     if (!profile) {
-      fail("VYBE_PROVIDER_PROFILE_REQUIRED", "An active Vybe provider profile is required", 403);
+      fail(
+        "VYBE_PROVIDER_PROFILE_REQUIRED",
+        "An active Vybe provider profile is required",
+        403
+      );
     }
 
     const where = { offering: { providerProfileId: profile.id } };
@@ -576,7 +579,13 @@ export async function listProviderInventoryPools(input: {
         where: { id: input.cursor, ...where },
         select: { id: true }
       });
-      if (!cursor) fail("INVALID_CURSOR", "The inventory pool cursor is not valid for this organization", 400);
+      if (!cursor) {
+        fail(
+          "INVALID_CURSOR",
+          "The inventory pool cursor is not valid for this organization",
+          400
+        );
+      }
     }
 
     const records = await tx.vybeInventoryPool.findMany({
@@ -614,18 +623,25 @@ export async function listProviderInventoryPools(input: {
     const held = poolIds.length
       ? await tx.vybeInventoryHold.groupBy({
           by: ["poolId"],
-          where: { poolId: { in: poolIds }, status: "ACTIVE", expiresAt: { gt: now } },
+          where: {
+            poolId: { in: poolIds },
+            status: "ACTIVE",
+            expiresAt: { gt: now }
+          },
           _sum: { quantity: true }
         })
       : [];
-    const heldByPool = new Map(held.map((entry) => [entry.poolId, entry._sum.quantity ?? 0]));
+    const heldByPool = new Map(
+      held.map((entry) => [entry.poolId, entry._sum.quantity ?? 0] as const)
+    );
     return {
       items: items.map((pool) => {
         const heldQuantity = heldByPool.get(pool.id) ?? 0;
         return {
           ...pool,
           heldQuantity,
-          availableQuantity: pool.allocatedQuantity - heldQuantity - pool.committedQuantity,
+          availableQuantity:
+            pool.allocatedQuantity - heldQuantity - pool.committedQuantity,
           offering: {
             id: pool.offering.id,
             category: pool.offering.category,
@@ -660,13 +676,23 @@ export async function listProviderInventoryPoolAllocations(input: {
       select: { id: true }
     });
     if (!profile) {
-      fail("VYBE_PROVIDER_PROFILE_REQUIRED", "An active Vybe provider profile is required", 403);
+      fail(
+        "VYBE_PROVIDER_PROFILE_REQUIRED",
+        "An active Vybe provider profile is required",
+        403
+      );
     }
     const pool = await tx.vybeInventoryPool.findFirst({
       where: { id: input.poolId, offering: { providerProfileId: profile.id } },
       select: { id: true }
     });
-    if (!pool) fail("VYBE_INVENTORY_POOL_NOT_FOUND", "Inventory pool was not found", 404);
+    if (!pool) {
+      fail(
+        "VYBE_INVENTORY_POOL_NOT_FOUND",
+        "Inventory pool was not found",
+        404
+      );
+    }
 
     const where = { poolId: pool.id };
     if (input.cursor) {
@@ -674,7 +700,13 @@ export async function listProviderInventoryPoolAllocations(input: {
         where: { id: input.cursor, ...where },
         select: { id: true }
       });
-      if (!cursor) fail("INVALID_CURSOR", "The allocation cursor is not valid for this pool", 400);
+      if (!cursor) {
+        fail(
+          "INVALID_CURSOR",
+          "The allocation cursor is not valid for this pool",
+          400
+        );
+      }
     }
     const records = await tx.vybeInventoryAllocation.findMany({
       where,
@@ -708,13 +740,18 @@ export async function listProviderInventoryPoolAllocations(input: {
           }
         })
       : [];
-    const evidenceByResource = new Map(evidence.map((item) => [item.resourceId, {
-      id: item.id,
-      purpose: item.evidencePurpose,
-      status: item.status,
-      createdAt: item.createdAt,
-      uploadedByUserId: item.createdByUserId
-    }]));
+    const evidenceByResource = new Map(
+      evidence.map((item) => [
+        item.resourceId,
+        {
+          id: item.id,
+          purpose: item.evidencePurpose,
+          status: item.status,
+          createdAt: item.createdAt,
+          uploadedByUserId: item.createdByUserId
+        }
+      ] as const)
+    );
     return {
       items: items.map((item) => ({
         ...item,
