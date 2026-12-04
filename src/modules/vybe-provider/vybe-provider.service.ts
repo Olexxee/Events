@@ -58,7 +58,6 @@ export async function getOrganizationVybeProviderApprovals(input: {
   return listOrganizationProviderApprovals(input);
 }
 
-
 export async function getProviderEvidenceForApplicantDownload(
   input: Parameters<typeof getProviderEvidenceForApplicantDownloadDb>[0]
 ) {

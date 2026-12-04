@@ -86,7 +86,6 @@ export const organizationVybeProviderReadSchema = z.object({
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
 
-
 export const providerEvidenceDownloadSchema = z.object({
   params: z.object({
     applicationId: uuidSchema,

@@ -143,7 +143,8 @@ describe.skipIf(!enabled)(
             quantity: input.quantity ?? 1,
             releaseCutoffAtSnapshot: fixture.allocation.releaseCutoffAt,
             releaseCutoffLocalSnapshot: fixture.allocation.releaseCutoffLocal,
-            releaseCutoffTimezoneSnapshot: fixture.allocation.releaseCutoffTimezone
+            releaseCutoffTimezoneSnapshot:
+              fixture.allocation.releaseCutoffTimezone
           }
         });
         return hold;
@@ -215,9 +216,10 @@ describe.skipIf(!enabled)(
     it("protects hold-night snapshots and capacity", async () => {
       const fixture = await createFixture();
       const hold = await createHold(fixture);
-      const holdNight = await prisma.vybeAccommodationHoldNight.findFirstOrThrow({
-        where: { holdId: hold.id }
-      });
+      const holdNight =
+        await prisma.vybeAccommodationHoldNight.findFirstOrThrow({
+          where: { holdId: hold.id }
+        });
       await expect(
         prisma.vybeAccommodationHoldNight.update({
           where: { id: holdNight.id },

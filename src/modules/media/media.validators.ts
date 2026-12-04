@@ -13,7 +13,6 @@ export const multipartMediaUploadSchema = z.object({
   ])
 });
 
-
 export const privateEvidenceUploadSchema = z.object({
   organizationId: uuid
 });

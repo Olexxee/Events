@@ -46,18 +46,34 @@ export async function uploadMedia(input: {
 }) {
   const detected = detectMediaFormat(input.file.buffer);
   if (!detected || detected.resourceType !== input.resourceType) {
-    throw new AppError("MEDIA_CONTENT_INVALID", "The file content does not match the selected media type", 415);
+    throw new AppError(
+      "MEDIA_CONTENT_INVALID",
+      "The file content does not match the selected media type",
+      415
+    );
   }
 
-  const maxBytes = input.resourceType === "IMAGE" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
-  const allowedFormats = input.resourceType === "IMAGE" ? IMAGE_FORMATS : VIDEO_FORMATS;
+  const maxBytes =
+    input.resourceType === "IMAGE" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
+  const allowedFormats =
+    input.resourceType === "IMAGE" ? IMAGE_FORMATS : VIDEO_FORMATS;
   if (input.file.size > maxBytes || !allowedFormats.has(detected.format)) {
-    throw new AppError("MEDIA_POLICY_VIOLATION", "The file exceeds the media policy for this type", 413);
+    throw new AppError(
+      "MEDIA_POLICY_VIOLATION",
+      "The file exceeds the media policy for this type",
+      413
+    );
   }
 
   const id = randomUUID();
   const resourceType = cloudinaryType(input.resourceType);
-  const publicId = ["events", "organizations", input.organizationId, PURPOSE_FOLDERS[input.purpose], id].join("/");
+  const publicId = [
+    "events",
+    "organizations",
+    input.organizationId,
+    PURPOSE_FOLDERS[input.purpose],
+    id
+  ].join("/");
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
   await db.createPendingMediaAsset({
@@ -97,7 +113,11 @@ export async function uploadMedia(input: {
       format === detected.format;
 
     if (!valid) {
-      throw new AppError("MEDIA_UPLOAD_REJECTED", "Cloudinary verification did not satisfy the media policy", 422);
+      throw new AppError(
+        "MEDIA_UPLOAD_REJECTED",
+        "Cloudinary verification did not satisfy the media policy",
+        422
+      );
     }
 
     const asset = await db.activateMediaAsset({
@@ -109,15 +129,22 @@ export async function uploadMedia(input: {
       bytes,
       width: typeof remote.width === "number" ? remote.width : null,
       height: typeof remote.height === "number" ? remote.height : null,
-      durationSeconds: typeof remote.duration === "number" ? remote.duration : null
+      durationSeconds:
+        typeof remote.duration === "number" ? remote.duration : null
     });
     if (!asset || asset.status !== "ACTIVE") {
-      throw new AppError("MEDIA_UPLOAD_FINALIZATION_FAILED", "Media metadata could not be finalized", 409);
+      throw new AppError(
+        "MEDIA_UPLOAD_FINALIZATION_FAILED",
+        "Media metadata could not be finalized",
+        409
+      );
     }
     return asset;
   } catch (error) {
     await destroyCloudinaryAsset(publicId, resourceType).catch(() => undefined);
-    await db.rejectPendingMediaAsset(id, input.ownerUserId).catch(() => undefined);
+    await db
+      .rejectPendingMediaAsset(id, input.ownerUserId)
+      .catch(() => undefined);
     throw error;
   }
 }
@@ -133,15 +160,29 @@ export async function uploadPrivateEvidence(input: {
     !PRIVATE_EVIDENCE_FORMATS.has(detected.format) ||
     !["IMAGE", "DOCUMENT"].includes(detected.resourceType)
   ) {
-    throw new AppError("PRIVATE_EVIDENCE_FORMAT_INVALID", "Only PDF, JPEG and PNG evidence files are accepted", 415);
+    throw new AppError(
+      "PRIVATE_EVIDENCE_FORMAT_INVALID",
+      "Only PDF, JPEG and PNG evidence files are accepted",
+      415
+    );
   }
   if (input.file.size > MAX_PRIVATE_EVIDENCE_BYTES) {
-    throw new AppError("PRIVATE_EVIDENCE_TOO_LARGE", "Evidence files must not exceed 10 MiB", 413);
+    throw new AppError(
+      "PRIVATE_EVIDENCE_TOO_LARGE",
+      "Evidence files must not exceed 10 MiB",
+      413
+    );
   }
 
   const id = randomUUID();
   const resourceType = cloudinaryType(detected.resourceType);
-  const publicId = ["events", "organizations", input.organizationId, "vybe/private-evidence", id].join("/");
+  const publicId = [
+    "events",
+    "organizations",
+    input.organizationId,
+    "vybe/private-evidence",
+    id
+  ].join("/");
   await db.createPendingMediaAsset({
     id,
     organizationId: input.organizationId,
@@ -158,7 +199,11 @@ export async function uploadPrivateEvidence(input: {
     await scanBufferWithClamAv(input.file.buffer);
     const scanned = await db.markMediaAssetScannedClean(id, input.ownerUserId);
     if (scanned.count !== 1) {
-      throw new AppError("PRIVATE_EVIDENCE_SCAN_STATE_INVALID", "Evidence scan state could not be finalized", 409);
+      throw new AppError(
+        "PRIVATE_EVIDENCE_SCAN_STATE_INVALID",
+        "Evidence scan state could not be finalized",
+        409
+      );
     }
 
     await uploadCloudinaryBuffer(input.file.buffer, {
@@ -184,7 +229,11 @@ export async function uploadPrivateEvidence(input: {
       bytes > 0 &&
       bytes <= MAX_PRIVATE_EVIDENCE_BYTES;
     if (!valid) {
-      throw new AppError("PRIVATE_EVIDENCE_UPLOAD_REJECTED", "Private evidence storage verification failed", 422);
+      throw new AppError(
+        "PRIVATE_EVIDENCE_UPLOAD_REJECTED",
+        "Private evidence storage verification failed",
+        422
+      );
     }
 
     const asset = await db.activateMediaAsset({
@@ -200,15 +249,23 @@ export async function uploadPrivateEvidence(input: {
       scanStatus: "CLEAN"
     });
     if (!asset || asset.status !== "ACTIVE" || asset.secureUrl !== null) {
-      throw new AppError("PRIVATE_EVIDENCE_FINALIZATION_FAILED", "Private evidence metadata could not be finalized", 409);
+      throw new AppError(
+        "PRIVATE_EVIDENCE_FINALIZATION_FAILED",
+        "Private evidence metadata could not be finalized",
+        409
+      );
     }
     return asset;
   } catch (error) {
     await destroyCloudinaryAsset(publicId, resourceType).catch(() => undefined);
     if (error instanceof AppError && error.code === "MALWARE_DETECTED") {
-      await db.markMediaAssetScanInfected(id, input.ownerUserId).catch(() => undefined);
+      await db
+        .markMediaAssetScanInfected(id, input.ownerUserId)
+        .catch(() => undefined);
     } else {
-      await db.rejectPendingMediaAsset(id, input.ownerUserId).catch(() => undefined);
+      await db
+        .rejectPendingMediaAsset(id, input.ownerUserId)
+        .catch(() => undefined);
     }
     throw error;
   }
@@ -236,7 +293,11 @@ export async function streamPrivateMediaAsset(
     signal: AbortSignal.timeout(15_000)
   });
   if (!upstream.ok || !upstream.body) {
-    throw new AppError("PRIVATE_EVIDENCE_DOWNLOAD_FAILED", "The private evidence file is temporarily unavailable", 502);
+    throw new AppError(
+      "PRIVATE_EVIDENCE_DOWNLOAD_FAILED",
+      "The private evidence file is temporarily unavailable",
+      502
+    );
   }
 
   const contentType =
@@ -247,12 +308,16 @@ export async function streamPrivateMediaAsset(
         : "image/jpeg";
   response.status(200);
   response.setHeader("Content-Type", contentType);
-  response.setHeader("Content-Disposition", `attachment; filename="vybe-evidence-${asset.id}.${asset.format}"`);
+  response.setHeader(
+    "Content-Disposition",
+    `attachment; filename="vybe-evidence-${asset.id}.${asset.format}"`
+  );
   response.setHeader("Cache-Control", "private, no-store");
   response.setHeader("Pragma", "no-cache");
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Referrer-Policy", "no-referrer");
-  if (asset.bytes !== null) response.setHeader("Content-Length", String(asset.bytes));
+  if (asset.bytes !== null)
+    response.setHeader("Content-Length", String(asset.bytes));
   await pipeline(
     Readable.fromWeb(upstream.body as NodeReadableStream<Uint8Array>),
     response

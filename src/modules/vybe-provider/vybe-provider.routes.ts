@@ -91,7 +91,6 @@ vybeProviderRouter.patch(
   changeVybeProviderApprovalStatusController
 );
 
-
 vybeProviderRouter.get(
   "/organizations/:organizationId/vybe/provider-applications/:applicationId/evidence/:evidenceId/content",
   authenticateRequest,

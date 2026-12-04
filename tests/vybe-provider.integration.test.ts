@@ -52,7 +52,10 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
     return { user, organization };
   }
 
-  async function createPrivateEvidenceAsset(userId: string, organizationId: string) {
+  async function createPrivateEvidenceAsset(
+    userId: string,
+    organizationId: string
+  ) {
     return prisma.mediaAsset.create({
       data: {
         organizationId,
@@ -271,7 +274,9 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
           evidenceType: "operating-permit",
           requirementReason:
             "Replacement evidence requested by the review team.",
-          mediaAssetId: (await createPrivateEvidenceAsset(user.id, organization.id)).id
+          mediaAssetId: (
+            await createPrivateEvidenceAsset(user.id, organization.id)
+          ).id
         }
       ]
     });
@@ -459,7 +464,10 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
   it("rejects evidence assets from another organization", async () => {
     const applicant = await createApplicant();
     const other = await createApplicant();
-    const foreignAsset = await createPrivateEvidenceAsset(other.user.id, other.organization.id);
+    const foreignAsset = await createPrivateEvidenceAsset(
+      other.user.id,
+      other.organization.id
+    );
 
     await expect(
       submitProviderApplication({
@@ -467,15 +475,19 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
         applicantUserId: applicant.user.id,
         category: "ACCOMMODATION",
         serviceDescription: "We operate serviced apartments for short stays.",
-        supplyAuthorityStatement: "Our organization owns and directly operates these apartments.",
+        supplyAuthorityStatement:
+          "Our organization owns and directly operates these apartments.",
         supplyAuthorityAttested: true,
         termsAccepted: true,
         locations: [{ city: "Ile-Ife", state: "Osun", country: "Nigeria" }],
-        evidence: [{
-          evidenceType: "operating-permit",
-          requirementReason: "The operating permit is required for this accommodation service.",
-          mediaAssetId: foreignAsset.id
-        }]
+        evidence: [
+          {
+            evidenceType: "operating-permit",
+            requirementReason:
+              "The operating permit is required for this accommodation service.",
+            mediaAssetId: foreignAsset.id
+          }
+        ]
       })
     ).rejects.toMatchObject({ code: "VYBE_PROVIDER_EVIDENCE_ASSET_INVALID" });
   });
@@ -496,7 +508,9 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
     expect(asset).not.toHaveProperty("secureUrl");
 
     const outsider = await prisma.user.create({
-      data: { email: `vybe-evidence-outsider-${crypto.randomUUID()}@events.test` }
+      data: {
+        email: `vybe-evidence-outsider-${crypto.randomUUID()}@events.test`
+      }
     });
     await expect(
       getProviderEvidenceForApplicantDownload({
@@ -508,7 +522,10 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
     ).rejects.toMatchObject({ code: "VYBE_PROVIDER_EVIDENCE_ACCESS_DENIED" });
 
     const audits = await prisma.auditLog.findMany({
-      where: { resourceId: evidence.id, action: "vybe.provider_evidence.download" },
+      where: {
+        resourceId: evidence.id,
+        action: "vybe.provider_evidence.download"
+      },
       select: { outcome: true },
       orderBy: { occurredAt: "asc" }
     });
@@ -522,7 +539,8 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
       data: {
         applicationId: application.id,
         evidenceType: "operating-permit",
-        requirementReason: "A valid operating permit is required for this provider category.",
+        requirementReason:
+          "A valid operating permit is required for this provider category.",
         legacyStorageReference: "untrusted://legacy-evidence",
         legacyStatusSnapshot: "ACCEPTED",
         status: "REUPLOAD_REQUIRED"
@@ -541,5 +559,4 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
       })
     ).rejects.toMatchObject({ code: "VYBE_PROVIDER_EVIDENCE_REVIEW_REQUIRED" });
   });
-
 });

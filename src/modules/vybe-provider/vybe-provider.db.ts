@@ -21,7 +21,6 @@ const OPEN_APPLICATION_STATUSES: VybeProviderApplicationStatus[] = [
   "NEEDS_INFORMATION"
 ];
 
-
 async function assertPrivateEvidenceAssets(
   tx: Prisma.TransactionClient,
   organizationId: string,
@@ -30,7 +29,11 @@ async function assertPrivateEvidenceAssets(
   if (evidence.length === 0) return;
   const assetIds = evidence.map((item) => item.mediaAssetId);
   if (new Set(assetIds).size !== assetIds.length) {
-    throw new AppError("VYBE_PROVIDER_EVIDENCE_ASSET_DUPLICATE", "Each evidence file must be attached only once", 409);
+    throw new AppError(
+      "VYBE_PROVIDER_EVIDENCE_ASSET_DUPLICATE",
+      "Each evidence file must be attached only once",
+      409
+    );
   }
   const assets = await tx.mediaAsset.findMany({
     where: { id: { in: assetIds } },
@@ -48,7 +51,11 @@ async function assertPrivateEvidenceAssets(
     }
   });
   if (assets.length !== assetIds.length) {
-    throw new AppError("VYBE_PROVIDER_EVIDENCE_ASSET_INVALID", "One or more evidence files are unavailable", 422);
+    throw new AppError(
+      "VYBE_PROVIDER_EVIDENCE_ASSET_INVALID",
+      "One or more evidence files are unavailable",
+      422
+    );
   }
   for (const asset of assets) {
     if (
@@ -61,7 +68,11 @@ async function assertPrivateEvidenceAssets(
       !["IMAGE", "DOCUMENT"].includes(asset.resourceType) ||
       !["jpg", "png", "pdf"].includes(asset.format ?? "")
     ) {
-      throw new AppError("VYBE_PROVIDER_EVIDENCE_ASSET_INVALID", "Evidence files must be clean, active private assets belonging to this organization", 422);
+      throw new AppError(
+        "VYBE_PROVIDER_EVIDENCE_ASSET_INVALID",
+        "Evidence files must be clean, active private assets belonging to this organization",
+        422
+      );
     }
     const uploaderMembership = await tx.organizationMembership.findFirst({
       where: {
@@ -73,7 +84,11 @@ async function assertPrivateEvidenceAssets(
       select: { id: true }
     });
     if (!uploaderMembership) {
-      throw new AppError("VYBE_PROVIDER_EVIDENCE_UPLOADER_INVALID", "Evidence must be uploaded by an active organization owner or admin", 403);
+      throw new AppError(
+        "VYBE_PROVIDER_EVIDENCE_UPLOADER_INVALID",
+        "Evidence must be uploaded by an active organization owner or admin",
+        403
+      );
     }
   }
   const alreadyAttached = await tx.vybeProviderEvidence.findMany({
@@ -81,7 +96,11 @@ async function assertPrivateEvidenceAssets(
     select: { mediaAssetId: true }
   });
   if (alreadyAttached.length > 0) {
-    throw new AppError("VYBE_PROVIDER_EVIDENCE_ASSET_ALREADY_ATTACHED", "An evidence file cannot be reused across evidence records", 409);
+    throw new AppError(
+      "VYBE_PROVIDER_EVIDENCE_ASSET_ALREADY_ATTACHED",
+      "An evidence file cannot be reused across evidence records",
+      409
+    );
   }
 }
 
@@ -118,7 +137,11 @@ export async function submitProviderApplication(input: {
         userId: input.applicantUserId,
         allowedRoles: ["OWNER", "ADMIN"]
       });
-      await assertPrivateEvidenceAssets(tx, input.organizationId, input.evidence ?? []);
+      await assertPrivateEvidenceAssets(
+        tx,
+        input.organizationId,
+        input.evidence ?? []
+      );
 
       const providerProfile = await tx.vybeProviderProfile.findUnique({
         where: { organizationId: input.organizationId },
@@ -604,14 +627,20 @@ export async function addProviderApplicationEvidence(input: {
       userId: input.applicantUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
-    await assertPrivateEvidenceAssets(tx, application.organizationId, input.evidence);
+    await assertPrivateEvidenceAssets(
+      tx,
+      application.organizationId,
+      input.evidence
+    );
 
     for (const item of input.evidence) {
       await tx.vybeProviderEvidence.updateMany({
         where: {
           applicationId: application.id,
           evidenceType: item.evidenceType,
-          status: { in: ["PENDING", "ACCEPTED", "REJECTED", "REUPLOAD_REQUIRED"] }
+          status: {
+            in: ["PENDING", "ACCEPTED", "REJECTED", "REUPLOAD_REQUIRED"]
+          }
         },
         data: { status: "SUPERSEDED" }
       });
@@ -911,7 +940,10 @@ async function getProviderEvidenceForDownload(input: {
     let deniedReason: string | null = null;
     if (!evidence || evidence.applicationId !== input.applicationId) {
       deniedReason = "evidence_not_found";
-    } else if (input.organizationId && evidence.application.organizationId !== input.organizationId) {
+    } else if (
+      input.organizationId &&
+      evidence.application.organizationId !== input.organizationId
+    ) {
       deniedReason = "organization_scope_mismatch";
     } else if (!["PENDING", "ACCEPTED", "REJECTED"].includes(evidence.status)) {
       deniedReason = "evidence_not_available";
@@ -948,10 +980,17 @@ async function getProviderEvidenceForDownload(input: {
             status: "ACTIVE",
             scanStatus: "CLEAN"
           },
-          select: { id: true, publicId: true, resourceType: true, format: true, bytes: true }
+          select: {
+            id: true,
+            publicId: true,
+            resourceType: true,
+            format: true,
+            bytes: true
+          }
         })
       : null;
-    if (!asset && !deniedReason) deniedReason = "verified_private_asset_missing";
+    if (!asset && !deniedReason)
+      deniedReason = "verified_private_asset_missing";
 
     await tx.auditLog.create({
       data: {
@@ -975,13 +1014,25 @@ async function getProviderEvidenceForDownload(input: {
   if ("deniedReason" in result) {
     const notFound = result.deniedReason === "evidence_not_found";
     throw new AppError(
-      notFound ? "VYBE_PROVIDER_EVIDENCE_NOT_FOUND" : "VYBE_PROVIDER_EVIDENCE_ACCESS_DENIED",
-      notFound ? "Provider evidence was not found" : "You are not authorized to access this evidence",
+      notFound
+        ? "VYBE_PROVIDER_EVIDENCE_NOT_FOUND"
+        : "VYBE_PROVIDER_EVIDENCE_ACCESS_DENIED",
+      notFound
+        ? "Provider evidence was not found"
+        : "You are not authorized to access this evidence",
       notFound ? 404 : 403
     );
   }
-  if (!result.asset || !["IMAGE", "DOCUMENT"].includes(result.asset.resourceType) || !result.asset.format) {
-    throw new AppError("VYBE_PROVIDER_EVIDENCE_UNAVAILABLE", "Provider evidence is unavailable", 404);
+  if (
+    !result.asset ||
+    !["IMAGE", "DOCUMENT"].includes(result.asset.resourceType) ||
+    !result.asset.format
+  ) {
+    throw new AppError(
+      "VYBE_PROVIDER_EVIDENCE_UNAVAILABLE",
+      "Provider evidence is unavailable",
+      404
+    );
   }
   return result.asset as ProviderEvidenceAccessAsset;
 }
@@ -1025,4 +1076,3 @@ export async function recordProviderEvidenceAccessDenied(input: {
     }
   });
 }
-

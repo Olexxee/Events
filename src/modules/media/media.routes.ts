@@ -1,7 +1,10 @@
 import { Router } from "express";
 import { authenticateRequest } from "../identity/identity.authentication.js";
 import { requireAuthenticated } from "../../shared/middleware/authentication.js";
-import { uploadMediaController, uploadPrivateEvidenceController } from "./media.controller.js";
+import {
+  uploadMediaController,
+  uploadPrivateEvidenceController
+} from "./media.controller.js";
 import { processMediaMiddleware } from "./middleware/process-media.middleware.js";
 import { uploadMiddleware } from "./middleware/upload.middleware.js";
 import { privateEvidenceUploadMiddleware } from "./middleware/private-evidence-upload.middleware.js";
@@ -17,7 +20,6 @@ mediaRouter.post(
   processMediaMiddleware,
   uploadMediaController
 );
-
 
 mediaRouter.post(
   "/media/private-evidence/upload",

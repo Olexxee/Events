@@ -204,15 +204,21 @@ async function assertAccommodationCategoryAvailable(
   }
   const publishedContent = version.content;
   const content =
-    publishedContent && typeof publishedContent === "object" && !Array.isArray(publishedContent)
+    publishedContent &&
+    typeof publishedContent === "object" &&
+    !Array.isArray(publishedContent)
       ? (publishedContent as Record<string, Prisma.JsonValue>)
       : null;
   const location =
-    content?.location && typeof content.location === "object" && !Array.isArray(content.location)
+    content?.location &&
+    typeof content.location === "object" &&
+    !Array.isArray(content.location)
       ? (content.location as Record<string, Prisma.JsonValue>)
       : null;
   const attributes =
-    content?.attributes && typeof content.attributes === "object" && !Array.isArray(content.attributes)
+    content?.attributes &&
+    typeof content.attributes === "object" &&
+    !Array.isArray(content.attributes)
       ? (content.attributes as Record<string, Prisma.JsonValue>)
       : null;
   const publishedMaxOccupancy = Number(attributes?.maxOccupancy);
@@ -220,8 +226,9 @@ async function assertAccommodationCategoryAvailable(
     !location ||
     !attributes ||
     attributes.category !== "ACCOMMODATION" ||
-    String(attributes.roomCategory ?? "").trim().toLowerCase() !==
-      category.name.trim().toLowerCase() ||
+    String(attributes.roomCategory ?? "")
+      .trim()
+      .toLowerCase() !== category.name.trim().toLowerCase() ||
     !Number.isInteger(publishedMaxOccupancy) ||
     publishedMaxOccupancy < 1 ||
     publishedMaxOccupancy > category.maxOccupancy ||

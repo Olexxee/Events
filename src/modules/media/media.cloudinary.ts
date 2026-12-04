@@ -84,7 +84,6 @@ export function buildAuthenticatedDeliveryUrl(
   });
 }
 
-
 export function buildPrivateDownloadUrl(
   publicId: string,
   format: string,

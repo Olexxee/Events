@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { multipartMediaUploadSchema, privateEvidenceUploadSchema } from "../src/modules/media/media.validators.js";
+import {
+  multipartMediaUploadSchema,
+  privateEvidenceUploadSchema
+} from "../src/modules/media/media.validators.js";
 import { detectMediaFormat } from "../src/modules/media/media.utils.js";
 
 const organizationId = "7a7dbf1e-1b23-4f45-9f30-cc68a0d6f23b";
@@ -23,8 +26,12 @@ describe("shared media upload validation", () => {
   });
 
   it("accepts private evidence metadata with only an organization identifier", () => {
-    expect(privateEvidenceUploadSchema.safeParse({ organizationId }).success).toBe(true);
-    expect(privateEvidenceUploadSchema.safeParse({ organizationId: "bad" }).success).toBe(false);
+    expect(
+      privateEvidenceUploadSchema.safeParse({ organizationId }).success
+    ).toBe(true);
+    expect(
+      privateEvidenceUploadSchema.safeParse({ organizationId: "bad" }).success
+    ).toBe(false);
   });
 
   it("rejects invalid organization IDs, resource types and purposes", () => {

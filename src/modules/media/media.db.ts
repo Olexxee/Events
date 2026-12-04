@@ -133,8 +133,10 @@ export async function rejectPendingMediaAsset(id: string, ownerUserId: string) {
   });
 }
 
-
-export async function markMediaAssetScannedClean(id: string, ownerUserId: string) {
+export async function markMediaAssetScannedClean(
+  id: string,
+  ownerUserId: string
+) {
   return getPrismaClient().mediaAsset.updateMany({
     where: {
       id,
@@ -147,8 +149,10 @@ export async function markMediaAssetScannedClean(id: string, ownerUserId: string
   });
 }
 
-
-export async function markMediaAssetScanInfected(id: string, ownerUserId: string) {
+export async function markMediaAssetScanInfected(
+  id: string,
+  ownerUserId: string
+) {
   return getPrismaClient().mediaAsset.updateMany({
     where: {
       id,
