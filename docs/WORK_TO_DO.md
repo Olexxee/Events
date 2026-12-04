@@ -90,6 +90,7 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Audit remaining organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history in [docs/VYBE_PROVIDER_INVENTORY_LIFECYCLE_AUDIT.md](VYBE_PROVIDER_INVENTORY_LIFECYCLE_AUDIT.md).
 - [x] Add organization-scoped, cursor-paginated provider reads for quantity pools/allocation history (PR #95), time-slot occurrences/groups/resources/memberships (PR #97), and accommodation properties/categories/allocations/per-night adjustment history (current PR). All three inventory models now expose organization-scoped read contracts with cross-organization cursor checks and private-evidence metadata projection.
 - [ ] Add safe, versioned time-slot and accommodation supply lifecycle operations with hold/occupancy/commitment guards.
+- [ ] Complete time-slot lifecycle implementation in the active PR: expected-version occurrence updates, pause/resume, schedule and capacity guards, provider authorization, audit/outbox and PostgreSQL regression tests.
 - [ ] Add category-specific publish-readiness checks that verify actual inventory/supply and recheck readiness during publish; distinguish PUBLISHED from BOOKABLE.
 - [ ] Define event-association visibility and discovery rules before exposing EVENT_SPECIFIC or EVENT_ASSOCIATED provider controls.
 - [ ] Approve the nine provider/platform cancellation decisions in [docs/VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md](VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md).
