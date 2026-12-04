@@ -157,7 +157,10 @@ describe.skipIf(!enabled)(
         preBufferSeconds: 300,
         postBufferSeconds: 600,
         capacity,
-        mediaAssetId: await createPrivateEvidenceAsset(organization.id, user.id)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          organization.id,
+          user.id
+        )
       });
       return { userId: user.id, occurrenceId: occurrence.id };
     }
