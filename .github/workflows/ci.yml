@@ -44,6 +44,8 @@ jobs:
         run: npm run prisma:migrate:deploy
       - run: npm run typecheck
       - run: npm run lint
+      - name: Diagnose time-slot formatter output (non-mutating)
+        run: npx prettier src/modules/vybe-time-slots/vybe-time-slots.db.ts | diff -u src/modules/vybe-time-slots/vybe-time-slots.db.ts - || true
       - run: npm run format:check
       - run: npm test
       - run: npm run build
