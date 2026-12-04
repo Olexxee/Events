@@ -1,4 +1,5 @@
 name: One-time PR 91 formatter
+# Temporary formatting repair; remove after the formatter commit lands.
 
 on:
   push:
