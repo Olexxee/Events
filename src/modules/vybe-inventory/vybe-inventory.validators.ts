@@ -12,7 +12,7 @@ export const createVybeInventoryPoolSchema = z.object({
       offeringId: uuid,
       allocatedQuantity: positiveQuantity,
       reason: z.string().trim().min(15).max(1000),
-      evidenceReference: z.string().trim().min(5).max(1000)
+      mediaAssetId: uuid
     })
     .strict()
 });
@@ -29,7 +29,7 @@ export const adjustVybeInventoryAllocationSchema = z.object({
         .max(100000)
         .refine((value) => value !== 0),
       reason: z.string().trim().min(15).max(1000),
-      evidenceReference: z.string().trim().min(5).max(1000)
+      mediaAssetId: uuid
     })
     .strict()
 });

@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import {
+  adjustVybeInventoryAllocationSchema,
+  createVybeInventoryPoolSchema
+} from "../src/modules/vybe-inventory/vybe-inventory.validators.js";
+
+const organizationId = "11111111-1111-4111-8111-111111111111";
+const offeringId = "22222222-2222-4222-8222-222222222222";
+const mediaAssetId = "33333333-3333-4333-8333-333333333333";
+const poolId = "44444444-4444-4444-8444-444444444444";
+
+describe("Vybe quantity allocation evidence request contracts", () => {
+  it("accepts a UUID private media asset for initial allocation", () => {
+    expect(
+      createVybeInventoryPoolSchema.safeParse({
+        params: {},
+        query: {},
+        body: {
+          organizationId,
+          offeringId,
+          allocatedQuantity: 4,
+          reason: "Initial allocation backed by supplier record",
+          mediaAssetId
+        }
+      }).success
+    ).toBe(true);
+  });
+
+  it("rejects caller-supplied evidence references for initial allocation", () => {
+    expect(
+      createVybeInventoryPoolSchema.safeParse({
+        params: {},
+        query: {},
+        body: {
+          organizationId,
+          offeringId,
+          allocatedQuantity: 4,
+          reason: "Initial allocation backed by supplier record",
+          evidenceReference: "provider-register://allocation"
+        }
+      }).success
+    ).toBe(false);
+  });
+
+  it("accepts a UUID private media asset for allocation adjustments", () => {
+    expect(
+      adjustVybeInventoryAllocationSchema.safeParse({
+        params: { poolId },
+        query: {},
+        body: {
+          quantityDelta: -1,
+          reason: "Adjustment backed by updated supplier record",
+          mediaAssetId
+        }
+      }).success
+    ).toBe(true);
+  });
+
+  it("rejects caller-supplied evidence references for allocation adjustments", () => {
+    expect(
+      adjustVybeInventoryAllocationSchema.safeParse({
+        params: { poolId },
+        query: {},
+        body: {
+          quantityDelta: -1,
+          reason: "Adjustment backed by updated supplier record",
+          evidenceReference: "provider-register://adjustment"
+        }
+      }).success
+    ).toBe(false);
+  });
+});

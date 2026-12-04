@@ -1,6 +1,6 @@
 # Vybe Inventory Evidence — Domain Contract and Migration Plan
 
-**Status:** Shared evidence-ledger foundation implemented in [PR #89](https://github.com/Olexxee/Events/pull/89); food/beverage stock-movement evidence migration implemented in the current follow-up; other domain migrations pending  
+**Status:** Shared evidence-ledger foundation implemented in [PR #89](https://github.com/Olexxee/Events/pull/89); food/beverage stock-movement and quantity-pool allocation evidence migrations implemented in the current follow-up; other domain migrations pending  
 **Scope:** Provider stock, accommodation, time-slot and inventory-allocation evidence  
 **Prerequisite:** Private evidence backend in [PR #85](https://github.com/Olexxee/Events/pull/85) and upload/download rate limits in [PR #87](https://github.com/Olexxee/Events/pull/87)
 
@@ -17,13 +17,15 @@ Do not expose the provider inventory workspace or evidence-dependent inventory w
 - Food/beverage stock movements now accept an optional private mediaAssetId, validate and attach it through the shared evidence ledger in the same transaction, and compare the attachment during idempotent replay.
 - Historical stock movement evidenceReference values are preserved as LEGACY_UNVERIFIED ledger rows before the raw column is removed.
 - Stock movements without evidence remain valid; supplied evidence must be an active, clean private asset with the inventory evidence purpose.
-- Quantity-pool allocations, accommodation evidence and time-slot supply remain outstanding.
+- Quantity-pool allocation creation and adjustments now require a private media asset and attach it to the shared ledger in the same transaction.
+- Historical allocation references are preserved as `LEGACY_UNVERIFIED` ledger rows before the raw column is removed.
+- Accommodation evidence and time-slot supply remain outstanding.
 
 ## Current evidence-bearing operations
 
 | Domain | Current input/storage | Required behavior |
 |---|---|---|
-| Quantity-pool allocation | `VybeInventoryAllocation.evidenceReference` is required and persisted | New allocation and adjustment must attach private inventory evidence |
+| Quantity-pool allocation | Migrated to `VybeInventoryEvidence`; legacy strings retained only as `LEGACY_UNVERIFIED` | New allocation and adjustment require verified private inventory evidence |
 | Food/beverage stock movement | `VybeStockMovement.evidenceReference` is optional and persisted | Preserve optionality; if supplied, it must be a verified private asset |
 | Accommodation room capacity | `VybeAccommodationRoomCategory.physicalUnitCountEvidenceReference` is optional and persisted; publish readiness requires it | New capacity declaration/update must attach private evidence; legacy string alone must not satisfy readiness |
 | Accommodation allocation | `VybeAccommodationAllocation.evidenceReference` is required and persisted | New allocation must attach private evidence |
