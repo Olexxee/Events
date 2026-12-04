@@ -1,5 +1,106 @@
+import type { Prisma } from "@prisma/client";
+import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
+
+export async function assertPrivateEvidenceAssets(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  evidence: { mediaAssetId: string }[],
+  purpose: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE"
+) {
+  if (evidence.length === 0) return;
+  const prefix =
+    purpose === "VYBE_PROVIDER_EVIDENCE"
+      ? "VYBE_PROVIDER_EVIDENCE"
+      : "VYBE_INVENTORY_EVIDENCE";
+  const assetIds = evidence.map((item) => item.mediaAssetId);
+  if (new Set(assetIds).size !== assetIds.length) {
+    throw new AppError(
+      `${prefix}_ASSET_DUPLICATE`,
+      "Each evidence file must be attached only once",
+      409
+    );
+  }
+  const assets = await tx.mediaAsset.findMany({
+    where: { id: { in: assetIds } },
+    select: {
+      id: true,
+      organizationId: true,
+      ownerUserId: true,
+      owner: { select: { status: true } },
+      cloudinaryAssetId: true,
+      uploadedAt: true,
+      accessScope: true,
+      purpose: true,
+      status: true,
+      scanStatus: true,
+      resourceType: true,
+      format: true
+    }
+  });
+  if (assets.length !== assetIds.length) {
+    throw new AppError(
+      `${prefix}_ASSET_INVALID`,
+      "One or more evidence files are unavailable",
+      422
+    );
+  }
+  for (const asset of assets) {
+    if (
+      asset.organizationId !== organizationId ||
+      asset.owner.status !== "ACTIVE" ||
+      !asset.cloudinaryAssetId ||
+      !asset.uploadedAt ||
+      asset.accessScope !== "PRIVATE_EVIDENCE" ||
+      asset.purpose !== purpose ||
+      asset.status !== "ACTIVE" ||
+      asset.scanStatus !== "CLEAN" ||
+      !["IMAGE", "DOCUMENT"].includes(asset.resourceType) ||
+      !["jpg", "png", "pdf"].includes(asset.format ?? "")
+    ) {
+      throw new AppError(
+        `${prefix}_ASSET_INVALID`,
+        "Evidence files must be clean, active private assets belonging to this organization",
+        422
+      );
+    }
+  }
+  const uploaderMemberships = await tx.organizationMembership.findMany({
+    where: {
+      organizationId,
+      userId: { in: assets.map((asset) => asset.ownerUserId) },
+      status: "ACTIVE",
+      role: { in: ["OWNER", "ADMIN"] }
+    },
+    select: { userId: true }
+  });
+  const activeUploaderIds = new Set(
+    uploaderMemberships.map((membership) => membership.userId)
+  );
+  if (assets.some((asset) => !activeUploaderIds.has(asset.ownerUserId))) {
+    throw new AppError(
+      `${prefix}_UPLOADER_INVALID`,
+      "Evidence must be uploaded by an active organization owner or admin",
+      403
+    );
+  }
+  const providerAttachments = await tx.vybeProviderEvidence.findMany({
+    where: { mediaAssetId: { in: assetIds } },
+    select: { mediaAssetId: true }
+  });
+  const inventoryAttachments = await tx.vybeInventoryEvidence.findMany({
+    where: { mediaAssetId: { in: assetIds } },
+    select: { mediaAssetId: true }
+  });
+  if (providerAttachments.length > 0 || inventoryAttachments.length > 0) {
+    throw new AppError(
+      `${prefix}_ASSET_ALREADY_ATTACHED`,
+      "An evidence file cannot be reused across evidence records",
+      409
+    );
+  }
+}
 
 export async function createPendingMediaAsset(input: {
   id: string;

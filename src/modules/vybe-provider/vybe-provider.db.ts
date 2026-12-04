@@ -5,6 +5,7 @@ import type {
   VybeProviderApplicationStatus
 } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
+import { assertPrivateEvidenceAssets } from "../media/media.db.js";
 import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
 import {
   assertIndependentOrganizationReviewer,
@@ -20,93 +21,6 @@ const OPEN_APPLICATION_STATUSES: VybeProviderApplicationStatus[] = [
   "UNDER_REVIEW",
   "NEEDS_INFORMATION"
 ];
-
-async function assertPrivateEvidenceAssets(
-  tx: Prisma.TransactionClient,
-  organizationId: string,
-  evidence: { mediaAssetId: string }[]
-) {
-  if (evidence.length === 0) return;
-  const assetIds = evidence.map((item) => item.mediaAssetId);
-  if (new Set(assetIds).size !== assetIds.length) {
-    throw new AppError(
-      "VYBE_PROVIDER_EVIDENCE_ASSET_DUPLICATE",
-      "Each evidence file must be attached only once",
-      409
-    );
-  }
-  const assets = await tx.mediaAsset.findMany({
-    where: { id: { in: assetIds } },
-    select: {
-      id: true,
-      organizationId: true,
-      ownerUserId: true,
-      owner: { select: { status: true } },
-      cloudinaryAssetId: true,
-      uploadedAt: true,
-      accessScope: true,
-      purpose: true,
-      status: true,
-      scanStatus: true,
-      resourceType: true,
-      format: true
-    }
-  });
-  if (assets.length !== assetIds.length) {
-    throw new AppError(
-      "VYBE_PROVIDER_EVIDENCE_ASSET_INVALID",
-      "One or more evidence files are unavailable",
-      422
-    );
-  }
-  for (const asset of assets) {
-    if (
-      asset.organizationId !== organizationId ||
-      asset.owner.status !== "ACTIVE" ||
-      !asset.cloudinaryAssetId ||
-      !asset.uploadedAt ||
-      asset.accessScope !== "PRIVATE_EVIDENCE" ||
-      asset.purpose !== "VYBE_PROVIDER_EVIDENCE" ||
-      asset.status !== "ACTIVE" ||
-      asset.scanStatus !== "CLEAN" ||
-      !["IMAGE", "DOCUMENT"].includes(asset.resourceType) ||
-      !["jpg", "png", "pdf"].includes(asset.format ?? "")
-    ) {
-      throw new AppError(
-        "VYBE_PROVIDER_EVIDENCE_ASSET_INVALID",
-        "Evidence files must be clean, active private assets belonging to this organization",
-        422
-      );
-    }
-    const uploaderMembership = await tx.organizationMembership.findFirst({
-      where: {
-        organizationId,
-        userId: asset.ownerUserId,
-        status: "ACTIVE",
-        role: { in: ["OWNER", "ADMIN"] }
-      },
-      select: { id: true }
-    });
-    if (!uploaderMembership) {
-      throw new AppError(
-        "VYBE_PROVIDER_EVIDENCE_UPLOADER_INVALID",
-        "Evidence must be uploaded by an active organization owner or admin",
-        403
-      );
-    }
-  }
-  const alreadyAttached = await tx.vybeProviderEvidence.findMany({
-    where: { mediaAssetId: { in: assetIds } },
-    select: { mediaAssetId: true }
-  });
-  if (alreadyAttached.length > 0) {
-    throw new AppError(
-      "VYBE_PROVIDER_EVIDENCE_ASSET_ALREADY_ATTACHED",
-      "An evidence file cannot be reused across evidence records",
-      409
-    );
-  }
-}
 
 export async function submitProviderApplication(input: {
   organizationId: string;
@@ -144,7 +58,8 @@ export async function submitProviderApplication(input: {
       await assertPrivateEvidenceAssets(
         tx,
         input.organizationId,
-        input.evidence ?? []
+        input.evidence ?? [],
+        "VYBE_PROVIDER_EVIDENCE"
       );
 
       const providerProfile = await tx.vybeProviderProfile.findUnique({
@@ -634,7 +549,8 @@ export async function addProviderApplicationEvidence(input: {
     await assertPrivateEvidenceAssets(
       tx,
       application.organizationId,
-      input.evidence
+      input.evidence,
+      "VYBE_PROVIDER_EVIDENCE"
     );
 
     for (const item of input.evidence) {

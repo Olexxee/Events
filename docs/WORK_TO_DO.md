@@ -77,6 +77,7 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Audit Vybe customer, provider, inventory, booking and Commerce boundaries in [docs/VYBE_COMMERCE_INTEGRATION_AUDIT.md](VYBE_COMMERCE_INTEGRATION_AUDIT.md).
 - [x] Define a server-issued Vybe quote snapshot contract bound to the selected offering version, immutable variant price version, currency, quantity and quote expiry.
 - [x] Persist immutable quote/price snapshots; reject client-supplied prices. See the variant pricing and quote implementation PR for this phase.
+- [x] Add the typed Vybe inventory evidence ledger, one-file/one-evidence constraints and shared private-asset validator in backend PR #89.
 - [ ] Migrate inventory-operation evidence references to the private media contract using [docs/VYBE_INVENTORY_EVIDENCE_MIGRATION_DESIGN.md](VYBE_INVENTORY_EVIDENCE_MIGRATION_DESIGN.md). This covers quantity-pool allocations, stock movements, accommodation capacity/allocations/adjustments and time-slot supply evidence.
 - [ ] Complete remaining organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history.
 - [ ] Add category-specific publish-readiness checks that verify actual inventory/supply and recheck readiness during publish; distinguish PUBLISHED from BOOKABLE.

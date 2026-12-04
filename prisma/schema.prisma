@@ -511,6 +511,7 @@ model User {
   vybeApprovalsSuspended              VybeProviderApproval[]                  @relation("VybeApprovalSuspender")
   vybeApprovalsRevoked                VybeProviderApproval[]                  @relation("VybeApprovalRevoker")
   mediaAssetsOwned                    MediaAsset[]                             @relation("MediaAssetOwner")
+  vybeInventoryEvidenceCreated         VybeInventoryEvidence[]                  @relation("VybeInventoryEvidenceCreator")
   vybeOfferingsCreated                VybeOffering[]                          @relation("VybeOfferingCreator")
   vybeOfferingVersionsCreated         VybeOfferingVersion[]                   @relation("VybeOfferingVersionCreator")
   vybeCategoryActivations             VybeCategoryActivation[]                @relation("VybeCategoryActivationActor")
@@ -583,6 +584,7 @@ model Organization {
   eventAccessRequests      EventAccessRequest[]
   eventAccessGrants        EventAccessGrant[]
   vybeProviderProfile      VybeProviderProfile?
+  vybeInventoryEvidence    VybeInventoryEvidence[]
   vybeProviderApplications VybeProviderApplication[]
   vybeBookings             VybeBooking[]
   mediaAssets              MediaAsset[]
@@ -1792,6 +1794,7 @@ model MediaAsset {
   owner            User              @relation("MediaAssetOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
   attachments      MediaAttachment[]
   vybeEvidence     VybeProviderEvidence?
+  vybeInventoryEvidence VybeInventoryEvidence?
 
   @@index([organizationId, status, createdAt])
   @@index([ownerUserId, status, createdAt])
@@ -1831,4 +1834,59 @@ model ApiRateLimitBucket {
 
   @@index([expiresAt], map: "api_rate_limit_buckets_expires_at_idx")
   @@map("api_rate_limit_buckets")
+}
+
+
+enum VybeInventoryEvidenceResourceType {
+  INVENTORY_ALLOCATION
+  STOCK_MOVEMENT
+  ACCOMMODATION_ROOM_CATEGORY
+  ACCOMMODATION_ALLOCATION
+  ACCOMMODATION_ADJUSTMENT
+  TIME_SLOT_OCCURRENCE
+  TIME_SLOT_RESOURCE_GROUP
+  TIME_SLOT_RESOURCE
+  TIME_SLOT_RESOURCE_GROUP_MEMBER
+
+  @@map("vybe_inventory_evidence_resource_type")
+}
+
+enum VybeInventoryEvidencePurpose {
+  INVENTORY_ALLOCATION
+  STOCK_MOVEMENT
+  ACCOMMODATION_ROOM_CAPACITY
+  ACCOMMODATION_ALLOCATION
+  ACCOMMODATION_ADJUSTMENT
+  TIME_SLOT_SUPPLY
+
+  @@map("vybe_inventory_evidence_purpose")
+}
+
+enum VybeInventoryEvidenceStatus {
+  ACTIVE
+  SUPERSEDED
+  LEGACY_UNVERIFIED
+
+  @@map("vybe_inventory_evidence_status")
+}
+
+model VybeInventoryEvidence {
+  id               String                              @id @default(uuid()) @db.Uuid
+  organizationId   String                              @map("organization_id") @db.Uuid
+  resourceType     VybeInventoryEvidenceResourceType   @map("resource_type")
+  resourceId       String                              @map("resource_id") @db.Uuid
+  evidencePurpose  VybeInventoryEvidencePurpose        @map("evidence_purpose")
+  mediaAssetId     String?                             @unique @map("media_asset_id") @db.Uuid
+  legacyReference  String?                             @map("legacy_reference") @db.VarChar(2000)
+  status           VybeInventoryEvidenceStatus         @default(ACTIVE)
+  createdByUserId  String?                             @map("created_by_user_id") @db.Uuid
+  createdAt        DateTime                            @default(now()) @map("created_at") @db.Timestamptz(6)
+  supersededAt     DateTime?                           @map("superseded_at") @db.Timestamptz(6)
+  organization     Organization                        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  mediaAsset       MediaAsset?                         @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
+  createdBy        User?                               @relation("VybeInventoryEvidenceCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, resourceType, resourceId, status])
+  @@index([resourceType, resourceId, evidencePurpose, status])
+  @@map("vybe_inventory_evidence")
 }
