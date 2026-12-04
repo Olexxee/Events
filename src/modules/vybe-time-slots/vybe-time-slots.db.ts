@@ -4,6 +4,7 @@ import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
+import { createVybeInventoryEvidence } from "../vybe-inventory/vybe-inventory-evidence.db.js";
 
 function fail(code: string, message: string, status = 409): never {
   throw new AppError(code, message, status);
@@ -257,7 +258,7 @@ export async function createTimeSlotOccurrence(input: {
   postBufferSeconds: number;
   capacity?: number;
   resourceGroupId?: string;
-  supplyEvidenceReference: string;
+  mediaAssetId: string;
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
@@ -342,6 +343,14 @@ export async function createTimeSlotOccurrence(input: {
       },
       include: { capacity: true, resourceGroup: true }
     });
+    const evidence = await createVybeInventoryEvidence(tx, {
+      organizationId: offering.providerProfile.organizationId,
+      actorUserId: input.actorUserId,
+      resourceType: "TIME_SLOT_OCCURRENCE",
+      resourceId: occurrence.id,
+      evidencePurpose: "TIME_SLOT_SUPPLY",
+      mediaAssetId: input.mediaAssetId
+    });
     await recordSetupEvent(tx, {
       actorUserId: input.actorUserId,
       action: "vybe.time_slot_occurrence.created",
@@ -358,7 +367,7 @@ export async function createTimeSlotOccurrence(input: {
         serviceEndsAt: serviceEndsAt.toISOString(),
         blockedStartsAt: blockedStartsAt.toISOString(),
         blockedEndsAt: blockedEndsAt.toISOString(),
-        supplyEvidenceReference: input.supplyEvidenceReference
+        inventoryEvidenceId: evidence.id
       }
     });
     return occurrence;
@@ -371,7 +380,7 @@ export async function createTimeSlotResourceGroup(input: {
   name: string;
   validFrom?: string;
   validUntil?: string;
-  supplyEvidenceReference: string;
+  mediaAssetId: string;
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
@@ -396,6 +405,14 @@ export async function createTimeSlotResourceGroup(input: {
         ...(validUntil ? { validUntil } : {})
       }
     });
+    const evidence = await createVybeInventoryEvidence(tx, {
+      organizationId: offering.providerProfile.organizationId,
+      actorUserId: input.actorUserId,
+      resourceType: "TIME_SLOT_RESOURCE_GROUP",
+      resourceId: group.id,
+      evidencePurpose: "TIME_SLOT_SUPPLY",
+      mediaAssetId: input.mediaAssetId
+    });
     await recordSetupEvent(tx, {
       actorUserId: input.actorUserId,
       action: "vybe.time_slot_resource_group.created",
@@ -407,7 +424,7 @@ export async function createTimeSlotResourceGroup(input: {
         offeringId: offering.id,
         providerProfileId: offering.providerProfileId,
         name: group.name,
-        supplyEvidenceReference: input.supplyEvidenceReference
+        inventoryEvidenceId: evidence.id
       }
     });
     return group;
@@ -419,7 +436,7 @@ export async function createTimeSlotResource(input: {
   actorUserId: string;
   providerResourceKey: string;
   name: string;
-  supplyEvidenceReference: string;
+  mediaAssetId: string;
 }) {
   const prisma = getPrismaClient();
   try {
@@ -436,6 +453,14 @@ export async function createTimeSlotResource(input: {
           name: input.name
         }
       });
+      const evidence = await createVybeInventoryEvidence(tx, {
+        organizationId: offering.providerProfile.organizationId,
+        actorUserId: input.actorUserId,
+        resourceType: "TIME_SLOT_RESOURCE",
+        resourceId: resource.id,
+        evidencePurpose: "TIME_SLOT_SUPPLY",
+        mediaAssetId: input.mediaAssetId
+      });
       await recordSetupEvent(tx, {
         actorUserId: input.actorUserId,
         action: "vybe.time_slot_resource.created",
@@ -447,7 +472,7 @@ export async function createTimeSlotResource(input: {
           providerProfileId: offering.providerProfileId,
           offeringId: offering.id,
           providerResourceKey: resource.providerResourceKey,
-          supplyEvidenceReference: input.supplyEvidenceReference
+          inventoryEvidenceId: evidence.id
         }
       });
       return resource;
@@ -473,7 +498,7 @@ export async function addTimeSlotResourceGroupMember(input: {
   actorUserId: string;
   validFrom?: string;
   validUntil?: string;
-  supplyEvidenceReference: string;
+  mediaAssetId: string;
 }) {
   const prisma = getPrismaClient();
   try {
@@ -556,6 +581,14 @@ export async function addTimeSlotResourceGroupMember(input: {
           ...(validUntil ? { validUntil } : {})
         }
       });
+      const evidence = await createVybeInventoryEvidence(tx, {
+        organizationId: group.offering.providerProfile.organizationId,
+        actorUserId: input.actorUserId,
+        resourceType: "TIME_SLOT_RESOURCE_GROUP_MEMBER",
+        resourceId: member.id,
+        evidencePurpose: "TIME_SLOT_SUPPLY",
+        mediaAssetId: input.mediaAssetId
+      });
       await recordSetupEvent(tx, {
         actorUserId: input.actorUserId,
         action: "vybe.time_slot_resource_group.member_added",
@@ -568,7 +601,7 @@ export async function addTimeSlotResourceGroupMember(input: {
           resourceId: resource.id,
           validFrom: validFrom?.toISOString() ?? null,
           validUntil: validUntil?.toISOString() ?? null,
-          supplyEvidenceReference: input.supplyEvidenceReference
+          inventoryEvidenceId: evidence.id
         }
       });
       return member;
