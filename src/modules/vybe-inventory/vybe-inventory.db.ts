@@ -601,7 +601,7 @@ export async function listProviderInventoryPools(input: {
               where: { status: "PUBLISHED" },
               orderBy: { version: "desc" },
               take: 1,
-              select: { version: true, title: true }
+              select: { version: true, publishedAt: true }
             }
           }
         }
