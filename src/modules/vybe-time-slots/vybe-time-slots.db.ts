@@ -394,8 +394,9 @@ export async function updateProviderTimeSlotOccurrence(input: {
       where: { id: input.occurrenceId },
       include: { offering: { include: { providerProfile: true } } }
     });
-    if (!initial)
+    if (!initial) {
       fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
+    }
     if (
       initial.offering.providerProfile.organizationId !== input.organizationId
     ) {
@@ -409,14 +410,16 @@ export async function updateProviderTimeSlotOccurrence(input: {
     const locked = await tx.$queryRaw<Array<{ id: string }>>(
       Prisma.sql`SELECT id FROM vybe_time_slot_occurrences WHERE id = ${input.occurrenceId}::uuid FOR UPDATE`
     );
-    if (!locked.length)
+    if (!locked.length) {
       fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
+    }
     const current = await tx.vybeTimeSlotOccurrence.findUnique({
       where: { id: input.occurrenceId },
       include: { capacity: true, resourceGroup: true }
     });
-    if (!current)
+    if (!current) {
       fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
+    }
     if (current.version !== input.expectedVersion) {
       fail(
         "VYBE_TIME_SLOT_VERSION_CONFLICT",
@@ -493,7 +496,8 @@ export async function updateProviderTimeSlotOccurrence(input: {
         400
       );
     }
-    const preBufferSeconds = input.preBufferSeconds ?? current.preBufferSeconds;
+    const preBufferSeconds =
+      input.preBufferSeconds ?? current.preBufferSeconds;
     const postBufferSeconds =
       input.postBufferSeconds ?? current.postBufferSeconds;
     const blockedStartsAt = new Date(
