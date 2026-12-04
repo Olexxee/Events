@@ -5,7 +5,8 @@ const lifecycleBody = z
   .object({
     organizationId: uuid,
     status: z.enum(["ACTIVE", "PAUSED"]),
-    expectedLifecycleVersion: z.number().int().min(1)
+    expectedLifecycleVersion: z.number().int().min(1),
+    reason: z.string().trim().min(15).max(1000)
   })
   .strict();
 
