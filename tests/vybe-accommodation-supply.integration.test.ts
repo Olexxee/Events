@@ -281,7 +281,11 @@ describe.skipIf(!enabled)(
       expect(roomCategory.physicalUnitCount).toBe(12);
       expect(
         await prisma.vybeInventoryEvidence.findFirst({
-          where: { resourceId: roomCategory.id, evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY", status: "ACTIVE" }
+          where: {
+            resourceId: roomCategory.id,
+            evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY",
+            status: "ACTIVE"
+          }
         })
       ).not.toBeNull();
       expect(
