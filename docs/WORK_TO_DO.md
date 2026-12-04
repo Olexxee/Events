@@ -11,7 +11,7 @@ Updated: 2026-12-04
 - [x] Add immutable sellable variant commercial versions and server-issued NGN quote snapshots in this phase.
 - [x] Add quote-backed stock reservations bound to variant, location and immutable quote; implement idempotent creation, customer release and independent expiry sweep in this phase.
 - [x] Migrate food/beverage stock movement evidence to the shared private ledger in [PR #90](https://github.com/Olexxee/Events/pull/90).
-- [ ] Migrate quantity-pool allocation creation and adjustments to verified private evidence; preserve legacy references as unverified history (implementation under review in [PR #91](https://github.com/Olexxee/Events/pull/91)).
+- [x] Migrate quantity-pool allocation creation and adjustments to verified private evidence; preserve legacy references as unverified history in [PR #91](https://github.com/Olexxee/Events/pull/91) (implementation complete; CI/review pending).
 - [ ] Wire trusted Commerce commit/release and provider fulfilment only after the reservation contract is implemented; do not expose commit as a customer API.
 - [ ] Keep alcoholic beverages, delivery, event allocations, variable-weight items, batch/expiry tracking and payments out of this slice.
 
