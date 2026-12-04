@@ -10,7 +10,6 @@ const dateOnly = z
       !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
     );
   }, "Must be a valid calendar date");
-const evidenceReference = z.string().trim().min(5).max(1000);
 const reason = z.string().trim().min(10).max(1000);
 
 const specifications = z
@@ -53,7 +52,7 @@ export const createAccommodationRoomCategorySchema = z.object({
       description: z.string().trim().max(1000).optional(),
       maxOccupancy: z.number().int().min(1).max(30),
       physicalUnitCount: z.number().int().min(1).max(10000),
-      physicalUnitCountEvidenceReference: evidenceReference,
+      mediaAssetId: uuid,
       specifications,
       offeringId: uuid
     })
@@ -66,7 +65,7 @@ export const updateAccommodationCapacitySchema = z.object({
   body: z
     .object({
       physicalUnitCount: z.number().int().min(1).max(10000),
-      evidenceReference,
+      mediaAssetId: uuid,
       reason
     })
     .strict()
@@ -89,7 +88,7 @@ export const createAccommodationAllocationSchema = z.object({
           "Must include an explicit UTC offset"
         ),
       agreementReference: z.string().trim().min(5).max(500),
-      evidenceReference,
+      mediaAssetId: uuid,
       nights: z
         .array(
           z
@@ -117,7 +116,7 @@ export const adjustAccommodationAllocationNightSchema = z.object({
         .max(10000)
         .refine((value) => value !== 0),
       reason,
-      evidenceReference
+      mediaAssetId: uuid
     })
     .strict()
 });
@@ -128,7 +127,7 @@ export const releaseAccommodationAllocationSchema = z.object({
   body: z
     .object({
       reason,
-      evidenceReference
+      mediaAssetId: uuid
     })
     .strict()
 });

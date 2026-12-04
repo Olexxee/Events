@@ -7,6 +7,7 @@ import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
 import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 import { expireAccommodationHoldsInTransaction } from "./vybe-accommodation.holds.db.js";
+import { createVybeInventoryEvidence } from "../vybe-inventory/vybe-inventory-evidence.db.js";
 
 const PROVIDER_TERMS_VERSION = "vybe-provider-v1";
 
@@ -449,7 +450,7 @@ export async function createAccommodationRoomCategory(input: {
   description?: string | undefined;
   maxOccupancy: number;
   physicalUnitCount: number;
-  physicalUnitCountEvidenceReference: string;
+  mediaAssetId: string;
   specifications: Prisma.InputJsonObject;
   offeringId: string;
 }) {
@@ -556,11 +557,18 @@ export async function createAccommodationRoomCategory(input: {
         ...(input.description ? { description: input.description } : {}),
         maxOccupancy: input.maxOccupancy,
         physicalUnitCount: input.physicalUnitCount,
-        physicalUnitCountEvidenceReference:
-          input.physicalUnitCountEvidenceReference,
+
         specifications: input.specifications,
         offeringId: offering.id
       }
+    });
+    const evidence = await createVybeInventoryEvidence(tx, {
+      organizationId: property.providerProfile.organizationId,
+      actorUserId: input.actorUserId,
+      resourceType: "ACCOMMODATION_ROOM_CATEGORY",
+      resourceId: category.id,
+      evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY",
+      mediaAssetId: input.mediaAssetId
     });
     await recordSupplyEvent(tx, {
       actorUserId: input.actorUserId,
@@ -575,8 +583,7 @@ export async function createAccommodationRoomCategory(input: {
         roomCategoryId: category.id,
         offeringId: offering.id,
         physicalUnitCount: input.physicalUnitCount,
-        physicalUnitCountEvidenceReference:
-          input.physicalUnitCountEvidenceReference,
+        evidenceId: evidence.id,
         maxOccupancy: input.maxOccupancy
       }
     });
@@ -588,7 +595,7 @@ export async function updateAccommodationPhysicalCapacity(input: {
   roomCategoryId: string;
   actorUserId: string;
   physicalUnitCount: number;
-  evidenceReference: string;
+  mediaAssetId: string;
   reason: string;
 }) {
   const prisma = getPrismaClient();
@@ -619,8 +626,16 @@ export async function updateAccommodationPhysicalCapacity(input: {
       where: { id: category.id },
       data: {
         physicalUnitCount: input.physicalUnitCount,
-        physicalUnitCountEvidenceReference: input.evidenceReference
+
       }
+    });
+    const evidence = await createVybeInventoryEvidence(tx, {
+      organizationId: category.providerProfile.organizationId,
+      actorUserId: input.actorUserId,
+      resourceType: "ACCOMMODATION_ROOM_CATEGORY",
+      resourceId: category.id,
+      evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY",
+      mediaAssetId: input.mediaAssetId
     });
     await recordSupplyEvent(tx, {
       actorUserId: input.actorUserId,
@@ -634,7 +649,7 @@ export async function updateAccommodationPhysicalCapacity(input: {
         roomCategoryId: category.id,
         previousPhysicalUnitCount: category.physicalUnitCount,
         physicalUnitCount: updated.physicalUnitCount,
-        evidenceReference: input.evidenceReference,
+        evidenceId: evidence.id,
         reason: input.reason
       }
     });
@@ -649,7 +664,7 @@ export async function createAccommodationAllocation(input: {
   endDate: string;
   releaseCutoffLocal: string;
   agreementReference: string;
-  evidenceReference: string;
+  mediaAssetId: string;
   nights: { stayDate: string; allocatedQuantity: number }[];
 }) {
   const prisma = getPrismaClient();
@@ -699,7 +714,10 @@ export async function createAccommodationAllocation(input: {
     }
     if (
       category.physicalUnitCount === null ||
-      !category.physicalUnitCountEvidenceReference
+      !(await tx.vybeInventoryEvidence.findFirst({
+        where: { organizationId: category.providerProfile.organizationId, resourceType: "ACCOMMODATION_ROOM_CATEGORY", resourceId: category.id, evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY", status: "ACTIVE", mediaAssetId: { not: null } },
+        select: { id: true }
+      }))
     ) {
       fail(
         "VYBE_ACCOMMODATION_CAPACITY_EVIDENCE_REQUIRED",
@@ -727,9 +745,17 @@ export async function createAccommodationAllocation(input: {
         releaseCutoffTimezone: category.property.timezone,
         agreementReference: input.agreementReference,
         termsVersion: PROVIDER_TERMS_VERSION,
-        evidenceReference: input.evidenceReference,
         createdByUserId: input.actorUserId
       }
+    });
+
+    const evidence = await createVybeInventoryEvidence(tx, {
+      organizationId: category.providerProfile.organizationId,
+      actorUserId: input.actorUserId,
+      resourceType: "ACCOMMODATION_ALLOCATION",
+      resourceId: allocation.id,
+      evidencePurpose: "ACCOMMODATION_ALLOCATION",
+      mediaAssetId: input.mediaAssetId
     });
 
     await tx.vybeAccommodationAllocationNight.createMany({
@@ -751,8 +777,7 @@ export async function createAccommodationAllocation(input: {
         allocationNightId: night.id,
         actorUserId: input.actorUserId,
         quantityDelta: night.allocatedQuantity,
-        reason: "Initial provider-evidenced allocation",
-        evidenceReference: input.evidenceReference
+        reason: "Initial provider-evidenced allocation"
       }))
     });
 
@@ -779,7 +804,7 @@ export async function createAccommodationAllocation(input: {
         releaseCutoffLocal: input.releaseCutoffLocal,
         releaseCutoffTimezone: category.property.timezone,
         agreementReference: input.agreementReference,
-        evidenceReference: input.evidenceReference
+        evidenceId: evidence.id
       }
     });
 
@@ -795,7 +820,7 @@ export async function adjustAccommodationAllocationNight(input: {
   actorUserId: string;
   quantityDelta: number;
   reason: string;
-  evidenceReference: string;
+  mediaAssetId: string;
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
@@ -889,9 +914,16 @@ export async function adjustAccommodationAllocationNight(input: {
         allocationNightId: current.id,
         actorUserId: input.actorUserId,
         quantityDelta: input.quantityDelta,
-        reason: input.reason,
-        evidenceReference: input.evidenceReference
+        reason: input.reason
       }
+    });
+    const evidence = await createVybeInventoryEvidence(tx, {
+      organizationId: initial.allocation.roomCategory.providerProfile.organizationId,
+      actorUserId: input.actorUserId,
+      resourceType: "ACCOMMODATION_ADJUSTMENT",
+      resourceId: adjustment.id,
+      evidencePurpose: "ACCOMMODATION_ADJUSTMENT",
+      mediaAssetId: input.mediaAssetId
     });
     await recordSupplyEvent(tx, {
       actorUserId: input.actorUserId,
@@ -910,7 +942,7 @@ export async function adjustAccommodationAllocationNight(input: {
         allocatedQuantity: updated.allocatedQuantity,
         quantityDelta: input.quantityDelta,
         reason: input.reason,
-        evidenceReference: input.evidenceReference
+        evidenceId: evidence.id
       }
     });
     return { allocationNight: updated, adjustment };
@@ -921,7 +953,7 @@ export async function releaseAccommodationAllocation(input: {
   allocationId: string;
   actorUserId: string;
   reason: string;
-  evidenceReference: string;
+  mediaAssetId: string;
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
@@ -989,6 +1021,14 @@ export async function releaseAccommodationAllocation(input: {
       where: { id: allocation.id },
       data: { status: "RELEASED" }
     });
+    const evidence = await createVybeInventoryEvidence(tx, {
+      organizationId: allocation.roomCategory.providerProfile.organizationId,
+      actorUserId: input.actorUserId,
+      resourceType: "ACCOMMODATION_ALLOCATION",
+      resourceId: allocation.id,
+      evidencePurpose: "ACCOMMODATION_ADJUSTMENT",
+      mediaAssetId: input.mediaAssetId
+    });
     await recordSupplyEvent(tx, {
       actorUserId: input.actorUserId,
       action: "vybe.accommodation.allocation_released",
@@ -1001,7 +1041,7 @@ export async function releaseAccommodationAllocation(input: {
         allocationId: allocation.id,
         roomCategoryId: allocation.roomCategoryId,
         reason: input.reason,
-        evidenceReference: input.evidenceReference
+        evidenceId: evidence.id
       }
     });
     return updated;

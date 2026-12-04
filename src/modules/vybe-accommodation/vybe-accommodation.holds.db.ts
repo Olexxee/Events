@@ -159,7 +159,6 @@ async function assertAccommodationCategoryAvailable(
     category.status !== "ACTIVE" ||
     category.property.status !== "ACTIVE" ||
     category.physicalUnitCount === null ||
-    !category.physicalUnitCountEvidenceReference ||
     category.offering.status !== "PUBLISHED" ||
     category.offering.category !== "ACCOMMODATION" ||
     !category.offering.currentPublishedVersion
@@ -170,6 +169,25 @@ async function assertAccommodationCategoryAvailable(
       404
     );
   }
+  const activeCapacityEvidence = await tx.vybeInventoryEvidence.findFirst({
+    where: {
+      organizationId: category.providerProfile.organizationId,
+      resourceType: "ACCOMMODATION_ROOM_CATEGORY",
+      resourceId: category.id,
+      evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY",
+      status: "ACTIVE",
+      mediaAssetId: { not: null }
+    },
+    select: { id: true }
+  });
+  if (!activeCapacityEvidence) {
+    fail(
+      "VYBE_ACCOMMODATION_UNAVAILABLE",
+      "This accommodation has no active verified room-capacity evidence",
+      404
+    );
+  }
+
   if (category.providerProfile.organization.status !== "ACTIVE") {
     fail(
       "VYBE_PROVIDER_INACTIVE",
@@ -637,12 +655,28 @@ export async function createAccommodationHold(input: {
         lockedCategory.status !== "ACTIVE" ||
         lockedCategory.property.status !== "ACTIVE" ||
         lockedCategory.physicalUnitCount === null ||
-        !lockedCategory.physicalUnitCountEvidenceReference ||
         lockedCategory.offeringId !== category.offeringId
       ) {
         fail(
           "VYBE_ACCOMMODATION_UNAVAILABLE",
           "This accommodation is not currently available",
+          404
+        );
+      }
+      const lockedCapacityEvidence = await tx.vybeInventoryEvidence.findFirst({
+        where: {
+          resourceType: "ACCOMMODATION_ROOM_CATEGORY",
+          resourceId: lockedCategory.id,
+          evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY",
+          status: "ACTIVE",
+          mediaAssetId: { not: null }
+        },
+        select: { id: true }
+      });
+      if (!lockedCapacityEvidence) {
+        fail(
+          "VYBE_ACCOMMODATION_UNAVAILABLE",
+          "This accommodation has no active verified room-capacity evidence",
           404
         );
       }
