@@ -34,6 +34,14 @@ import {
   createVybeStockQuoteSchema
 } from "./vybe-commercial.validators.js";
 import {
+  setVybeFulfilmentLocationStatusController,
+  setVybeSellableVariantStatusController
+} from "./vybe-stock-lifecycle.controller.js";
+import {
+  setVybeFulfilmentLocationStatusSchema,
+  setVybeSellableVariantStatusSchema
+} from "./vybe-stock-lifecycle.validators.js";
+import {
   listVybeProviderLocationsController,
   listVybeProviderVariantsController,
   listVybeStockMovementsController
@@ -113,6 +121,20 @@ vybeInventoryRouter.get(
   requireAuthenticated,
   validateRequest(listVybeProviderStockSchema),
   listVybeProviderStockController
+);
+vybeInventoryRouter.patch(
+  "/vybe/inventory/locations/:locationId/status",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(setVybeFulfilmentLocationStatusSchema),
+  setVybeFulfilmentLocationStatusController
+);
+vybeInventoryRouter.patch(
+  "/vybe/inventory/variants/:variantId/status",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(setVybeSellableVariantStatusSchema),
+  setVybeSellableVariantStatusController
 );
 vybeInventoryRouter.post(
   "/vybe/inventory/locations",
