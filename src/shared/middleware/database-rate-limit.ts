@@ -17,7 +17,11 @@ export function databaseRateLimit(
     try {
       const subjectId = req.auth?.subjectId;
       if (!subjectId) {
-        throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
+        throw new AppError(
+          "UNAUTHENTICATED",
+          "Authentication is required",
+          401
+        );
       }
 
       const now = new Date();
