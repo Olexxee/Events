@@ -153,7 +153,10 @@ describe.skipIf(!enabled)(
         offeringId: offering.id,
         actorUserId: user.id,
         name: `Dining resources ${suffix}`,
-        mediaAssetId: await createPrivateEvidenceAsset(organization.id, user.id)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          organization.id,
+          user.id
+        )
       });
       const resources: string[] = [];
       for (let index = 0; index < (input.resourceCount ?? 1); index += 1) {
@@ -162,13 +165,19 @@ describe.skipIf(!enabled)(
           actorUserId: user.id,
           providerResourceKey: `table-${index}-${suffix}`,
           name: `Table ${index + 1}`,
-          mediaAssetId: await createPrivateEvidenceAsset(organization.id, user.id)
+          mediaAssetId: await createPrivateEvidenceAsset(
+            organization.id,
+            user.id
+          )
         });
         await addTimeSlotResourceGroupMember({
           groupId: group.id,
           resourceId: resource.id,
           actorUserId: user.id,
-          mediaAssetId: await createPrivateEvidenceAsset(organization.id, user.id)
+          mediaAssetId: await createPrivateEvidenceAsset(
+            organization.id,
+            user.id
+          )
         });
         resources.push(resource.id);
       }
@@ -195,7 +204,10 @@ describe.skipIf(!enabled)(
           postBufferSeconds:
             options.postBufferSeconds ?? input.postBufferSeconds ?? 0,
           resourceGroupId: group.id,
-          mediaAssetId: await createPrivateEvidenceAsset(organization.id, user.id)
+          mediaAssetId: await createPrivateEvidenceAsset(
+            organization.id,
+            user.id
+          )
         });
       }
 
