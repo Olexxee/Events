@@ -962,30 +962,15 @@ describe.skipIf(!enabled)(
         reason: "Provider reconciled one additional available room.",
         mediaAssetId: await createEvidenceAsset(fixture)
       });
-      const activeHold = await prisma.vybeAccommodationHold.create({
-        data: {
+      await withAccommodationActivation(fixture.user.id, async () => {
+        await createAccommodationHold({
           roomCategoryId: roomCategory.id,
           userId: fixture.user.id,
-          idempotencyKey: `provider-read-hold-${crypto.randomUUID()}`,
-          requestHash: "c".repeat(64),
-          checkInDate: new Date("2027-06-10T00:00:00.000Z"),
-          checkOutDate: new Date("2027-06-11T00:00:00.000Z"),
+          checkInDate: "2027-06-10",
+          checkOutDate: "2027-06-11",
           roomQuantity: 2,
-          expiresAt: new Date(Date.now() + 5 * 60 * 1000),
-          snapshot: {}
-        }
-      });
-      await prisma.vybeAccommodationHoldNight.create({
-        data: {
-          holdId: activeHold.id,
-          allocationNightId: firstNight.id,
-          roomCategoryId: roomCategory.id,
-          stayDate: firstNight.stayDate,
-          quantity: 2,
-          releaseCutoffAtSnapshot: allocation.releaseCutoffAt,
-          releaseCutoffLocalSnapshot: allocation.releaseCutoffLocal,
-          releaseCutoffTimezoneSnapshot: allocation.releaseCutoffTimezone
-        }
+          idempotencyKey: `provider-read-hold-${crypto.randomUUID()}`
+        });
       });
 
       const query = {
