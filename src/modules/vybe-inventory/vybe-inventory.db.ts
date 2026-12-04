@@ -4,6 +4,7 @@ import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
+import { createVybeInventoryEvidence } from "./vybe-inventory-evidence.db.js";
 
 function fail(code: string, message: string, status = 409): never {
   throw new AppError(code, message, status);
@@ -205,7 +206,7 @@ export async function createInventoryPool(input: {
   actorUserId: string;
   allocatedQuantity: number;
   reason: string;
-  evidenceReference: string;
+  mediaAssetId: string;
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
@@ -225,16 +226,24 @@ export async function createInventoryPool(input: {
     const pool = await tx.vybeInventoryPool.create({
       data: {
         offeringId: input.offeringId,
-        allocatedQuantity: input.allocatedQuantity,
-        allocations: {
-          create: {
-            actorUserId: input.actorUserId,
-            quantityDelta: input.allocatedQuantity,
-            reason: input.reason,
-            evidenceReference: input.evidenceReference
-          }
-        }
+        allocatedQuantity: input.allocatedQuantity
       }
+    });
+    const allocation = await tx.vybeInventoryAllocation.create({
+      data: {
+        poolId: pool.id,
+        actorUserId: input.actorUserId,
+        quantityDelta: input.allocatedQuantity,
+        reason: input.reason
+      }
+    });
+    const evidence = await createVybeInventoryEvidence(tx, {
+      organizationId: input.organizationId,
+      actorUserId: input.actorUserId,
+      resourceType: "INVENTORY_ALLOCATION",
+      resourceId: allocation.id,
+      evidencePurpose: "INVENTORY_ALLOCATION",
+      mediaAssetId: input.mediaAssetId
     });
     await recordInventoryEvent(tx, {
       actorUserId: input.actorUserId,
@@ -246,7 +255,8 @@ export async function createInventoryPool(input: {
       key: `vybe.inventory.pool:${pool.id}:created`,
       payload: {
         offeringId: input.offeringId,
-        allocatedQuantity: input.allocatedQuantity
+        allocatedQuantity: input.allocatedQuantity,
+        evidenceId: evidence.id
       }
     });
     return pool;
@@ -258,7 +268,7 @@ export async function adjustInventoryAllocation(input: {
   actorUserId: string;
   quantityDelta: number;
   reason: string;
-  evidenceReference: string;
+  mediaAssetId: string;
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
@@ -302,14 +312,21 @@ export async function adjustInventoryAllocation(input: {
       where: { id: pool.id },
       data: { allocatedQuantity: nextAllocation }
     });
-    await tx.vybeInventoryAllocation.create({
+    const allocation = await tx.vybeInventoryAllocation.create({
       data: {
         poolId: pool.id,
         actorUserId: input.actorUserId,
         quantityDelta: input.quantityDelta,
-        reason: input.reason,
-        evidenceReference: input.evidenceReference
+        reason: input.reason
       }
+    });
+    const evidence = await createVybeInventoryEvidence(tx, {
+      organizationId: pool.offering.providerProfile.organizationId,
+      actorUserId: input.actorUserId,
+      resourceType: "INVENTORY_ALLOCATION",
+      resourceId: allocation.id,
+      evidencePurpose: "INVENTORY_ALLOCATION",
+      mediaAssetId: input.mediaAssetId
     });
     await recordInventoryEvent(tx, {
       actorUserId: input.actorUserId,
@@ -323,7 +340,7 @@ export async function adjustInventoryAllocation(input: {
         quantityDelta: input.quantityDelta,
         allocatedQuantity: nextAllocation,
         reason: input.reason,
-        evidenceReference: input.evidenceReference
+        evidenceId: evidence.id
       }
     });
     return updated;

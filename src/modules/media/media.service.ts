@@ -152,6 +152,7 @@ export async function uploadMedia(input: {
 export async function uploadPrivateEvidence(input: {
   organizationId: string;
   ownerUserId: string;
+  purpose: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE";
   file: Express.Multer.File;
 }) {
   const detected = detectMediaFormat(input.file.buffer);
@@ -188,7 +189,7 @@ export async function uploadPrivateEvidence(input: {
     organizationId: input.organizationId,
     ownerUserId: input.ownerUserId,
     resourceType: detected.resourceType,
-    purpose: "VYBE_PROVIDER_EVIDENCE",
+    purpose: input.purpose,
     accessScope: "PRIVATE_EVIDENCE",
     scanStatus: "PENDING",
     publicId,

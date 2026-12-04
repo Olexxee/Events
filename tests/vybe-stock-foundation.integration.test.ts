@@ -35,6 +35,29 @@ describe.skipIf(!enabled)(
     let variantId: string;
     let locationId: string;
 
+    async function createPrivateInventoryEvidenceAsset() {
+      const now = new Date();
+      const asset = await prisma.mediaAsset.create({
+        data: {
+          organizationId,
+          ownerUserId: ownerId,
+          resourceType: "DOCUMENT",
+          purpose: "VYBE_INVENTORY_EVIDENCE",
+          accessScope: "PRIVATE_EVIDENCE",
+          scanStatus: "CLEAN",
+          status: "ACTIVE",
+          publicId: `events/organizations/${organizationId}/vybe/private-evidence/${crypto.randomUUID()}`,
+          cloudinaryAssetId: `test-${crypto.randomUUID()}`,
+          secureUrl: null,
+          format: "pdf",
+          bytes: 1024,
+          expiresAt: new Date(now.getTime() + 60 * 60 * 1000),
+          uploadedAt: now
+        }
+      });
+      return asset.id;
+    }
+
     beforeAll(async () => {
       await connectDatabase();
     });
@@ -995,5 +1018,41 @@ describe.skipIf(!enabled)(
         code: "ORGANIZATION_AUTHORITY_REQUIRED"
       });
     });
+    it("attaches private evidence to stock movements and exposes safe metadata", async () => {
+      const mediaAssetId = await createPrivateInventoryEvidenceAsset();
+      const input = {
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        movementType: "RECEIPT" as const,
+        quantity: 5,
+        idempotencyKey: `private-evidence-${crypto.randomUUID()}`,
+        reason: "Verified provider stock receipt",
+        mediaAssetId
+      };
+
+      const first = await recordVybeStockMovement(input);
+      const retry = await recordVybeStockMovement(input);
+      const listed = await listVybeStockMovements({
+        organizationId,
+        actorUserId: ownerId,
+        limit: 20
+      });
+      const listedMovement = listed.items.find(
+        (item) => item.id === first.movement.id
+      );
+
+      expect(first.evidence).toMatchObject({
+        status: "ACTIVE",
+        evidencePurpose: "STOCK_MOVEMENT"
+      });
+      expect(retry.evidence?.id).toBe(first.evidence?.id);
+      expect(listedMovement?.evidence).toMatchObject({
+        id: first.evidence?.id,
+        status: "ACTIVE"
+      });
+      expect(JSON.stringify(listed)).not.toContain(mediaAssetId);
+    });
+
   }
 );

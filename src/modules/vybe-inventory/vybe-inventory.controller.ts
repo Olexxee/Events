@@ -29,7 +29,7 @@ export const createVybeInventoryPoolController: RequestHandler = async (
         offeringId: string;
         allocatedQuantity: number;
         reason: string;
-        evidenceReference: string;
+        mediaAssetId: string;
       };
     }>(res).body;
     const pool = await createVybeInventoryPool({
@@ -56,7 +56,7 @@ export const adjustVybeInventoryAllocationController: RequestHandler = async (
       body: {
         quantityDelta: number;
         reason: string;
-        evidenceReference: string;
+        mediaAssetId: string;
       };
     }>(res).body;
     const pool = await adjustVybeInventoryAllocation({

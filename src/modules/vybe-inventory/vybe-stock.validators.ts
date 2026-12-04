@@ -56,7 +56,7 @@ export const recordVybeStockMovementSchema = z.object({
       quantity: z.number().int().min(1).max(100000),
       idempotencyKey: z.string().trim().min(16).max(128),
       reason: z.string().trim().min(15).max(1000),
-      evidenceReference: z.string().trim().min(5).max(1000).optional()
+      mediaAssetId: uuid.optional()
     })
     .strict()
 });

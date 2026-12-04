@@ -13,6 +13,11 @@ export const multipartMediaUploadSchema = z.object({
   ])
 });
 
-export const privateEvidenceUploadSchema = z.object({
-  organizationId: uuid
-});
+export const privateEvidenceUploadSchema = z
+  .object({
+    organizationId: uuid,
+    purpose: z
+      .enum(["VYBE_PROVIDER_EVIDENCE", "VYBE_INVENTORY_EVIDENCE"])
+      .default("VYBE_PROVIDER_EVIDENCE")
+  })
+  .strict();

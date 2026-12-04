@@ -1,6 +1,6 @@
 # Vybe Inventory Evidence — Domain Contract and Migration Plan
 
-**Status:** Shared evidence-ledger foundation implemented in [PR #89](https://github.com/Olexxee/Events/pull/89); domain migrations pending  
+**Status:** Shared evidence-ledger foundation in [PR #89](https://github.com/Olexxee/Events/pull/89); quantity-pool and stock-movement migration in [PR #90](https://github.com/Olexxee/Events/pull/90); accommodation and time-slot migrations pending  
 **Scope:** Provider stock, accommodation, time-slot and inventory-allocation evidence  
 **Prerequisite:** Private evidence backend in [PR #85](https://github.com/Olexxee/Events/pull/85) and upload/download rate limits in [PR #87](https://github.com/Olexxee/Events/pull/87)
 

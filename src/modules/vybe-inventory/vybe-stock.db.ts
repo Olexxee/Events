@@ -4,6 +4,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 import { assertOfferingCanTrade } from "./vybe-inventory.db.js";
+import { createVybeInventoryEvidence } from "./vybe-inventory-evidence.db.js";
 
 type StockMovementType =
   | "RECEIPT"
@@ -279,7 +280,7 @@ async function getIdempotentMovement(
     quantity: number;
     idempotencyKey: string;
     reason: string;
-    evidenceReference?: string;
+    mediaAssetId?: string;
   }
 ) {
   const existing = await tx.vybeStockMovement.findUnique({
@@ -293,14 +294,28 @@ async function getIdempotentMovement(
 
   if (!existing) return null;
 
+  const existingEvidence = await tx.vybeInventoryEvidence.findFirst({
+    where: {
+      resourceType: "STOCK_MOVEMENT",
+      resourceId: existing.id,
+      evidencePurpose: "STOCK_MOVEMENT",
+      status: "ACTIVE"
+    },
+    select: {
+      id: true,
+      mediaAssetId: true,
+      status: true,
+      evidencePurpose: true,
+      createdAt: true
+    }
+  });
   if (
     existing.variantId !== input.variantId ||
     existing.locationId !== input.locationId ||
     existing.movementType !== input.movementType ||
     existing.quantity !== input.quantity ||
     existing.reason !== normalized(input.reason) ||
-    existing.evidenceReference !==
-      (input.evidenceReference ? normalized(input.evidenceReference) : null)
+    (existingEvidence?.mediaAssetId ?? null) !== (input.mediaAssetId ?? null)
   ) {
     fail(
       "IDEMPOTENCY_KEY_REUSED",
@@ -311,7 +326,18 @@ async function getIdempotentMovement(
   const balance = await tx.vybeStockBalance.findUniqueOrThrow({
     where: { id: existing.balanceId }
   });
-  return { movement: existing, balance };
+  return {
+    movement: existing,
+    balance,
+    evidence: existingEvidence
+      ? {
+          id: existingEvidence.id,
+          status: existingEvidence.status,
+          evidencePurpose: existingEvidence.evidencePurpose,
+          createdAt: existingEvidence.createdAt
+        }
+      : null
+  };
 }
 
 export async function recordVybeStockMovement(input: {
@@ -322,7 +348,7 @@ export async function recordVybeStockMovement(input: {
   quantity: number;
   idempotencyKey: string;
   reason: string;
-  evidenceReference?: string;
+  mediaAssetId?: string;
 }) {
   const prisma = getPrismaClient();
 
@@ -497,12 +523,28 @@ export async function recordVybeStockMovement(input: {
           movementType: input.movementType,
           quantity: input.quantity,
           idempotencyKey: input.idempotencyKey,
-          reason: normalized(input.reason),
-          evidenceReference: input.evidenceReference
-            ? normalized(input.evidenceReference)
-            : null
+          reason: normalized(input.reason)
         }
       });
+
+      const evidenceRecord = input.mediaAssetId
+        ? await createVybeInventoryEvidence(tx, {
+            organizationId,
+            actorUserId: input.actorUserId,
+            resourceType: "STOCK_MOVEMENT",
+            resourceId: movement.id,
+            evidencePurpose: "STOCK_MOVEMENT",
+            mediaAssetId: input.mediaAssetId
+          })
+        : null;
+      const evidence = evidenceRecord
+        ? {
+            id: evidenceRecord.id,
+            status: evidenceRecord.status,
+            evidencePurpose: evidenceRecord.evidencePurpose,
+            createdAt: evidenceRecord.createdAt
+          }
+        : null;
 
       await recordStockEvent(tx, {
         actorUserId: input.actorUserId,
@@ -521,11 +563,12 @@ export async function recordVybeStockMovement(input: {
           movementType: input.movementType,
           quantity: input.quantity,
           onHandQuantity: updated.onHandQuantity,
-          quarantinedQuantity: updated.quarantinedQuantity
+          quarantinedQuantity: updated.quarantinedQuantity,
+          evidenceId: evidence?.id ?? null
         }
       });
 
-      return { movement, balance: updated };
+      return { movement, balance: updated, evidence };
     });
   } catch (error) {
     if (
@@ -663,7 +706,28 @@ export async function listVybeProviderLocations(input: {
       }
     });
     const hasMore = records.length > input.limit;
-    const items = hasMore ? records.slice(0, input.limit) : records;
+    const pageItems = hasMore ? records.slice(0, input.limit) : records;
+    const evidenceRows = await tx.vybeInventoryEvidence.findMany({
+      where: {
+        resourceType: "STOCK_MOVEMENT",
+        resourceId: { in: pageItems.map((record) => record.id) },
+        status: { in: ["ACTIVE", "LEGACY_UNVERIFIED"] }
+      },
+      select: {
+        id: true,
+        resourceId: true,
+        status: true,
+        evidencePurpose: true,
+        createdAt: true
+      }
+    });
+    const evidenceByMovementId = new Map(
+      evidenceRows.map((evidence) => [evidence.resourceId, evidence])
+    );
+    const items = pageItems.map((record) => ({
+      ...record,
+      evidence: evidenceByMovementId.get(record.id) ?? null
+    }));
     return {
       items,
       nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null,

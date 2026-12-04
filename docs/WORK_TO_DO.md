@@ -78,7 +78,9 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Define a server-issued Vybe quote snapshot contract bound to the selected offering version, immutable variant price version, currency, quantity and quote expiry.
 - [x] Persist immutable quote/price snapshots; reject client-supplied prices. See the variant pricing and quote implementation PR for this phase.
 - [x] Add the typed Vybe inventory evidence ledger, one-file/one-evidence constraints and shared private-asset validator in backend PR #89.
-- [ ] Migrate inventory-operation evidence references to the private media contract using [docs/VYBE_INVENTORY_EVIDENCE_MIGRATION_DESIGN.md](VYBE_INVENTORY_EVIDENCE_MIGRATION_DESIGN.md). This covers quantity-pool allocations, stock movements, accommodation capacity/allocations/adjustments and time-slot supply evidence.
+- [x] Migrate quantity-pool allocation and food/beverage stock-movement evidence to the private media ledger; legacy references are preserved as `LEGACY_UNVERIFIED` in backend PR #90.
+- [ ] Migrate accommodation capacity, allocations and adjustments to the private media ledger.
+- [ ] Migrate time-slot occurrence/resource/group-member supply evidence to the private media ledger.
 - [ ] Complete remaining organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history.
 - [ ] Add category-specific publish-readiness checks that verify actual inventory/supply and recheck readiness during publish; distinguish PUBLISHED from BOOKABLE.
 - [ ] Define event-association visibility and discovery rules before exposing EVENT_SPECIFIC or EVENT_ASSOCIATED provider controls.
