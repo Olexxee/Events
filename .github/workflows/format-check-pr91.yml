@@ -1,0 +1,24 @@
+name: One-time PR 91 format verification
+
+on:
+  push:
+    branches:
+      - feat/vybe-allocation-private-evidence
+    paths:
+      - .github/workflows/format-check-pr91.yml
+
+permissions:
+  contents: read
+
+jobs:
+  format-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/vybe-allocation-private-evidence
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
+      - run: npm run format:check
