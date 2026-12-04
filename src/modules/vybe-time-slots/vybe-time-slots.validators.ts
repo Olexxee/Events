@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const uuid = z.string().uuid();
-const evidenceReference = z.string().trim().min(5).max(1000);
+const mediaAssetId = uuid;
 const isoWithOffset = z
   .string()
   .regex(
@@ -28,7 +28,7 @@ export const createVybeTimeSlotOccurrenceSchema = z.object({
       postBufferSeconds: z.number().int().min(0).max(86400).default(0),
       capacity: z.number().int().min(1).max(100000).optional(),
       resourceGroupId: uuid.optional(),
-      supplyEvidenceReference: evidenceReference
+      mediaAssetId
     })
     .strict()
     .superRefine((value, context) => {
@@ -74,7 +74,7 @@ export const createVybeTimeSlotResourceGroupSchema = z.object({
       offeringId: uuid,
       name: z.string().trim().min(2).max(120),
       ...validityWindow,
-      supplyEvidenceReference: evidenceReference
+      mediaAssetId
     })
     .strict()
 });
@@ -87,7 +87,7 @@ export const createVybeTimeSlotResourceSchema = z.object({
       offeringId: uuid,
       providerResourceKey: z.string().trim().min(2).max(120),
       name: z.string().trim().min(2).max(160),
-      supplyEvidenceReference: evidenceReference
+      mediaAssetId
     })
     .strict()
 });
@@ -99,7 +99,7 @@ export const addVybeTimeSlotResourceGroupMemberSchema = z.object({
     .object({
       resourceId: uuid,
       ...validityWindow,
-      supplyEvidenceReference: evidenceReference
+      mediaAssetId
     })
     .strict()
 });
