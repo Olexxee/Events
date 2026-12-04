@@ -354,9 +354,7 @@ export async function recordVybeStockMovement(input: {
       });
       await assertOfferingCanTrade(tx, variant.offeringId);
 
-      if (
-        location.providerProfileId !== variant.offering.providerProfileId ||
-      ) {
+      if (location.providerProfileId !== variant.offering.providerProfileId) {
         fail(
           "VYBE_STOCK_RESOURCE_UNAVAILABLE",
           "The variant and active fulfilment location must belong to the same provider",
