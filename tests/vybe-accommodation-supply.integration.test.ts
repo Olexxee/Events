@@ -962,6 +962,31 @@ describe.skipIf(!enabled)(
         reason: "Provider reconciled one additional available room.",
         mediaAssetId: await createEvidenceAsset(fixture)
       });
+      const activeHold = await prisma.vybeAccommodationHold.create({
+        data: {
+          roomCategoryId: roomCategory.id,
+          userId: fixture.user.id,
+          idempotencyKey: `provider-read-hold-${crypto.randomUUID()}`,
+          requestHash: "c".repeat(64),
+          checkInDate: new Date("2027-06-10T00:00:00.000Z"),
+          checkOutDate: new Date("2027-06-11T00:00:00.000Z"),
+          roomQuantity: 2,
+          expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+          snapshot: {}
+        }
+      });
+      await prisma.vybeAccommodationHoldNight.create({
+        data: {
+          holdId: activeHold.id,
+          allocationNightId: firstNight.id,
+          roomCategoryId: roomCategory.id,
+          stayDate: firstNight.stayDate,
+          quantity: 2,
+          releaseCutoffAtSnapshot: allocation.releaseCutoffAt,
+          releaseCutoffLocalSnapshot: allocation.releaseCutoffLocal,
+          releaseCutoffTimezoneSnapshot: allocation.releaseCutoffTimezone
+        }
+      });
 
       const query = {
         organizationId: fixture.organization.id,
@@ -993,9 +1018,10 @@ describe.skipIf(!enabled)(
           nights: expect.arrayContaining([
             expect.objectContaining({
               stayDate: firstNight.stayDate,
-              allocatedQuantity: 8,
+              allocatedQuantity: 9,
               committedQuantity: 0,
-              availableQuantity: 8
+              heldQuantity: 2,
+              availableQuantity: 7
             })
           ]),
           evidence: expect.objectContaining({
