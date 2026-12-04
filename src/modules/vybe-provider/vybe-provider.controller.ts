@@ -2,6 +2,7 @@ import type { RequestHandler } from "express";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getValidatedRequest } from "../../shared/middleware/validate-request.js";
 import { successResponse } from "../../shared/responses/success-response.js";
+import { streamPrivateMediaAsset } from "../media/media.service.js";
 import {
   applyToBecomeVybeProvider,
   decideVybeProviderApplication,
@@ -9,6 +10,9 @@ import {
   getOrganizationVybeProviderApplications,
   getOrganizationVybeProviderApprovals,
   getVybeProviderApplicationQueue,
+  getProviderEvidenceForApplicantDownload,
+  getProviderEvidenceForReviewerDownload,
+  recordProviderEvidenceAccessDenied,
   submitAdditionalVybeProviderEvidence,
   updateVybeProviderApprovalStatus
 } from "./vybe-provider.service.js";
@@ -34,7 +38,7 @@ type SubmitApplicationBody = {
   evidence?: {
     evidenceType: string;
     requirementReason: string;
-    storageReference: string;
+    mediaAssetId: string;
   }[];
 };
 
@@ -54,7 +58,7 @@ type AddEvidenceBody = {
   evidence: {
     evidenceType: string;
     requirementReason: string;
-    storageReference: string;
+    mediaAssetId: string;
   }[];
 };
 
@@ -211,6 +215,62 @@ export const organizationVybeProviderApprovalsController: RequestHandler =
         actorUserId: auth.subjectId
       });
       return successResponse(res, { approvals });
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+type ProviderEvidenceDownloadParams = {
+  params: {
+    applicationId: string;
+    evidenceId: string;
+    organizationId?: string;
+  };
+};
+
+export const downloadVybeProviderEvidenceForOrganizationController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const params =
+        getValidatedRequest<ProviderEvidenceDownloadParams>(res).params;
+      const asset = await getProviderEvidenceForApplicantDownload({
+        applicationId: params.applicationId,
+        evidenceId: params.evidenceId,
+        organizationId: params.organizationId ?? "",
+        actorUserId: auth.subjectId
+      });
+      await streamPrivateMediaAsset(asset, res);
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+export const downloadVybeProviderEvidenceForReviewerController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const params =
+        getValidatedRequest<ProviderEvidenceDownloadParams>(res).params;
+      if (!auth.permissions.includes("platform:vybe:providers:review")) {
+        await recordProviderEvidenceAccessDenied({
+          applicationId: params.applicationId,
+          evidenceId: params.evidenceId,
+          actorUserId: auth.subjectId,
+          reason: "missing_review_permission"
+        });
+        throw new AppError(
+          "FORBIDDEN",
+          "You do not have permission to review provider evidence",
+          403
+        );
+      }
+      const asset = await getProviderEvidenceForReviewerDownload({
+        applicationId: params.applicationId,
+        evidenceId: params.evidenceId,
+        actorUserId: auth.subjectId
+      });
+      await streamPrivateMediaAsset(asset, res);
     } catch (error) {
       return next(error);
     }

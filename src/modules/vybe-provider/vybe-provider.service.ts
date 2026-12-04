@@ -5,6 +5,9 @@ import {
   listOrganizationProviderApplications,
   listOrganizationProviderApprovals,
   listProviderApplications,
+  getProviderEvidenceForApplicantDownload as getProviderEvidenceForApplicantDownloadDb,
+  getProviderEvidenceForReviewerDownload as getProviderEvidenceForReviewerDownloadDb,
+  recordProviderEvidenceAccessDenied as recordProviderEvidenceAccessDeniedDb,
   reviewProviderApplication,
   submitProviderApplication
 } from "./vybe-provider.db.js";
@@ -53,4 +56,22 @@ export async function getOrganizationVybeProviderApprovals(input: {
   actorUserId: string;
 }) {
   return listOrganizationProviderApprovals(input);
+}
+
+export async function getProviderEvidenceForApplicantDownload(
+  input: Parameters<typeof getProviderEvidenceForApplicantDownloadDb>[0]
+) {
+  return getProviderEvidenceForApplicantDownloadDb(input);
+}
+
+export async function getProviderEvidenceForReviewerDownload(
+  input: Parameters<typeof getProviderEvidenceForReviewerDownloadDb>[0]
+) {
+  return getProviderEvidenceForReviewerDownloadDb(input);
+}
+
+export async function recordProviderEvidenceAccessDenied(
+  input: Parameters<typeof recordProviderEvidenceAccessDeniedDb>[0]
+) {
+  return recordProviderEvidenceAccessDeniedDb(input);
 }

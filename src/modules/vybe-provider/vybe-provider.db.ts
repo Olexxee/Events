@@ -21,6 +21,93 @@ const OPEN_APPLICATION_STATUSES: VybeProviderApplicationStatus[] = [
   "NEEDS_INFORMATION"
 ];
 
+async function assertPrivateEvidenceAssets(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  evidence: { mediaAssetId: string }[]
+) {
+  if (evidence.length === 0) return;
+  const assetIds = evidence.map((item) => item.mediaAssetId);
+  if (new Set(assetIds).size !== assetIds.length) {
+    throw new AppError(
+      "VYBE_PROVIDER_EVIDENCE_ASSET_DUPLICATE",
+      "Each evidence file must be attached only once",
+      409
+    );
+  }
+  const assets = await tx.mediaAsset.findMany({
+    where: { id: { in: assetIds } },
+    select: {
+      id: true,
+      organizationId: true,
+      ownerUserId: true,
+      owner: { select: { status: true } },
+      cloudinaryAssetId: true,
+      uploadedAt: true,
+      accessScope: true,
+      purpose: true,
+      status: true,
+      scanStatus: true,
+      resourceType: true,
+      format: true
+    }
+  });
+  if (assets.length !== assetIds.length) {
+    throw new AppError(
+      "VYBE_PROVIDER_EVIDENCE_ASSET_INVALID",
+      "One or more evidence files are unavailable",
+      422
+    );
+  }
+  for (const asset of assets) {
+    if (
+      asset.organizationId !== organizationId ||
+      asset.owner.status !== "ACTIVE" ||
+      !asset.cloudinaryAssetId ||
+      !asset.uploadedAt ||
+      asset.accessScope !== "PRIVATE_EVIDENCE" ||
+      asset.purpose !== "VYBE_PROVIDER_EVIDENCE" ||
+      asset.status !== "ACTIVE" ||
+      asset.scanStatus !== "CLEAN" ||
+      !["IMAGE", "DOCUMENT"].includes(asset.resourceType) ||
+      !["jpg", "png", "pdf"].includes(asset.format ?? "")
+    ) {
+      throw new AppError(
+        "VYBE_PROVIDER_EVIDENCE_ASSET_INVALID",
+        "Evidence files must be clean, active private assets belonging to this organization",
+        422
+      );
+    }
+    const uploaderMembership = await tx.organizationMembership.findFirst({
+      where: {
+        organizationId,
+        userId: asset.ownerUserId,
+        status: "ACTIVE",
+        role: { in: ["OWNER", "ADMIN"] }
+      },
+      select: { id: true }
+    });
+    if (!uploaderMembership) {
+      throw new AppError(
+        "VYBE_PROVIDER_EVIDENCE_UPLOADER_INVALID",
+        "Evidence must be uploaded by an active organization owner or admin",
+        403
+      );
+    }
+  }
+  const alreadyAttached = await tx.vybeProviderEvidence.findMany({
+    where: { mediaAssetId: { in: assetIds } },
+    select: { mediaAssetId: true }
+  });
+  if (alreadyAttached.length > 0) {
+    throw new AppError(
+      "VYBE_PROVIDER_EVIDENCE_ASSET_ALREADY_ATTACHED",
+      "An evidence file cannot be reused across evidence records",
+      409
+    );
+  }
+}
+
 export async function submitProviderApplication(input: {
   organizationId: string;
   applicantUserId: string;
@@ -33,7 +120,7 @@ export async function submitProviderApplication(input: {
   evidence?: {
     evidenceType: string;
     requirementReason: string;
-    storageReference: string;
+    mediaAssetId: string;
   }[];
 }) {
   if (!input.supplyAuthorityAttested || !input.termsAccepted) {
@@ -54,6 +141,11 @@ export async function submitProviderApplication(input: {
         userId: input.applicantUserId,
         allowedRoles: ["OWNER", "ADMIN"]
       });
+      await assertPrivateEvidenceAssets(
+        tx,
+        input.organizationId,
+        input.evidence ?? []
+      );
 
       const providerProfile = await tx.vybeProviderProfile.findUnique({
         where: { organizationId: input.organizationId },
@@ -222,7 +314,6 @@ export async function listProviderApplications() {
           id: true,
           evidenceType: true,
           requirementReason: true,
-          storageReference: true,
           status: true,
           reviewReason: true,
           createdAt: true
@@ -495,7 +586,7 @@ export async function addProviderApplicationEvidence(input: {
   evidence: {
     evidenceType: string;
     requirementReason: string;
-    storageReference: string;
+    mediaAssetId: string;
   }[];
 }) {
   const prisma = getPrismaClient();
@@ -540,13 +631,20 @@ export async function addProviderApplicationEvidence(input: {
       userId: input.applicantUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
+    await assertPrivateEvidenceAssets(
+      tx,
+      application.organizationId,
+      input.evidence
+    );
 
     for (const item of input.evidence) {
       await tx.vybeProviderEvidence.updateMany({
         where: {
           applicationId: application.id,
           evidenceType: item.evidenceType,
-          status: { in: ["PENDING", "ACCEPTED", "REJECTED"] }
+          status: {
+            in: ["PENDING", "ACCEPTED", "REJECTED", "REUPLOAD_REQUIRED"]
+          }
         },
         data: { status: "SUPERSEDED" }
       });
@@ -816,5 +914,177 @@ export async function listOrganizationProviderApprovals(input: {
           ? "EXPIRED"
           : approval.status
     }));
+  });
+}
+
+type ProviderEvidenceAccessAsset = {
+  id: string;
+  publicId: string;
+  resourceType: "IMAGE" | "DOCUMENT";
+  format: string;
+  bytes: number | null;
+  cloudinaryAssetId: string;
+  uploadedAt: Date;
+};
+
+async function getProviderEvidenceForDownload(input: {
+  applicationId: string;
+  evidenceId: string;
+  actorUserId: string;
+  accessMode: "APPLICANT" | "REVIEWER";
+  organizationId?: string;
+}): Promise<ProviderEvidenceAccessAsset> {
+  const result = await getPrismaClient().$transaction(async (tx) => {
+    const evidence = await tx.vybeProviderEvidence.findUnique({
+      where: { id: input.evidenceId },
+      include: {
+        application: {
+          select: { id: true, organizationId: true, applicantUserId: true }
+        }
+      }
+    });
+    let deniedReason: string | null = null;
+    if (!evidence || evidence.applicationId !== input.applicationId) {
+      deniedReason = "evidence_not_found";
+    } else if (
+      input.organizationId &&
+      evidence.application.organizationId !== input.organizationId
+    ) {
+      deniedReason = "organization_scope_mismatch";
+    } else if (!["PENDING", "ACCEPTED", "REJECTED"].includes(evidence.status)) {
+      deniedReason = "evidence_not_available";
+    } else if (input.accessMode === "APPLICANT") {
+      try {
+        await assertOrganizationAuthority(tx, {
+          organizationId: evidence.application.organizationId,
+          userId: input.actorUserId,
+          allowedRoles: ["OWNER", "ADMIN"]
+        });
+      } catch {
+        deniedReason = "organization_authority_required";
+      }
+    } else if (evidence.application.applicantUserId === input.actorUserId) {
+      deniedReason = "self_review_forbidden";
+    } else {
+      try {
+        await assertIndependentOrganizationReviewer(tx, {
+          organizationId: evidence.application.organizationId,
+          reviewerUserId: input.actorUserId
+        });
+      } catch {
+        deniedReason = "conflicted_reviewer";
+      }
+    }
+
+    const asset = evidence?.mediaAssetId
+      ? await tx.mediaAsset.findFirst({
+          where: {
+            id: evidence.mediaAssetId,
+            organizationId: evidence.application.organizationId,
+            accessScope: "PRIVATE_EVIDENCE",
+            purpose: "VYBE_PROVIDER_EVIDENCE",
+            status: "ACTIVE",
+            scanStatus: "CLEAN"
+          },
+          select: {
+            id: true,
+            publicId: true,
+            cloudinaryAssetId: true,
+            uploadedAt: true,
+            resourceType: true,
+            format: true,
+            bytes: true
+          }
+        })
+      : null;
+    if (
+      (!asset || !asset.cloudinaryAssetId || !asset.uploadedAt) &&
+      !deniedReason
+    ) {
+      deniedReason = "verified_private_asset_missing";
+    }
+
+    await tx.auditLog.create({
+      data: {
+        actorId: input.actorUserId,
+        actorType: "user",
+        action: "vybe.provider_evidence.download",
+        resourceType: "vybe_provider_evidence",
+        resourceId: input.evidenceId,
+        outcome: deniedReason ? "denied" : "success",
+        metadata: {
+          applicationId: input.applicationId,
+          accessMode: input.accessMode,
+          ...(deniedReason ? { reason: deniedReason } : {})
+        }
+      }
+    });
+
+    return deniedReason ? { deniedReason } : { asset };
+  });
+
+  if ("deniedReason" in result) {
+    const notFound = result.deniedReason === "evidence_not_found";
+    throw new AppError(
+      notFound
+        ? "VYBE_PROVIDER_EVIDENCE_NOT_FOUND"
+        : "VYBE_PROVIDER_EVIDENCE_ACCESS_DENIED",
+      notFound
+        ? "Provider evidence was not found"
+        : "You are not authorized to access this evidence",
+      notFound ? 404 : 403
+    );
+  }
+  if (
+    !result.asset ||
+    !["IMAGE", "DOCUMENT"].includes(result.asset.resourceType) ||
+    !result.asset.format
+  ) {
+    throw new AppError(
+      "VYBE_PROVIDER_EVIDENCE_UNAVAILABLE",
+      "Provider evidence is unavailable",
+      404
+    );
+  }
+  return result.asset as ProviderEvidenceAccessAsset;
+}
+
+export async function getProviderEvidenceForApplicantDownload(input: {
+  applicationId: string;
+  evidenceId: string;
+  actorUserId: string;
+  organizationId: string;
+}) {
+  return getProviderEvidenceForDownload({ ...input, accessMode: "APPLICANT" });
+}
+
+export async function getProviderEvidenceForReviewerDownload(input: {
+  applicationId: string;
+  evidenceId: string;
+  actorUserId: string;
+}) {
+  return getProviderEvidenceForDownload({ ...input, accessMode: "REVIEWER" });
+}
+
+export async function recordProviderEvidenceAccessDenied(input: {
+  applicationId: string;
+  evidenceId: string;
+  actorUserId: string;
+  reason: string;
+}) {
+  await getPrismaClient().auditLog.create({
+    data: {
+      actorId: input.actorUserId,
+      actorType: "user",
+      action: "vybe.provider_evidence.download",
+      resourceType: "vybe_provider_evidence",
+      resourceId: input.evidenceId,
+      outcome: "denied",
+      metadata: {
+        applicationId: input.applicationId,
+        accessMode: "REVIEWER",
+        reason: input.reason
+      }
+    }
   });
 }

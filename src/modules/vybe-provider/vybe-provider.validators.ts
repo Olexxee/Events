@@ -19,7 +19,7 @@ const locationSchema = z.object({
 const evidenceSchema = z.object({
   evidenceType: z.string().trim().min(2).max(100),
   requirementReason: z.string().trim().min(10).max(1000),
-  storageReference: z.string().trim().min(5).max(1000)
+  mediaAssetId: uuidSchema
 });
 
 export const submitVybeProviderApplicationSchema = z.object({
@@ -82,6 +82,16 @@ export const changeVybeProviderApprovalStatusSchema = z.object({
 
 export const organizationVybeProviderReadSchema = z.object({
   params: z.object({ organizationId: uuidSchema }),
+  query: z.object({}),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
+
+export const providerEvidenceDownloadSchema = z.object({
+  params: z.object({
+    applicationId: uuidSchema,
+    evidenceId: uuidSchema,
+    organizationId: uuidSchema.optional()
+  }),
   query: z.object({}),
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });

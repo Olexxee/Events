@@ -6,6 +6,7 @@ import {
 } from "../src/infrastructure/database/prisma.js";
 import {
   addProviderApplicationEvidence,
+  getProviderEvidenceForApplicantDownload,
   changeProviderApprovalStatus,
   listOrganizationProviderApplications,
   listOrganizationProviderApprovals,
@@ -51,11 +52,37 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
     return { user, organization };
   }
 
+  async function createPrivateEvidenceAsset(
+    userId: string,
+    organizationId: string
+  ) {
+    return prisma.mediaAsset.create({
+      data: {
+        organizationId,
+        ownerUserId: userId,
+        resourceType: "DOCUMENT",
+        purpose: "VYBE_PROVIDER_EVIDENCE",
+        accessScope: "PRIVATE_EVIDENCE",
+        scanStatus: "CLEAN",
+        status: "ACTIVE",
+        publicId: `events/organizations/${organizationId}/vybe/private-evidence/${crypto.randomUUID()}`,
+        cloudinaryAssetId: `test-${crypto.randomUUID()}`,
+        format: "pdf",
+        bytes: 512,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        uploadedAt: new Date()
+      }
+    });
+  }
+
   async function submit(
     userId: string,
     organizationId: string,
     withEvidence = false
   ) {
+    const evidenceAsset = withEvidence
+      ? await createPrivateEvidenceAsset(userId, organizationId)
+      : null;
     return submitProviderApplication({
       organizationId,
       applicantUserId: userId,
@@ -73,7 +100,7 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
                 evidenceType: "operating-permit",
                 requirementReason:
                   "Requested for this accommodation service based on its operating risk.",
-                storageReference: "private://vybe/evidence/operating-permit"
+                mediaAssetId: evidenceAsset!.id
               }
             ]
           }
@@ -248,7 +275,9 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
           evidenceType: "operating-permit",
           requirementReason:
             "Replacement evidence requested by the review team.",
-          storageReference: "private://vybe/evidence/operating-permit-v2"
+          mediaAssetId: (
+            await createPrivateEvidenceAsset(user.id, organization.id)
+          ).id
         }
       ]
     });
@@ -431,5 +460,104 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
         actorUserId: outsider.id
       })
     ).rejects.toMatchObject({ code: "ORGANIZATION_AUTHORITY_REQUIRED" });
+  });
+
+  it("rejects evidence assets from another organization", async () => {
+    const applicant = await createApplicant();
+    const other = await createApplicant();
+    const foreignAsset = await createPrivateEvidenceAsset(
+      other.user.id,
+      other.organization.id
+    );
+
+    await expect(
+      submitProviderApplication({
+        organizationId: applicant.organization.id,
+        applicantUserId: applicant.user.id,
+        category: "ACCOMMODATION",
+        serviceDescription: "We operate serviced apartments for short stays.",
+        supplyAuthorityStatement:
+          "Our organization owns and directly operates these apartments.",
+        supplyAuthorityAttested: true,
+        termsAccepted: true,
+        locations: [{ city: "Ile-Ife", state: "Osun", country: "Nigeria" }],
+        evidence: [
+          {
+            evidenceType: "operating-permit",
+            requirementReason:
+              "The operating permit is required for this accommodation service.",
+            mediaAssetId: foreignAsset.id
+          }
+        ]
+      })
+    ).rejects.toMatchObject({ code: "VYBE_PROVIDER_EVIDENCE_ASSET_INVALID" });
+  });
+
+  it("authorizes and audits private evidence downloads without returning a delivery URL", async () => {
+    const { user, organization } = await createApplicant();
+    const application = await submit(user.id, organization.id, true);
+    const evidence = application.evidence[0];
+    if (!evidence) throw new Error("Expected evidence");
+
+    const asset = await getProviderEvidenceForApplicantDownload({
+      applicationId: application.id,
+      evidenceId: evidence.id,
+      organizationId: organization.id,
+      actorUserId: user.id
+    });
+    expect(asset).toMatchObject({ resourceType: "DOCUMENT", format: "pdf" });
+    expect(asset).not.toHaveProperty("secureUrl");
+
+    const outsider = await prisma.user.create({
+      data: {
+        email: `vybe-evidence-outsider-${crypto.randomUUID()}@events.test`
+      }
+    });
+    await expect(
+      getProviderEvidenceForApplicantDownload({
+        applicationId: application.id,
+        evidenceId: evidence.id,
+        organizationId: organization.id,
+        actorUserId: outsider.id
+      })
+    ).rejects.toMatchObject({ code: "VYBE_PROVIDER_EVIDENCE_ACCESS_DENIED" });
+
+    const audits = await prisma.auditLog.findMany({
+      where: {
+        resourceId: evidence.id,
+        action: "vybe.provider_evidence.download"
+      },
+      select: { outcome: true },
+      orderBy: { occurredAt: "asc" }
+    });
+    expect(audits.map((entry) => entry.outcome)).toEqual(["success", "denied"]);
+  });
+
+  it("blocks approval when legacy evidence has not been re-uploaded", async () => {
+    const { user, organization } = await createApplicant();
+    const application = await submit(user.id, organization.id);
+    await prisma.vybeProviderEvidence.create({
+      data: {
+        applicationId: application.id,
+        evidenceType: "operating-permit",
+        requirementReason:
+          "A valid operating permit is required for this provider category.",
+        legacyStorageReference: "untrusted://legacy-evidence",
+        legacyStatusSnapshot: "ACCEPTED",
+        status: "REUPLOAD_REQUIRED"
+      }
+    });
+    const reviewer = await prisma.user.create({
+      data: { email: `vybe-legacy-reviewer-${crypto.randomUUID()}@events.test` }
+    });
+
+    await expect(
+      reviewProviderApplication({
+        applicationId: application.id,
+        reviewerUserId: reviewer.id,
+        decision: "APPROVED",
+        reason: "The provider meets the baseline approval requirements."
+      })
+    ).rejects.toMatchObject({ code: "VYBE_PROVIDER_EVIDENCE_REVIEW_REQUIRED" });
   });
 });

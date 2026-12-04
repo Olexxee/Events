@@ -11,14 +11,17 @@ import {
   organizationVybeProviderApprovalsController,
   reviewVybeProviderApplicationController,
   submitVybeProviderApplicationController,
-  vybeProviderApplicationQueueController
+  vybeProviderApplicationQueueController,
+  downloadVybeProviderEvidenceForOrganizationController,
+  downloadVybeProviderEvidenceForReviewerController
 } from "./vybe-provider.controller.js";
 import {
   addVybeProviderEvidenceSchema,
   organizationVybeProviderReadSchema,
   changeVybeProviderApprovalStatusSchema,
   reviewVybeProviderApplicationSchema,
-  submitVybeProviderApplicationSchema
+  submitVybeProviderApplicationSchema,
+  providerEvidenceDownloadSchema
 } from "./vybe-provider.validators.js";
 
 export const vybeProviderRouter = Router();
@@ -86,4 +89,20 @@ vybeProviderRouter.patch(
   requirePermission("platform:vybe:providers:review"),
   validateRequest(changeVybeProviderApprovalStatusSchema),
   changeVybeProviderApprovalStatusController
+);
+
+vybeProviderRouter.get(
+  "/organizations/:organizationId/vybe/provider-applications/:applicationId/evidence/:evidenceId/content",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(providerEvidenceDownloadSchema),
+  downloadVybeProviderEvidenceForOrganizationController
+);
+
+vybeProviderRouter.get(
+  "/vybe/provider-applications/:applicationId/evidence/:evidenceId/content",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(providerEvidenceDownloadSchema),
+  downloadVybeProviderEvidenceForReviewerController
 );

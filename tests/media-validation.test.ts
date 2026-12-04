@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { multipartMediaUploadSchema } from "../src/modules/media/media.validators.js";
+import {
+  multipartMediaUploadSchema,
+  privateEvidenceUploadSchema
+} from "../src/modules/media/media.validators.js";
 import { detectMediaFormat } from "../src/modules/media/media.utils.js";
 
 const organizationId = "7a7dbf1e-1b23-4f45-9f30-cc68a0d6f23b";
@@ -22,6 +25,15 @@ describe("shared media upload validation", () => {
     ).toBe(true);
   });
 
+  it("accepts private evidence metadata with only an organization identifier", () => {
+    expect(
+      privateEvidenceUploadSchema.safeParse({ organizationId }).success
+    ).toBe(true);
+    expect(
+      privateEvidenceUploadSchema.safeParse({ organizationId: "bad" }).success
+    ).toBe(false);
+  });
+
   it("rejects invalid organization IDs, resource types and purposes", () => {
     expect(
       multipartMediaUploadSchema.safeParse({
@@ -41,6 +53,13 @@ describe("shared media upload validation", () => {
 });
 
 describe("media file signature detection", () => {
+  it("detects PDF documents by signature", () => {
+    expect(detectMediaFormat(Buffer.from("%PDF-1.7", "ascii"))).toEqual({
+      resourceType: "DOCUMENT",
+      format: "pdf"
+    });
+  });
+
   it("detects JPEG content independently of the filename or MIME header", () => {
     expect(detectMediaFormat(Buffer.from([0xff, 0xd8, 0xff, 0xdb]))).toEqual({
       resourceType: "IMAGE",

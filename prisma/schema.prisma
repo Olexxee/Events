@@ -178,8 +178,25 @@ enum TicketHoldStatus {
 enum MediaResourceType {
   IMAGE
   VIDEO
+  DOCUMENT
 
   @@map("media_resource_type")
+}
+
+enum MediaAccessScope {
+  PUBLIC_MEDIA
+  PRIVATE_EVIDENCE
+
+  @@map("media_access_scope")
+}
+
+enum MediaScanStatus {
+  NOT_REQUIRED
+  PENDING
+  CLEAN
+  INFECTED
+
+  @@map("media_scan_status")
 }
 
 enum MediaAssetStatus {
@@ -240,6 +257,7 @@ enum VybeEvidenceStatus {
   REJECTED
   EXPIRED
   SUPERSEDED
+  REUPLOAD_REQUIRED
 
   @@map("vybe_evidence_status")
 }
@@ -967,13 +985,16 @@ model VybeProviderEvidence {
   applicationId     String                  @map("application_id") @db.Uuid
   evidenceType      String                  @map("evidence_type") @db.VarChar(100)
   requirementReason String                  @map("requirement_reason") @db.VarChar(1000)
-  storageReference  String                  @map("storage_reference") @db.VarChar(1000)
+  mediaAssetId      String?                 @unique @map("media_asset_id") @db.Uuid
+  legacyStorageReference String?            @map("storage_reference") @db.VarChar(1000)
+  legacyStatusSnapshot String?              @map("legacy_status_snapshot") @db.VarChar(32)
   status            VybeEvidenceStatus      @default(PENDING)
   reviewedByUserId  String?                 @map("reviewed_by_user_id") @db.Uuid
   reviewedAt        DateTime?               @map("reviewed_at") @db.Timestamptz(6)
   reviewReason      String?                 @map("review_reason") @db.VarChar(1000)
   createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   application       VybeProviderApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  mediaAsset        MediaAsset?             @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
   reviewer          User?                   @relation("VybeEvidenceReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
 
   @@index([applicationId, status], map: "vybe_provider_evidence_application_status_idx")
@@ -1752,6 +1773,8 @@ model MediaAsset {
   ownerUserId      String            @map("owner_user_id") @db.Uuid
   resourceType     MediaResourceType @map("resource_type")
   purpose          String            @db.VarChar(60)
+  accessScope      MediaAccessScope  @default(PUBLIC_MEDIA) @map("access_scope")
+  scanStatus       MediaScanStatus   @default(NOT_REQUIRED) @map("scan_status")
   status           MediaAssetStatus  @default(PENDING_UPLOAD)
   publicId         String            @unique @map("public_id") @db.VarChar(255)
   cloudinaryAssetId String?           @unique @map("cloudinary_asset_id") @db.VarChar(255)
@@ -1768,6 +1791,7 @@ model MediaAsset {
   organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   owner            User              @relation("MediaAssetOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
   attachments      MediaAttachment[]
+  vybeEvidence     VybeProviderEvidence?
 
   @@index([organizationId, status, createdAt])
   @@index([ownerUserId, status, createdAt])

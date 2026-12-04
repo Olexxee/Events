@@ -1,9 +1,12 @@
 export type DetectedMedia = {
-  resourceType: "IMAGE" | "VIDEO";
-  format: "jpg" | "png" | "webp" | "avif" | "mp4" | "mov" | "webm";
+  resourceType: "IMAGE" | "VIDEO" | "DOCUMENT";
+  format: "jpg" | "png" | "webp" | "avif" | "mp4" | "mov" | "webm" | "pdf";
 };
 
 export function detectMediaFormat(buffer: Buffer): DetectedMedia | null {
+  if (buffer.length >= 5 && buffer.toString("ascii", 0, 5) === "%PDF-") {
+    return { resourceType: "DOCUMENT", format: "pdf" };
+  }
   if (
     buffer.length >= 3 &&
     buffer[0] === 0xff &&
@@ -12,7 +15,6 @@ export function detectMediaFormat(buffer: Buffer): DetectedMedia | null {
   ) {
     return { resourceType: "IMAGE", format: "jpg" };
   }
-
   if (
     buffer.length >= 8 &&
     buffer
@@ -21,7 +23,6 @@ export function detectMediaFormat(buffer: Buffer): DetectedMedia | null {
   ) {
     return { resourceType: "IMAGE", format: "png" };
   }
-
   if (
     buffer.length >= 12 &&
     buffer.toString("ascii", 0, 4) === "RIFF" &&
@@ -29,7 +30,6 @@ export function detectMediaFormat(buffer: Buffer): DetectedMedia | null {
   ) {
     return { resourceType: "IMAGE", format: "webp" };
   }
-
   if (
     buffer.length >= 12 &&
     buffer.toString("ascii", 4, 8) === "ftyp" &&
@@ -37,20 +37,17 @@ export function detectMediaFormat(buffer: Buffer): DetectedMedia | null {
   ) {
     return { resourceType: "IMAGE", format: "avif" };
   }
-
   if (buffer.length >= 12 && buffer.toString("ascii", 4, 8) === "ftyp") {
     return {
       resourceType: "VIDEO",
       format: buffer.toString("ascii", 8, 12) === "qt  " ? "mov" : "mp4"
     };
   }
-
   if (
     buffer.length >= 4 &&
     buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
   ) {
     return { resourceType: "VIDEO", format: "webm" };
   }
-
   return null;
 }

@@ -1,6 +1,6 @@
 # Work To Do — Events Platform
 
-Updated: 2026-12-04
+Updated: 2026-12-03
 
 ## Active implementation: Vybe food and beverage stock foundation
 
@@ -15,8 +15,9 @@ Updated: 2026-12-04
 
 - [x] Add organization-scoped, cursor-paginated provider reads for locations, sellable variants/current price versions, stock balances and movement history in backend [PR #82](https://github.com/Olexxee/Events/pull/82).
 - [x] Add organization-scoped, optimistic-concurrency pause/resume controls for locations and variants; preserve active holds and allow physical corrections while paused in backend [PR #83](https://github.com/Olexxee/Events/pull/83).
-- [x] Define the private provider evidence storage/access architecture in [docs/VYBE_PRIVATE_EVIDENCE_DESIGN.md](VYBE_PRIVATE_EVIDENCE_DESIGN.md).
-- [ ] Implement private evidence uploads, verified asset ownership, legacy evidence re-upload migration, authorized server-side downloads and access auditing before exposing evidence-dependent stock mutations in the provider UI.
+- [x] Approve the private provider evidence architecture in [docs/VYBE_PRIVATE_EVIDENCE_DESIGN.md](VYBE_PRIVATE_EVIDENCE_DESIGN.md).
+- [ ] Complete the private evidence implementation: ClamAV fail-closed scanning, private Cloudinary uploads, verified organization ownership, legacy evidence re-upload migration, API-proxied downloads and access auditing. Implementation is on branch `feat/vybe-private-provider-evidence`; do not enable evidence-dependent stock mutations in the provider UI until merged and deployed.
+- [ ] Configure and verify `CLAMAV_HOST` / `CLAMAV_PORT` in the production runtime before enabling private evidence uploads.
 - [ ] Build the provider-side inventory workspace UI on top of the completed read and lifecycle APIs.
 
 This is the implementation queue, not a statement that listed capabilities already exist. Keep work dependency-ordered and update this file as items are merged.

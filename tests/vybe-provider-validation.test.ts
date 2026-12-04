@@ -64,7 +64,7 @@ describe("Vybe provider application validation", () => {
           {
             evidenceType: "food-safety",
             requirementReason: "short",
-            storageReference: "private://evidence/food-safety"
+            mediaAssetId: applicationId
           }
         ]
       },
@@ -103,7 +103,7 @@ describe("Vybe provider application validation", () => {
           {
             evidenceType: "food-safety",
             requirementReason: "Requested by the provider review team.",
-            storageReference: "private://evidence/food-safety"
+            mediaAssetId: applicationId
           }
         ]
       },

@@ -5,8 +5,10 @@ export async function createPendingMediaAsset(input: {
   id: string;
   organizationId: string;
   ownerUserId: string;
-  resourceType: "IMAGE" | "VIDEO";
+  resourceType: "IMAGE" | "VIDEO" | "DOCUMENT";
   purpose: string;
+  accessScope?: "PUBLIC_MEDIA" | "PRIVATE_EVIDENCE";
+  scanStatus?: "NOT_REQUIRED" | "PENDING" | "CLEAN";
   publicId: string;
   expiresAt: Date;
 }) {
@@ -24,6 +26,8 @@ export async function createPendingMediaAsset(input: {
         ownerUserId: input.ownerUserId,
         resourceType: input.resourceType,
         purpose: input.purpose,
+        accessScope: input.accessScope ?? "PUBLIC_MEDIA",
+        scanStatus: input.scanStatus ?? "NOT_REQUIRED",
         publicId: input.publicId,
         expiresAt: input.expiresAt
       }
@@ -51,8 +55,9 @@ export async function activateMediaAsset(input: {
   id: string;
   ownerUserId: string;
   cloudinaryAssetId: string;
-  secureUrl: string;
+  secureUrl: string | null;
   format: string;
+  scanStatus?: "NOT_REQUIRED" | "CLEAN";
   bytes: number;
   width: number | null;
   height: number | null;
@@ -83,6 +88,7 @@ export async function activateMediaAsset(input: {
         status: "ACTIVE",
         cloudinaryAssetId: input.cloudinaryAssetId,
         secureUrl: input.secureUrl,
+        scanStatus: input.scanStatus ?? "NOT_REQUIRED",
         format: input.format,
         bytes: input.bytes,
         width: input.width,
@@ -124,5 +130,36 @@ export async function rejectPendingMediaAsset(id: string, ownerUserId: string) {
   return getPrismaClient().mediaAsset.updateMany({
     where: { id, ownerUserId, status: "PENDING_UPLOAD" },
     data: { status: "REJECTED" }
+  });
+}
+
+export async function markMediaAssetScannedClean(
+  id: string,
+  ownerUserId: string
+) {
+  return getPrismaClient().mediaAsset.updateMany({
+    where: {
+      id,
+      ownerUserId,
+      accessScope: "PRIVATE_EVIDENCE",
+      status: "PENDING_UPLOAD",
+      scanStatus: "PENDING"
+    },
+    data: { scanStatus: "CLEAN" }
+  });
+}
+
+export async function markMediaAssetScanInfected(
+  id: string,
+  ownerUserId: string
+) {
+  return getPrismaClient().mediaAsset.updateMany({
+    where: {
+      id,
+      ownerUserId,
+      accessScope: "PRIVATE_EVIDENCE",
+      status: "PENDING_UPLOAD"
+    },
+    data: { scanStatus: "INFECTED", status: "REJECTED" }
   });
 }

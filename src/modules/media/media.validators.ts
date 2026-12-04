@@ -12,3 +12,7 @@ export const multipartMediaUploadSchema = z.object({
     "VYBE_OFFERING"
   ])
 });
+
+export const privateEvidenceUploadSchema = z.object({
+  organizationId: uuid
+});
