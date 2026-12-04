@@ -274,12 +274,13 @@ export const releaseMyVybeAccommodationHoldController: RequestHandler = async (
   }
 };
 
-
 export const listVybeProviderAccommodationPropertiesController: RequestHandler =
   async (req, res, next) => {
     try {
       const auth = requireAuth(req);
-      const query = getValidatedRequest<{ query: AccommodationProviderReadQuery }>(res).query;
+      const query = getValidatedRequest<{
+        query: AccommodationProviderReadQuery;
+      }>(res).query;
       const result = await listVybeProviderAccommodationProperties({
         ...query,
         actorUserId: auth.subjectId
@@ -294,8 +295,12 @@ export const listVybeProviderAccommodationRoomCategoriesController: RequestHandl
   async (req, res, next) => {
     try {
       const auth = requireAuth(req);
-      const { propertyId } = getValidatedRequest<{ params: { propertyId: string } }>(res).params;
-      const query = getValidatedRequest<{ query: AccommodationProviderReadQuery }>(res).query;
+      const { propertyId } = getValidatedRequest<{
+        params: { propertyId: string };
+      }>(res).params;
+      const query = getValidatedRequest<{
+        query: AccommodationProviderReadQuery;
+      }>(res).query;
       const result = await listVybeProviderAccommodationRoomCategories({
         ...query,
         propertyId,
@@ -311,8 +316,12 @@ export const listVybeProviderAccommodationAllocationsController: RequestHandler 
   async (req, res, next) => {
     try {
       const auth = requireAuth(req);
-      const { roomCategoryId } = getValidatedRequest<{ params: { roomCategoryId: string } }>(res).params;
-      const query = getValidatedRequest<{ query: AccommodationProviderReadQuery }>(res).query;
+      const { roomCategoryId } = getValidatedRequest<{
+        params: { roomCategoryId: string };
+      }>(res).params;
+      const query = getValidatedRequest<{
+        query: AccommodationProviderReadQuery;
+      }>(res).query;
       const result = await listVybeProviderAccommodationAllocations({
         ...query,
         roomCategoryId,
@@ -328,8 +337,12 @@ export const listVybeProviderAccommodationAllocationAdjustmentsController: Reque
   async (req, res, next) => {
     try {
       const auth = requireAuth(req);
-      const { allocationId } = getValidatedRequest<{ params: { allocationId: string } }>(res).params;
-      const query = getValidatedRequest<{ query: AccommodationProviderReadQuery }>(res).query;
+      const { allocationId } = getValidatedRequest<{
+        params: { allocationId: string };
+      }>(res).params;
+      const query = getValidatedRequest<{
+        query: AccommodationProviderReadQuery;
+      }>(res).query;
       const result = await listVybeProviderAccommodationAllocationAdjustments({
         ...query,
         allocationId,
