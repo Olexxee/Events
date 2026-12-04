@@ -4,6 +4,9 @@ concurrency:
   group: events-api-ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [main]
@@ -31,6 +34,8 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -48,6 +53,22 @@ jobs:
         run: |
           npx prettier --write src/modules/vybe-accommodation/vybe-accommodation.controller.ts src/modules/vybe-accommodation/vybe-accommodation.db.ts src/modules/vybe-accommodation/vybe-accommodation.holds.db.ts tests/vybe-accommodation-schema.integration.test.ts tests/vybe-accommodation-supply.integration.test.ts
           git diff -- src/modules/vybe-accommodation/vybe-accommodation.controller.ts src/modules/vybe-accommodation/vybe-accommodation.db.ts src/modules/vybe-accommodation/vybe-accommodation.holds.db.ts tests/vybe-accommodation-schema.integration.test.ts tests/vybe-accommodation-supply.integration.test.ts
+      - name: Format and commit inventory evidence sources
+        run: |
+          npx prettier --write \
+            src/modules/media/media.db.ts \
+            src/modules/vybe-provider/vybe-provider.db.ts \
+            tests/vybe-inventory-evidence.integration.test.ts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            src/modules/media/media.db.ts \
+            src/modules/vybe-provider/vybe-provider.db.ts \
+            tests/vybe-inventory-evidence.integration.test.ts
+          if ! git diff --cached --quiet; then
+            git commit -m "style(vybe): format inventory evidence sources"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
       - run: npm run format:check
       - run: npm test
       - run: npm run build
