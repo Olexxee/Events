@@ -813,7 +813,8 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         locationId,
         status: "PAUSED",
-        expectedLifecycleVersion: 1
+        expectedLifecycleVersion: 1,
+        reason: "Temporarily stop sales at this location"
       });
       expect(pausedLocation).toMatchObject({
         status: "PAUSED",
@@ -824,7 +825,8 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         locationId,
         status: "PAUSED",
-        expectedLifecycleVersion: 1
+        expectedLifecycleVersion: 1,
+        reason: "Retry the location pause command safely"
       });
       expect(pauseRetry.lifecycleVersion).toBe(2);
       expect(
@@ -877,7 +879,8 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         locationId,
         status: "ACTIVE",
-        expectedLifecycleVersion: 2
+        expectedLifecycleVersion: 2,
+        reason: "Resume sales after the location is ready"
       });
       expect(resumedLocation).toMatchObject({
         status: "ACTIVE",
@@ -889,7 +892,8 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         variantId,
         status: "PAUSED",
-        expectedLifecycleVersion: 1
+        expectedLifecycleVersion: 1,
+        reason: "Temporarily stop sales for this variant"
       });
       expect(pausedVariant).toMatchObject({
         status: "PAUSED",
@@ -907,7 +911,8 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         variantId,
         status: "ACTIVE",
-        expectedLifecycleVersion: 2
+        expectedLifecycleVersion: 2,
+        reason: "Resume sales for this variant"
       });
       expect(resumedVariant).toMatchObject({
         status: "ACTIVE",
@@ -921,14 +926,16 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         locationId,
         status: "PAUSED",
-        expectedLifecycleVersion: 1
+        expectedLifecycleVersion: 1,
+        reason: "Pause the location for concurrency testing"
       });
       await expect(setVybeFulfilmentLocationStatus({
         organizationId,
         actorUserId: ownerId,
         locationId,
         status: "ACTIVE",
-        expectedLifecycleVersion: 1
+        expectedLifecycleVersion: 1,
+        reason: "Attempt stale location resume"
       })).rejects.toMatchObject({ code: "VYBE_STOCK_LIFECYCLE_CONFLICT" });
       expect(paused.lifecycleVersion).toBe(2);
 
@@ -948,7 +955,8 @@ describe.skipIf(!enabled)(
         actorUserId: outsider.id,
         variantId,
         status: "PAUSED",
-        expectedLifecycleVersion: 1
+        expectedLifecycleVersion: 1,
+        reason: "Unauthorized cross-provider pause attempt"
       })).rejects.toMatchObject({ code: "VYBE_STOCK_VARIANT_NOT_FOUND" });
     });
     it("rejects stock writes from non-members of the provider organization", async () => {
