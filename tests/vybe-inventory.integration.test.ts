@@ -1271,7 +1271,9 @@ describe.skipIf(!enabled)(
         limit: 10
       });
       expect(history.items).toHaveLength(2);
-      expect(history.items.every((item) => item.evidence?.status === "ACTIVE")).toBe(true);
+      expect(
+        history.items.every((item) => item.evidence?.status === "ACTIVE")
+      ).toBe(true);
       expect(JSON.stringify(history.items)).not.toContain("mediaAssetId");
       expect(JSON.stringify(history.items)).not.toContain("legacyReference");
 
@@ -1293,7 +1295,11 @@ describe.skipIf(!enabled)(
           slug: `other-vybe-${crypto.randomUUID()}`,
           createdById: otherOwner.id,
           memberships: {
-            create: { userId: otherOwner.id, role: "OWNER", status: "ACTIVE" }
+            create: {
+              userId: otherOwner.id,
+              role: "OWNER",
+              status: "ACTIVE"
+            }
           }
         }
       });
