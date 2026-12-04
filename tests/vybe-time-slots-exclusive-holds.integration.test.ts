@@ -19,7 +19,10 @@ import { cancelMyVybeBooking } from "../src/modules/vybe-bookings/vybe-bookings.
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
 
-async function createPrivateEvidenceAsset(organizationId: string, ownerUserId: string) {
+async function createPrivateEvidenceAsset(
+  organizationId: string,
+  ownerUserId: string
+) {
   const now = new Date();
   const asset = await prisma.mediaAsset.create({
     data: {
@@ -153,10 +156,7 @@ describe.skipIf(!enabled)(
         offeringId: offering.id,
         actorUserId: user.id,
         name: `Dining resources ${suffix}`,
-        mediaAssetId: await createPrivateEvidenceAsset(
-          organization.id,
-          user.id
-        )
+        mediaAssetId: await createPrivateEvidenceAsset(organization.id, user.id)
       });
       const resources: string[] = [];
       for (let index = 0; index < (input.resourceCount ?? 1); index += 1) {

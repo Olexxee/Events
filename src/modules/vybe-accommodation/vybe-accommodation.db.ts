@@ -625,8 +625,7 @@ export async function updateAccommodationPhysicalCapacity(input: {
     const updated = await tx.vybeAccommodationRoomCategory.update({
       where: { id: category.id },
       data: {
-        physicalUnitCount: input.physicalUnitCount,
-
+        physicalUnitCount: input.physicalUnitCount
       }
     });
     const evidence = await createVybeInventoryEvidence(tx, {
@@ -715,7 +714,14 @@ export async function createAccommodationAllocation(input: {
     if (
       category.physicalUnitCount === null ||
       !(await tx.vybeInventoryEvidence.findFirst({
-        where: { organizationId: category.providerProfile.organizationId, resourceType: "ACCOMMODATION_ROOM_CATEGORY", resourceId: category.id, evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY", status: "ACTIVE", mediaAssetId: { not: null } },
+        where: {
+          organizationId: category.providerProfile.organizationId,
+          resourceType: "ACCOMMODATION_ROOM_CATEGORY",
+          resourceId: category.id,
+          evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY",
+          status: "ACTIVE",
+          mediaAssetId: { not: null }
+        },
         select: { id: true }
       }))
     ) {
@@ -918,7 +924,8 @@ export async function adjustAccommodationAllocationNight(input: {
       }
     });
     const evidence = await createVybeInventoryEvidence(tx, {
-      organizationId: initial.allocation.roomCategory.providerProfile.organizationId,
+      organizationId:
+        initial.allocation.roomCategory.providerProfile.organizationId,
       actorUserId: input.actorUserId,
       resourceType: "ACCOMMODATION_ADJUSTMENT",
       resourceId: adjustment.id,

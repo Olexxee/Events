@@ -14,7 +14,11 @@ import {
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
 
-async function createPrivateEvidenceAsset(organizationId: string, ownerUserId: string, purpose = "VYBE_INVENTORY_EVIDENCE") {
+async function createPrivateEvidenceAsset(
+  organizationId: string,
+  ownerUserId: string,
+  purpose = "VYBE_INVENTORY_EVIDENCE"
+) {
   const now = new Date();
   const asset = await prisma.mediaAsset.create({
     data: {
