@@ -1679,3 +1679,122 @@ export async function releaseTimeSlotHold(input: {
     ? releaseTimeSlotResourceHold(input)
     : releaseTimeSlotCapacityHold(input);
 }
+
+
+async function assertTimeSlotProviderProfile(tx: Prisma.TransactionClient, organizationId: string, actorUserId: string) {
+  await assertOrganizationAuthority(tx, { organizationId, userId: actorUserId, allowedRoles: ["OWNER", "ADMIN"] });
+  const profile = await tx.vybeProviderProfile.findUnique({ where: { organizationId }, select: { id: true } });
+  if (!profile) fail("VYBE_PROVIDER_PROFILE_REQUIRED", "A Vybe provider profile is required for this organization", 403);
+  return profile;
+}
+
+async function getTimeSlotEvidence(tx: Prisma.TransactionClient, organizationId: string, resourceType: string, resourceIds: string[]) {
+  if (resourceIds.length === 0) return new Map();
+  const records = await tx.vybeInventoryEvidence.findMany({
+    where: { organizationId, resourceType: resourceType as never, resourceId: { in: resourceIds }, evidencePurpose: "TIME_SLOT_SUPPLY", status: "ACTIVE" },
+    select: { id: true, resourceId: true, evidencePurpose: true, status: true, createdAt: true, createdByUserId: true }
+  });
+  return new Map(records.map((item) => [item.resourceId, {
+    id: item.id, purpose: item.evidencePurpose, status: item.status,
+    createdAt: item.createdAt, uploadedByUserId: item.createdByUserId
+  }] as const));
+}
+
+export async function listProviderTimeSlotOccurrences(input: { organizationId: string; actorUserId: string; cursor?: string; limit: number }) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const profile = await assertTimeSlotProviderProfile(tx, input.organizationId, input.actorUserId);
+    const where = { offering: { providerProfileId: profile.id } };
+    if (input.cursor && !(await tx.vybeTimeSlotOccurrence.findFirst({ where: { id: input.cursor, ...where }, select: { id: true } }))) fail("INVALID_CURSOR", "The occurrence cursor is not valid for this organization", 400);
+    const records = await tx.vybeTimeSlotOccurrence.findMany({
+      where, ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true, offeringId: true, offeringVersion: true, inventoryMode: true, timezone: true,
+        serviceStartsAt: true, serviceEndsAt: true, preBufferSeconds: true, postBufferSeconds: true,
+        blockedStartsAt: true, blockedEndsAt: true, status: true, resourceGroupId: true,
+        createdAt: true, updatedAt: true,
+        capacity: { select: { capacity: true, committedQuantity: true } },
+        resourceGroup: { select: { id: true, name: true, isActive: true } },
+        offering: { select: { id: true, category: true, status: true, currentPublishedVersion: true } }
+      }
+    });
+    const hasMore = records.length > input.limit;
+    const items = hasMore ? records.slice(0, input.limit) : records;
+    const ids = items.map((item) => item.id), now = new Date();
+    const held = ids.length ? await tx.vybeTimeSlotHold.groupBy({
+      by: ["occurrenceId"], where: { occurrenceId: { in: ids }, status: "ACTIVE", expiresAt: { gt: now } },
+      _sum: { capacityQuantity: true }, _count: { _all: true }
+    }) : [];
+    const heldById = new Map(held.map((item) => [item.occurrenceId, { quantity: item._sum.capacityQuantity ?? 0, count: item._count._all }] as const));
+    const evidence = await getTimeSlotEvidence(tx, input.organizationId, "TIME_SLOT_OCCURRENCE", ids);
+    return {
+      items: items.map((item) => {
+        const active = heldById.get(item.id) ?? { quantity: 0, count: 0 };
+        const capacity = item.capacity?.capacity ?? null;
+        return { ...item, heldQuantity: active.quantity, activeHoldCount: active.count,
+          availableQuantity: capacity === null ? null : Math.max(0, capacity - item.capacity!.committedQuantity - active.quantity),
+          evidence: evidence.get(item.id) ?? null };
+      }),
+      nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null, hasMore
+    };
+  });
+}
+
+export async function listProviderTimeSlotResourceGroups(input: { organizationId: string; actorUserId: string; cursor?: string; limit: number }) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const profile = await assertTimeSlotProviderProfile(tx, input.organizationId, input.actorUserId);
+    const where = { providerProfileId: profile.id };
+    if (input.cursor && !(await tx.vybeTimeSlotResourceGroup.findFirst({ where: { id: input.cursor, ...where }, select: { id: true } }))) fail("INVALID_CURSOR", "The resource-group cursor is not valid for this organization", 400);
+    const records = await tx.vybeTimeSlotResourceGroup.findMany({
+      where, ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { id: true, offeringId: true, name: true, isActive: true, validFrom: true, validUntil: true, createdAt: true, updatedAt: true,
+        offering: { select: { id: true, category: true, status: true, currentPublishedVersion: true } },
+        _count: { select: { members: true, occurrences: true } } }
+    });
+    const hasMore = records.length > input.limit, items = hasMore ? records.slice(0, input.limit) : records;
+    const evidence = await getTimeSlotEvidence(tx, input.organizationId, "TIME_SLOT_RESOURCE_GROUP", items.map((item) => item.id));
+    return { items: items.map((item) => ({ ...item, evidence: evidence.get(item.id) ?? null })), nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null, hasMore };
+  });
+}
+
+export async function listProviderTimeSlotResources(input: { organizationId: string; actorUserId: string; cursor?: string; limit: number }) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const profile = await assertTimeSlotProviderProfile(tx, input.organizationId, input.actorUserId);
+    const where = { providerProfileId: profile.id };
+    if (input.cursor && !(await tx.vybeTimeSlotResource.findFirst({ where: { id: input.cursor, ...where }, select: { id: true } }))) fail("INVALID_CURSOR", "The resource cursor is not valid for this organization", 400);
+    const records = await tx.vybeTimeSlotResource.findMany({
+      where, ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { id: true, providerResourceKey: true, name: true, isActive: true, createdAt: true, updatedAt: true,
+        groups: { select: { id: true, validFrom: true, validUntil: true, resourceGroup: { select: { id: true, name: true, isActive: true, offeringId: true } } } } }
+    });
+    const hasMore = records.length > input.limit, items = hasMore ? records.slice(0, input.limit) : records;
+    const evidence = await getTimeSlotEvidence(tx, input.organizationId, "TIME_SLOT_RESOURCE", items.map((item) => item.id));
+    return { items: items.map((item) => ({ ...item, evidence: evidence.get(item.id) ?? null })), nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null, hasMore };
+  });
+}
+
+export async function listProviderTimeSlotResourceGroupMembers(input: { organizationId: string; actorUserId: string; groupId: string; cursor?: string; limit: number }) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const profile = await assertTimeSlotProviderProfile(tx, input.organizationId, input.actorUserId);
+    const group = await tx.vybeTimeSlotResourceGroup.findFirst({ where: { id: input.groupId, providerProfileId: profile.id }, select: { id: true } });
+    if (!group) fail("VYBE_TIME_SLOT_RESOURCE_GROUP_NOT_FOUND", "Resource group was not found", 404);
+    const where = { resourceGroupId: group.id };
+    if (input.cursor && !(await tx.vybeTimeSlotResourceGroupMember.findFirst({ where: { id: input.cursor, ...where }, select: { id: true } }))) fail("INVALID_CURSOR", "The membership cursor is not valid for this resource group", 400);
+    const records = await tx.vybeTimeSlotResourceGroupMember.findMany({
+      where, ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { id: true, resourceGroupId: true, resourceId: true, validFrom: true, validUntil: true, createdAt: true,
+        resource: { select: { id: true, providerResourceKey: true, name: true, isActive: true } },
+        resourceGroup: { select: { id: true, name: true, offeringId: true, isActive: true } } }
+    });
+    const hasMore = records.length > input.limit, items = hasMore ? records.slice(0, input.limit) : records;
+    const evidence = await getTimeSlotEvidence(tx, input.organizationId, "TIME_SLOT_RESOURCE_GROUP_MEMBER", items.map((item) => item.id));
+    return { items: items.map((item) => ({ ...item, evidence: evidence.get(item.id) ?? null })), nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null, hasMore };
+  });
+}
