@@ -39,7 +39,6 @@ import {
 
 export const vybeAccommodationRouter = Router();
 
-
 vybeAccommodationRouter.get(
   "/vybe/provider/accommodation/properties",
   authenticateRequest,
@@ -71,7 +70,6 @@ vybeAccommodationRouter.get(
   validateRequest(listProviderAccommodationAllocationAdjustmentsSchema),
   listVybeProviderAccommodationAllocationAdjustmentsController
 );
-
 
 vybeAccommodationRouter.post(
   "/vybe/accommodation/properties",
