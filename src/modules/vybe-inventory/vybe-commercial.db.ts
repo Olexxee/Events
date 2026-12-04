@@ -338,10 +338,23 @@ export async function createVybeStockQuote(input: {
           404
         );
       }
+      await tx.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`SELECT id FROM vybe_sellable_variants WHERE id = ${lockedVariant.id}::uuid FOR SHARE`
+      );
+      await tx.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`SELECT id FROM vybe_fulfilment_locations WHERE id = ${lockedLocation.id}::uuid FOR SHARE`
+      );
+      const lockedVariant = await tx.vybeSellableVariant.findUniqueOrThrow({
+        where: { id: lockedVariant.id },
+        include: { offering: { include: { providerProfile: true } } }
+      });
+      const lockedLocation = await tx.vybeFulfilmentLocation.findUniqueOrThrow({
+        where: { id: lockedLocation.id }
+      });
       if (
-        variant.status !== "ACTIVE" ||
-        location.status !== "ACTIVE" ||
-        variant.offering.providerProfileId !== location.providerProfileId
+        lockedVariant.status !== "ACTIVE" ||
+        lockedLocation.status !== "ACTIVE" ||
+        lockedVariant.offering.providerProfileId !== lockedLocation.providerProfileId
       ) {
         fail(
           "VYBE_STOCK_RESOURCE_UNAVAILABLE",
@@ -349,15 +362,15 @@ export async function createVybeStockQuote(input: {
         );
       }
 
-      const offering = await assertOfferingCanTrade(tx, variant.offeringId);
+      const offering = await assertOfferingCanTrade(tx, lockedVariant.offeringId);
       assertNonAgeRestrictedDrinks(offering);
       assertLocationMatchesOffering(offering, location);
 
       const version = await tx.vybeSellableVariantVersion.findUnique({
         where: {
           variantId_version: {
-            variantId: variant.id,
-            version: variant.currentVersion
+            variantId: lockedVariant.id,
+            version: lockedVariant.currentVersion
           }
         }
       });
@@ -372,8 +385,8 @@ export async function createVybeStockQuote(input: {
       const balance = await tx.vybeStockBalance.findUnique({
         where: {
           variantId_locationId: {
-            variantId: variant.id,
-            locationId: location.id
+            variantId: lockedVariant.id,
+            locationId: lockedLocation.id
           }
         }
       });
@@ -411,15 +424,15 @@ export async function createVybeStockQuote(input: {
         customerUserId: input.customerUserId,
         offeringId: offering.id,
         offeringVersion: offering.currentPublishedVersion,
-        variantId: variant.id,
+        variantId: lockedVariant.id,
         variantVersion: version.version,
-        sku: variant.sku,
+        sku: lockedVariant.sku,
         name: version.name,
         unitLabel: version.unitLabel,
         unitsPerSellable: version.unitsPerSellable,
-        locationId: location.id,
-        locationName: location.name,
-        fulfilmentMode: location.fulfilmentMode,
+        locationId: lockedLocation.id,
+        locationName: lockedLocation.name,
+        fulfilmentMode: lockedLocation.fulfilmentMode,
         quantity: input.quantity,
         unitAmountMinor: unitAmountMinor.toString(),
         lineAmountMinor: lineAmountMinor.toString(),
@@ -434,9 +447,9 @@ export async function createVybeStockQuote(input: {
           customerUserId: input.customerUserId,
           offeringId: offering.id,
           offeringVersion: offering.currentPublishedVersion!,
-          variantId: variant.id,
+          variantId: lockedVariant.id,
           variantVersion: version.version,
-          locationId: location.id,
+          locationId: lockedLocation.id,
           quantity: input.quantity,
           unitAmountMinor,
           lineAmountMinor,
@@ -460,9 +473,9 @@ export async function createVybeStockQuote(input: {
         key: `vybe.stock.quote:${quote.id}:issued`,
         payload: {
           quoteReference: quote.quoteReference,
-          variantId: variant.id,
+          variantId: lockedVariant.id,
           variantVersion: version.version,
-          locationId: location.id,
+          locationId: lockedLocation.id,
           quantity: input.quantity,
           lineAmountMinor: lineAmountMinor.toString(),
           currency: version.currency,
