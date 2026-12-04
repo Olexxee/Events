@@ -124,14 +124,14 @@ describe.skipIf(!enabled)(
       offeringId = offering.id;
     });
 
-    async function createInventoryEvidenceAsset() {
+    async function createInventoryEvidenceAsset(purpose = "VYBE_INVENTORY_EVIDENCE") {
       const now = new Date();
       const asset = await prisma.mediaAsset.create({
         data: {
           organizationId,
           ownerUserId: ownerId,
           resourceType: "DOCUMENT",
-          purpose: "VYBE_INVENTORY_EVIDENCE",
+          purpose,
           accessScope: "PRIVATE_EVIDENCE",
           scanStatus: "CLEAN",
           status: "ACTIVE",
@@ -183,6 +183,61 @@ describe.skipIf(!enabled)(
         resourceId: allocation.id,
         status: "ACTIVE"
       });
+    });
+
+    it("rolls back initial allocation when evidence has the wrong purpose", async () => {
+      const mediaAssetId = await createInventoryEvidenceAsset("VYBE_PROVIDER_EVIDENCE");
+      await expect(
+        createInventoryPool({
+          organizationId,
+          offeringId,
+          actorUserId: ownerId,
+          allocatedQuantity: 8,
+          reason: "Allocation with invalid evidence purpose",
+          mediaAssetId
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_INVENTORY_EVIDENCE_ASSET_INVALID"
+      });
+      expect(
+        await prisma.vybeInventoryPool.findUnique({ where: { offeringId } })
+      ).toBeNull();
+      expect(
+        await prisma.vybeInventoryAllocation.count()
+      ).toBe(0);
+    });
+
+    it("rolls back allocation adjustments when evidence validation fails", async () => {
+      const pool = await createInventoryPool({
+        organizationId,
+        offeringId,
+        actorUserId: ownerId,
+        allocatedQuantity: 5,
+        reason: "Valid initial inventory allocation",
+        mediaAssetId: await createInventoryEvidenceAsset()
+      });
+      const mediaAssetId = await createInventoryEvidenceAsset("VYBE_PROVIDER_EVIDENCE");
+      await expect(
+        adjustInventoryAllocation({
+          poolId: pool.id,
+          actorUserId: ownerId,
+          quantityDelta: 2,
+          reason: "Adjustment with invalid evidence purpose",
+          mediaAssetId
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_INVENTORY_EVIDENCE_ASSET_INVALID"
+      });
+      expect(
+        await prisma.vybeInventoryPool.findUniqueOrThrow({
+          where: { id: pool.id }
+        })
+      ).toMatchObject({ allocatedQuantity: 5 });
+      expect(
+        await prisma.vybeInventoryAllocation.count({
+          where: { poolId: pool.id }
+        })
+      ).toBe(1);
     });
 
     it("prevents concurrent holds from overselling inventory", async () => {
