@@ -547,3 +547,181 @@ export async function releaseInventoryHold(input: {
     return updated;
   });
 }
+
+
+export async function listProviderInventoryPools(input: {
+  organizationId: string;
+  actorUserId: string;
+  cursor?: string;
+  limit: number;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertOrganizationAuthority(tx, {
+      organizationId: input.organizationId,
+      userId: input.actorUserId,
+      allowedRoles: ["OWNER", "ADMIN"]
+    });
+    const profile = await tx.vybeProviderProfile.findUnique({
+      where: { organizationId: input.organizationId },
+      select: { id: true }
+    });
+    if (!profile) {
+      fail("VYBE_PROVIDER_PROFILE_REQUIRED", "An active Vybe provider profile is required", 403);
+    }
+
+    const where = { offering: { providerProfileId: profile.id } };
+    if (input.cursor) {
+      const cursor = await tx.vybeInventoryPool.findFirst({
+        where: { id: input.cursor, ...where },
+        select: { id: true }
+      });
+      if (!cursor) fail("INVALID_CURSOR", "The inventory pool cursor is not valid for this organization", 400);
+    }
+
+    const records = await tx.vybeInventoryPool.findMany({
+      where,
+      ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        status: true,
+        allocatedQuantity: true,
+        committedQuantity: true,
+        createdAt: true,
+        updatedAt: true,
+        offering: {
+          select: {
+            id: true,
+            category: true,
+            status: true,
+            currentPublishedVersion: true,
+            versions: {
+              where: { status: "PUBLISHED" },
+              orderBy: { version: "desc" },
+              take: 1,
+              select: { version: true, title: true }
+            }
+          }
+        }
+      }
+    });
+    const hasMore = records.length > input.limit;
+    const items = hasMore ? records.slice(0, input.limit) : records;
+    const poolIds = items.map((item) => item.id);
+    const now = new Date();
+    const held = poolIds.length
+      ? await tx.vybeInventoryHold.groupBy({
+          by: ["poolId"],
+          where: { poolId: { in: poolIds }, status: "ACTIVE", expiresAt: { gt: now } },
+          _sum: { quantity: true }
+        })
+      : [];
+    const heldByPool = new Map(held.map((entry) => [entry.poolId, entry._sum.quantity ?? 0]));
+    return {
+      items: items.map((pool) => {
+        const heldQuantity = heldByPool.get(pool.id) ?? 0;
+        return {
+          ...pool,
+          heldQuantity,
+          availableQuantity: pool.allocatedQuantity - heldQuantity - pool.committedQuantity,
+          offering: {
+            id: pool.offering.id,
+            category: pool.offering.category,
+            status: pool.offering.status,
+            currentPublishedVersion: pool.offering.currentPublishedVersion,
+            publishedVersion: pool.offering.versions[0] ?? null
+          }
+        };
+      }),
+      nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null,
+      hasMore
+    };
+  });
+}
+
+export async function listProviderInventoryPoolAllocations(input: {
+  organizationId: string;
+  actorUserId: string;
+  poolId: string;
+  cursor?: string;
+  limit: number;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertOrganizationAuthority(tx, {
+      organizationId: input.organizationId,
+      userId: input.actorUserId,
+      allowedRoles: ["OWNER", "ADMIN"]
+    });
+    const profile = await tx.vybeProviderProfile.findUnique({
+      where: { organizationId: input.organizationId },
+      select: { id: true }
+    });
+    if (!profile) {
+      fail("VYBE_PROVIDER_PROFILE_REQUIRED", "An active Vybe provider profile is required", 403);
+    }
+    const pool = await tx.vybeInventoryPool.findFirst({
+      where: { id: input.poolId, offering: { providerProfileId: profile.id } },
+      select: { id: true }
+    });
+    if (!pool) fail("VYBE_INVENTORY_POOL_NOT_FOUND", "Inventory pool was not found", 404);
+
+    const where = { poolId: pool.id };
+    if (input.cursor) {
+      const cursor = await tx.vybeInventoryAllocation.findFirst({
+        where: { id: input.cursor, ...where },
+        select: { id: true }
+      });
+      if (!cursor) fail("INVALID_CURSOR", "The allocation cursor is not valid for this pool", 400);
+    }
+    const records = await tx.vybeInventoryAllocation.findMany({
+      where,
+      ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        actorUserId: true,
+        quantityDelta: true,
+        reason: true,
+        createdAt: true
+      }
+    });
+    const hasMore = records.length > input.limit;
+    const items = hasMore ? records.slice(0, input.limit) : records;
+    const evidence = items.length
+      ? await tx.vybeInventoryEvidence.findMany({
+          where: {
+            organizationId: input.organizationId,
+            resourceType: "INVENTORY_ALLOCATION",
+            resourceId: { in: items.map((item) => item.id) }
+          },
+          select: {
+            id: true,
+            resourceId: true,
+            evidencePurpose: true,
+            status: true,
+            createdAt: true,
+            createdByUserId: true
+          }
+        })
+      : [];
+    const evidenceByResource = new Map(evidence.map((item) => [item.resourceId, {
+      id: item.id,
+      purpose: item.evidencePurpose,
+      status: item.status,
+      createdAt: item.createdAt,
+      uploadedByUserId: item.createdByUserId
+    }]));
+    return {
+      items: items.map((item) => ({
+        ...item,
+        evidence: evidenceByResource.get(item.id) ?? null
+      })),
+      nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null,
+      hasMore
+    };
+  });
+}
