@@ -44,6 +44,33 @@ describe("Vybe food and beverage stock request contracts", () => {
     expect(recordVybeStockMovementSchema.safeParse(base).success).toBe(false);
   });
 
+  it("accepts a private media asset ID and rejects legacy evidence references", () => {
+    const valid = {
+      params: {},
+      query: {},
+      body: {
+        variantId: "2f8a3a65-18d1-4a67-9e72-c41d6db71e01",
+        locationId: "a6a06b64-3a0c-4df4-8d0c-4e2d51a4d719",
+        movementType: "RECEIPT",
+        quantity: 2,
+        idempotencyKey: "stock-movement-evidence-001",
+        reason: "Supplier receipt supported by private evidence",
+        mediaAssetId: "0f5a3a65-18d1-4a67-9e72-c41d6db71e01"
+      }
+    };
+    expect(recordVybeStockMovementSchema.safeParse(valid).success).toBe(true);
+    expect(
+      recordVybeStockMovementSchema.safeParse({
+        ...valid,
+        body: {
+          ...valid.body,
+          mediaAssetId: undefined,
+          evidenceReference: "https://untrusted.example/document.pdf"
+        }
+      }).success
+    ).toBe(false);
+  });
+
   it("requires discrete variant units and rejects unknown payload fields", () => {
     const result = createVybeSellableVariantSchema.safeParse({
       params: {},

@@ -1,6 +1,6 @@
 # Vybe Inventory Evidence — Domain Contract and Migration Plan
 
-**Status:** Shared evidence-ledger foundation implemented in [PR #89](https://github.com/Olexxee/Events/pull/89); domain migrations pending  
+**Status:** Shared evidence-ledger foundation implemented in [PR #89](https://github.com/Olexxee/Events/pull/89); food/beverage stock-movement evidence migration implemented in the current follow-up; other domain migrations pending  
 **Scope:** Provider stock, accommodation, time-slot and inventory-allocation evidence  
 **Prerequisite:** Private evidence backend in [PR #85](https://github.com/Olexxee/Events/pull/85) and upload/download rate limits in [PR #87](https://github.com/Olexxee/Events/pull/87)
 
@@ -11,6 +11,13 @@ Provider-application evidence is now stored as verified private media. Inventory
 The inventory domain still accepts caller-supplied strings that look like storage references. Some are persisted directly on inventory rows; others are written only into audit/outbox metadata. These strings do not prove that a file exists, belongs to the provider organization, was uploaded by an authorized member, or is safe to retrieve.
 
 Do not expose the provider inventory workspace or evidence-dependent inventory writes until the inventory domain uses the same private asset boundary.
+
+## Implementation progress
+
+- Food/beverage stock movements now accept an optional private mediaAssetId, validate and attach it through the shared evidence ledger in the same transaction, and compare the attachment during idempotent replay.
+- Historical stock movement evidenceReference values are preserved as LEGACY_UNVERIFIED ledger rows before the raw column is removed.
+- Stock movements without evidence remain valid; supplied evidence must be an active, clean private asset with the inventory evidence purpose.
+- Quantity-pool allocations, accommodation evidence and time-slot supply remain outstanding.
 
 ## Current evidence-bearing operations
 
