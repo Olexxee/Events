@@ -2,7 +2,7 @@ import { v2 as cloudinary } from "cloudinary";
 import type { UploadApiOptions, UploadApiResponse } from "cloudinary";
 import { AppError } from "../../shared/errors/app-error.js";
 
-export type CloudinaryResourceType = "image" | "video";
+export type CloudinaryResourceType = "image" | "video" | "raw";
 
 export function configureCloudinary() {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
@@ -81,5 +81,21 @@ export function buildAuthenticatedDeliveryUrl(
     secure: true,
     sign_url: true,
     transformation: [{ quality: "auto", fetch_format: "auto" }]
+  });
+}
+
+
+export function buildPrivateDownloadUrl(
+  publicId: string,
+  format: string,
+  resourceType: CloudinaryResourceType,
+  expiresAt: number
+) {
+  configureCloudinary();
+  return cloudinary.utils.private_download_url(publicId, format, {
+    resource_type: resourceType,
+    type: "authenticated",
+    attachment: true,
+    expires_at: expiresAt
   });
 }
