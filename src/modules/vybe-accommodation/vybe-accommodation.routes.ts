@@ -14,7 +14,11 @@ import {
   createVybeAccommodationRoomCategoryController,
   listMyVybeAccommodationPropertiesController,
   releaseVybeAccommodationAllocationController,
-  updateVybeAccommodationCapacityController
+  updateVybeAccommodationCapacityController,
+  listVybeProviderAccommodationPropertiesController,
+  listVybeProviderAccommodationRoomCategoriesController,
+  listVybeProviderAccommodationAllocationsController,
+  listVybeProviderAccommodationAllocationAdjustmentsController
 } from "./vybe-accommodation.controller.js";
 import {
   adjustAccommodationAllocationNightSchema,
@@ -26,10 +30,48 @@ import {
   createAccommodationPropertySchema,
   createAccommodationRoomCategorySchema,
   releaseAccommodationAllocationSchema,
-  updateAccommodationCapacitySchema
+  updateAccommodationCapacitySchema,
+  listProviderAccommodationPropertiesSchema,
+  listProviderAccommodationRoomCategoriesSchema,
+  listProviderAccommodationAllocationsSchema,
+  listProviderAccommodationAllocationAdjustmentsSchema
 } from "./vybe-accommodation.validators.js";
 
 export const vybeAccommodationRouter = Router();
+
+
+vybeAccommodationRouter.get(
+  "/vybe/provider/accommodation/properties",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(listProviderAccommodationPropertiesSchema),
+  listVybeProviderAccommodationPropertiesController
+);
+
+vybeAccommodationRouter.get(
+  "/vybe/provider/accommodation/properties/:propertyId/room-categories",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(listProviderAccommodationRoomCategoriesSchema),
+  listVybeProviderAccommodationRoomCategoriesController
+);
+
+vybeAccommodationRouter.get(
+  "/vybe/provider/accommodation/room-categories/:roomCategoryId/allocations",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(listProviderAccommodationAllocationsSchema),
+  listVybeProviderAccommodationAllocationsController
+);
+
+vybeAccommodationRouter.get(
+  "/vybe/provider/accommodation/allocations/:allocationId/adjustments",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(listProviderAccommodationAllocationAdjustmentsSchema),
+  listVybeProviderAccommodationAllocationAdjustmentsController
+);
+
 
 vybeAccommodationRouter.post(
   "/vybe/accommodation/properties",
