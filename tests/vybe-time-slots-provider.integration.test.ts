@@ -14,14 +14,14 @@ import {
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
 
-async function createPrivateEvidenceAsset(organizationId: string, ownerUserId: string) {
+async function createPrivateEvidenceAsset(organizationId: string, ownerUserId: string, purpose = "VYBE_INVENTORY_EVIDENCE") {
   const now = new Date();
   const asset = await prisma.mediaAsset.create({
     data: {
       organizationId,
       ownerUserId,
       resourceType: "DOCUMENT",
-      purpose: "VYBE_INVENTORY_EVIDENCE",
+      purpose,
       accessScope: "PRIVATE_EVIDENCE",
       scanStatus: "CLEAN",
       status: "ACTIVE",
@@ -134,6 +134,41 @@ describe.skipIf(!enabled)(
         offeringId: offering.id
       };
     }
+
+    it("rejects non-inventory evidence and rolls back the occurrence", async () => {
+      const provider = await createProviderFixture("invalid-evidence");
+      const mediaAssetId = await createPrivateEvidenceAsset(
+        provider.organizationId,
+        provider.userId,
+        "VYBE_PROVIDER_EVIDENCE"
+      );
+      const before = await prisma.vybeTimeSlotOccurrence.count({
+        where: { offeringId: provider.offeringId }
+      });
+
+      await expect(
+        createTimeSlotOccurrence({
+          offeringId: provider.offeringId,
+          actorUserId: provider.userId,
+          inventoryMode: "CAPACITY",
+          timezone: "Africa/Lagos",
+          serviceStartsAt: "2027-01-15T18:00:00+01:00",
+          serviceEndsAt: "2027-01-15T19:00:00+01:00",
+          preBufferSeconds: 0,
+          postBufferSeconds: 0,
+          capacity: 4,
+          mediaAssetId
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_INVENTORY_EVIDENCE_ASSET_INVALID"
+      });
+
+      expect(
+        await prisma.vybeTimeSlotOccurrence.count({
+          where: { offeringId: provider.offeringId }
+        })
+      ).toBe(before);
+    });
 
     it("creates capacity occurrences with immutable offering and interval snapshots", async () => {
       const provider = await createProviderFixture("capacity");
