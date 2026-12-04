@@ -1021,7 +1021,7 @@ describe.skipIf(!enabled)(
               allocatedQuantity: 9,
               committedQuantity: 0,
               heldQuantity: 2,
-              availableQuantity: 7
+              remainingQuantity: 7
             })
           ]),
           evidence: expect.objectContaining({
