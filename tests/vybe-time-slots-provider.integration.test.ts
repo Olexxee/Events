@@ -182,7 +182,10 @@ describe.skipIf(!enabled)(
         preBufferSeconds: 900,
         postBufferSeconds: 600,
         capacity: 24,
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
 
       expect(occurrence).toMatchObject({
@@ -228,20 +231,29 @@ describe.skipIf(!enabled)(
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         name: "Main lounge",
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const resource = await createTimeSlotResource({
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         providerResourceKey: `lounge-${crypto.randomUUID()}`,
         name: "Lounge A",
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const member = await addTimeSlotResourceGroupMember({
         groupId: group.id,
         resourceId: resource.id,
         actorUserId: provider.userId,
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const occurrence = await createTimeSlotOccurrence({
         offeringId: provider.offeringId,
@@ -253,7 +265,10 @@ describe.skipIf(!enabled)(
         preBufferSeconds: 300,
         postBufferSeconds: 900,
         resourceGroupId: group.id,
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
 
       expect(member.resourceId).toBe(resource.id);
@@ -277,7 +292,10 @@ describe.skipIf(!enabled)(
           preBufferSeconds: 0,
           postBufferSeconds: 0,
           capacity: 4,
-          mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+          mediaAssetId: await createPrivateEvidenceAsset(
+            provider.organizationId,
+            provider.userId
+          )
         })
       ).rejects.toMatchObject({
         code: "VYBE_TIME_SLOT_TIMEZONE_OFFSET_MISMATCH"
@@ -291,14 +309,20 @@ describe.skipIf(!enabled)(
         offeringId: first.offeringId,
         actorUserId: first.userId,
         name: "Provider A group",
-        mediaAssetId: await createPrivateEvidenceAsset(first.organizationId, first.userId)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          first.organizationId,
+          first.userId
+        )
       });
       const resource = await createTimeSlotResource({
         offeringId: second.offeringId,
         actorUserId: second.userId,
         providerResourceKey: `provider-b-resource-${crypto.randomUUID()}`,
         name: "Provider B asset",
-        mediaAssetId: await createPrivateEvidenceAsset(second.organizationId, second.userId)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          second.organizationId,
+          second.userId
+        )
       });
 
       await expect(
@@ -306,7 +330,10 @@ describe.skipIf(!enabled)(
           groupId: group.id,
           resourceId: resource.id,
           actorUserId: first.userId,
-          mediaAssetId: await createPrivateEvidenceAsset(first.organizationId, first.userId)
+          mediaAssetId: await createPrivateEvidenceAsset(
+            first.organizationId,
+            first.userId
+          )
         })
       ).rejects.toMatchObject({
         code: "VYBE_TIME_SLOT_RESOURCE_SCOPE_INVALID"
@@ -319,20 +346,29 @@ describe.skipIf(!enabled)(
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         name: "Group one",
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const secondGroup = await createTimeSlotResourceGroup({
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         name: "Group two",
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const resource = await createTimeSlotResource({
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         providerResourceKey: `shared-resource-${crypto.randomUUID()}`,
         name: "Shared physical table",
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       await addTimeSlotResourceGroupMember({
         groupId: firstGroup.id,
@@ -340,7 +376,10 @@ describe.skipIf(!enabled)(
         actorUserId: provider.userId,
         validFrom: "2027-03-01T00:00:00Z",
         validUntil: "2027-03-02T00:00:00Z",
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
 
       await expect(
@@ -350,7 +389,10 @@ describe.skipIf(!enabled)(
           actorUserId: provider.userId,
           validFrom: "2027-03-01T12:00:00Z",
           validUntil: "2027-03-03T00:00:00Z",
-          mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+          mediaAssetId: await createPrivateEvidenceAsset(
+            provider.organizationId,
+            provider.userId
+          )
         })
       ).rejects.toMatchObject({
         code: "VYBE_TIME_SLOT_RESOURCE_MEMBERSHIP_OVERLAP"
