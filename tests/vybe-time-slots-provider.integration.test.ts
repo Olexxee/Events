@@ -13,7 +13,9 @@ import {
   listProviderTimeSlotResourceGroups,
   listProviderTimeSlotResources,
   listProviderTimeSlotResourceGroupMembers,
-  updateProviderTimeSlotOccurrence} from "../src/modules/vybe-time-slots/vybe-time-slots.db.js";
+  updateProviderTimeSlotOccurrence,
+  createTimeSlotCapacityHold
+} from "../src/modules/vybe-time-slots/vybe-time-slots.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
@@ -559,7 +561,6 @@ describe.skipIf(!enabled)(
         preBufferSeconds: 0, postBufferSeconds: 0, capacity: 8,
         mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
       });
-      const { createTimeSlotCapacityHold } = await import("../src/modules/vybe-time-slots/vybe-time-slots.db.js");
       await createTimeSlotCapacityHold({
         occurrenceId: occurrence.id, userId: customer.id, quantity: 1,
         idempotencyKey: `hold-${crypto.randomUUID()}-key`
