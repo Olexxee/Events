@@ -39,4 +39,5 @@ export const listVybeProviderTimeSlotResourceGroupMembers =
 
 export { assertOfferingAvailabilityAccess as assertVybeOfferingAvailabilityAccess } from "./vybe-time-slots.db.js";
 
-export const updateVybeProviderTimeSlotOccurrence = updateProviderTimeSlotOccurrence;
+export const updateVybeProviderTimeSlotOccurrence =
+  updateProviderTimeSlotOccurrence;
