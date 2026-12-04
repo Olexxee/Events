@@ -935,8 +935,13 @@ describe.skipIf(!enabled)(
     });
     it("provides organization-scoped accommodation reads to any active OWNER or ADMIN with safe evidence metadata", async () => {
       const fixture = await createFixture();
-      const { property, roomCategory } = await createPropertyAndCategory(fixture);
-      const allocation = await createAllocation(fixture, roomCategory.id, [8, 7]);
+      const { property, roomCategory } =
+        await createPropertyAndCategory(fixture);
+      const allocation = await createAllocation(
+        fixture,
+        roomCategory.id,
+        [8, 7]
+      );
       const firstNight = allocation.nights[0];
       if (!firstNight) throw new Error("Expected an allocation night");
 
@@ -978,56 +983,79 @@ describe.skipIf(!enabled)(
         actorUserId: admin.id,
         limit: 10
       };
-      const [properties, categories, allocations, adjustments] = await Promise.all([
-        listProviderAccommodationProperties(query),
-        listProviderAccommodationRoomCategories({ ...query, propertyId: property.id }),
-        listProviderAccommodationAllocations({ ...query, roomCategoryId: roomCategory.id }),
-        listProviderAccommodationAllocationAdjustments({ ...query, allocationId: allocation.id })
-      ]);
-
-      expect(properties.items).toEqual(expect.arrayContaining([
-        expect.objectContaining({ id: property.id, name: property.name })
-      ]));
-      expect(categories.items).toEqual(expect.arrayContaining([
-        expect.objectContaining({
-          id: roomCategory.id,
-          evidence: expect.objectContaining({
-            purpose: "ACCOMMODATION_ROOM_CAPACITY",
-            status: "ACTIVE"
+      const [properties, categories, allocations, adjustments] =
+        await Promise.all([
+          listProviderAccommodationProperties(query),
+          listProviderAccommodationRoomCategories({
+            ...query,
+            propertyId: property.id
+          }),
+          listProviderAccommodationAllocations({
+            ...query,
+            roomCategoryId: roomCategory.id
+          }),
+          listProviderAccommodationAllocationAdjustments({
+            ...query,
+            allocationId: allocation.id
           })
-        })
-      ]));
-      expect(allocations.items).toEqual(expect.arrayContaining([
-        expect.objectContaining({
-          id: allocation.id,
-          nights: expect.arrayContaining([
-            expect.objectContaining({
-              stayDate: firstNight.stayDate,
-              allocatedQuantity: 9,
-              committedQuantity: 0,
-              heldQuantity: 2,
-              remainingQuantity: 7
+        ]);
+
+      expect(properties.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: property.id, name: property.name })
+        ])
+      );
+      expect(categories.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: roomCategory.id,
+            evidence: expect.objectContaining({
+              purpose: "ACCOMMODATION_ROOM_CAPACITY",
+              status: "ACTIVE"
             })
-          ]),
-          evidence: expect.objectContaining({
-            purpose: "ACCOMMODATION_ALLOCATION",
-            status: "ACTIVE"
           })
-        })
-      ]));
-      expect(adjustments.items).toEqual(expect.arrayContaining([
-        expect.objectContaining({
-          actorUserId: admin.id,
-          quantityDelta: 1,
-          reason: "Provider reconciled one additional available room.",
-          evidence: expect.objectContaining({
-            purpose: "ACCOMMODATION_ADJUSTMENT",
-            status: "ACTIVE"
+        ])
+      );
+      expect(allocations.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: allocation.id,
+            nights: expect.arrayContaining([
+              expect.objectContaining({
+                stayDate: firstNight.stayDate,
+                allocatedQuantity: 9,
+                committedQuantity: 0,
+                heldQuantity: 2,
+                remainingQuantity: 7
+              })
+            ]),
+            evidence: expect.objectContaining({
+              purpose: "ACCOMMODATION_ALLOCATION",
+              status: "ACTIVE"
+            })
           })
-        })
-      ]));
+        ])
+      );
+      expect(adjustments.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            actorUserId: admin.id,
+            quantityDelta: 1,
+            reason: "Provider reconciled one additional available room.",
+            evidence: expect.objectContaining({
+              purpose: "ACCOMMODATION_ADJUSTMENT",
+              status: "ACTIVE"
+            })
+          })
+        ])
+      );
 
-      const serialized = JSON.stringify({ properties, categories, allocations, adjustments });
+      const serialized = JSON.stringify({
+        properties,
+        categories,
+        allocations,
+        adjustments
+      });
       for (const forbidden of [
         "mediaAssetId",
         "legacyReference",
@@ -1046,33 +1074,38 @@ describe.skipIf(!enabled)(
       const firstProperty = await createPropertyAndCategory(first);
       const secondProperty = await createPropertyAndCategory(second);
 
-      await expect(listProviderAccommodationRoomCategories({
-        organizationId: first.organization.id,
-        actorUserId: first.user.id,
-        propertyId: secondProperty.property.id,
-        limit: 10
-      })).rejects.toMatchObject({
+      await expect(
+        listProviderAccommodationRoomCategories({
+          organizationId: first.organization.id,
+          actorUserId: first.user.id,
+          propertyId: secondProperty.property.id,
+          limit: 10
+        })
+      ).rejects.toMatchObject({
         code: "VYBE_ACCOMMODATION_PROPERTY_NOT_FOUND"
       });
 
-      await expect(listProviderAccommodationProperties({
-        organizationId: first.organization.id,
-        actorUserId: first.user.id,
-        cursor: secondProperty.property.id,
-        limit: 10
-      })).rejects.toMatchObject({ code: "INVALID_CURSOR" });
+      await expect(
+        listProviderAccommodationProperties({
+          organizationId: first.organization.id,
+          actorUserId: first.user.id,
+          cursor: secondProperty.property.id,
+          limit: 10
+        })
+      ).rejects.toMatchObject({ code: "INVALID_CURSOR" });
 
-      await expect(listProviderAccommodationAllocations({
-        organizationId: first.organization.id,
-        actorUserId: first.user.id,
-        roomCategoryId: secondProperty.roomCategory.id,
-        limit: 10
-      })).rejects.toMatchObject({
+      await expect(
+        listProviderAccommodationAllocations({
+          organizationId: first.organization.id,
+          actorUserId: first.user.id,
+          roomCategoryId: secondProperty.roomCategory.id,
+          limit: 10
+        })
+      ).rejects.toMatchObject({
         code: "VYBE_ACCOMMODATION_ROOM_CATEGORY_NOT_FOUND"
       });
 
       expect(firstProperty.property.id).not.toBe(secondProperty.property.id);
     });
-
   }
 );
