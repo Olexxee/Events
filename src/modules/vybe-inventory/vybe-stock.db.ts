@@ -999,7 +999,8 @@ export async function setVybeSellableVariantStatus(input: {
         offeringId: updated.offeringId,
         previousStatus: current.status,
         status: updated.status,
-        lifecycleVersion: updated.lifecycleVersion
+        lifecycleVersion: updated.lifecycleVersion,
+        reason: normalized(input.reason)
       }
     });
     return {
