@@ -1,4 +1,11 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it
+} from "vitest";
 import {
   connectDatabase,
   disconnectDatabase,
@@ -229,8 +236,8 @@ describe.skipIf(!enabled)(
           mediaAssetId: await createInventoryEvidenceAsset()
         });
         const mediaAssetId = await createInventoryEvidenceAsset(
-        "VYBE_PROVIDER_EVIDENCE"
-      );
+          "VYBE_PROVIDER_EVIDENCE"
+        );
         await expect(
           adjustInventoryAllocation({
             poolId: pool.id,
@@ -676,7 +683,9 @@ describe.skipIf(!enabled)(
       ).toBe(1);
     });
 
-    it("allows only one accepted cancellation when concurrent requests use different keys", async () => {
+    it(
+      "allows only one accepted cancellation when concurrent requests use different keys",
+      async () => {
       const pool = await createInventoryPool({
         organizationId,
         offeringId,
@@ -742,7 +751,9 @@ describe.skipIf(!enabled)(
       ).toBe(1);
     });
 
-    it("returns the same not-found response for unknown and not-owned bookings", async () => {
+    it(
+      "returns the same not-found response for unknown and not-owned bookings",
+      async () => {
       const pool = await createInventoryPool({
         organizationId,
         offeringId,
@@ -813,7 +824,9 @@ describe.skipIf(!enabled)(
       ).toMatchObject({ committedQuantity: 1 });
     });
 
-    it("fails closed when the immutable offering version has no structured cancellation policy", async () => {
+    it(
+      "fails closed when the immutable offering version has no structured cancellation policy",
+      async () => {
       const provider = await prisma.vybeOffering.findUniqueOrThrow({
         where: { id: offeringId },
         select: { providerProfileId: true }
@@ -1008,7 +1021,9 @@ describe.skipIf(!enabled)(
       ).toMatchObject({ status: "ACTIVE" });
     });
 
-    it("rolls back hold conversion and inventory commitment if booking creation fails", async () => {
+    it(
+      "rolls back hold conversion and inventory commitment if booking creation fails",
+      async () => {
       const pool = await createInventoryPool({
         organizationId,
         offeringId,
@@ -1076,7 +1091,9 @@ describe.skipIf(!enabled)(
       ).toBe(0);
     });
 
-    it("accepts a paid booking only with positive server-verified confirmation evidence", async () => {
+    it(
+      "accepts a paid booking only with positive server-verified confirmation evidence",
+      async () => {
       await createInventoryPool({
         organizationId,
         offeringId,
@@ -1172,7 +1189,9 @@ describe.skipIf(!enabled)(
       ).toBe(0);
     });
 
-    it("expires a quantity hold instead of confirming it after its deadline", async () => {
+    it(
+      "expires a quantity hold instead of confirming it after its deadline",
+      async () => {
       await createInventoryPool({
         organizationId,
         offeringId,
