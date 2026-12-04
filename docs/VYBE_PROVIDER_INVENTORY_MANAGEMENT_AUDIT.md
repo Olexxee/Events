@@ -8,7 +8,7 @@
 
 The backend has customer-facing availability reads and provider-side inventory creation/adjustment writes, but it does not yet provide a complete organization-scoped management experience. The frontend must not present inventory as fully manageable or enable publish solely because a provider approval and category activation are active.
 
-The provider application private evidence backend is now implemented in [PR #85](https://github.com/Olexxee/Events/pull/85). Production uploads remain gated on private-network ClamAV provisioning/configuration, rate limits and retention policy. Inventory-operation evidence still uses separate free-form references and must be migrated before evidence-dependent stock mutations are exposed in the UI. Food/beverage location and variant pause/resume APIs are available; the full provider inventory UI and category-specific publish readiness remain gated.
+The provider application private evidence backend is now implemented in [PR #85](https://github.com/Olexxee/Events/pull/85). Production uploads remain gated on private-network ClamAV provisioning/configuration, rate limits and retention policy. Inventory-operation evidence still uses free-form references. The full resource-by-resource migration and typed evidence-ledger design are documented in [docs/VYBE_INVENTORY_EVIDENCE_MIGRATION_DESIGN.md](VYBE_INVENTORY_EVIDENCE_MIGRATION_DESIGN.md); implement it before exposing evidence-dependent stock mutations in the UI. Food/beverage location and variant pause/resume APIs are available; the full provider inventory UI and category-specific publish readiness remain gated.
 
 ## Existing provider write operations
 
