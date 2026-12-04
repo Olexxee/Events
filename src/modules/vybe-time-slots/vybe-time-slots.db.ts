@@ -1410,6 +1410,7 @@ export async function getTimeSlotResourceAvailability(occurrenceId: string) {
         offeringId: true,
         inventoryMode: true,
         status: true,
+        version: true,
         resourceGroupId: true,
         blockedStartsAt: true,
         blockedEndsAt: true
