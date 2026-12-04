@@ -146,3 +146,16 @@ export async function markMediaAssetScannedClean(id: string, ownerUserId: string
     data: { scanStatus: "CLEAN" }
   });
 }
+
+
+export async function markMediaAssetScanInfected(id: string, ownerUserId: string) {
+  return getPrismaClient().mediaAsset.updateMany({
+    where: {
+      id,
+      ownerUserId,
+      accessScope: "PRIVATE_EVIDENCE",
+      status: "PENDING_UPLOAD"
+    },
+    data: { scanStatus: "INFECTED", status: "REJECTED" }
+  });
+}

@@ -13,7 +13,8 @@ ALTER TABLE "vybe_provider_evidence"
 UPDATE "vybe_provider_evidence"
 SET "legacy_status_snapshot" = "status"::text,
     "status" = 'REUPLOAD_REQUIRED'
-WHERE "media_asset_id" IS NULL;
+WHERE "media_asset_id" IS NULL
+  AND "status" <> 'SUPERSEDED';
 
 ALTER TABLE "vybe_provider_evidence"
   ADD CONSTRAINT "vybe_provider_evidence_media_asset_id_fkey"

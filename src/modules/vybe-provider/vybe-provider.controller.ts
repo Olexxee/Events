@@ -38,7 +38,7 @@ type SubmitApplicationBody = {
   evidence?: {
     evidenceType: string;
     requirementReason: string;
-    storageReference: string;
+    mediaAssetId: string;
   }[];
 };
 
@@ -58,7 +58,7 @@ type AddEvidenceBody = {
   evidence: {
     evidenceType: string;
     requirementReason: string;
-    storageReference: string;
+    mediaAssetId: string;
   }[];
 };
 

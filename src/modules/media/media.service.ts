@@ -204,7 +204,11 @@ export async function uploadPrivateEvidence(input: {
     return asset;
   } catch (error) {
     await destroyCloudinaryAsset(publicId, resourceType).catch(() => undefined);
-    await db.rejectPendingMediaAsset(id, input.ownerUserId).catch(() => undefined);
+    if (error instanceof AppError && error.code === "MALWARE_DETECTED") {
+      await db.markMediaAssetScanInfected(id, input.ownerUserId).catch(() => undefined);
+    } else {
+      await db.rejectPendingMediaAsset(id, input.ownerUserId).catch(() => undefined);
+    }
     throw error;
   }
 }
