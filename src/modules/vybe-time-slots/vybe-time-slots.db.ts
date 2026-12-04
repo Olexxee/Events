@@ -434,8 +434,11 @@ export async function updateProviderTimeSlotOccurrence(input: {
     }
 
     const now = new Date();
-    const [activeHolds, confirmedBookings, committedOccupancies] =
-      await Promise.all([
+    const [
+      activeHolds,
+      confirmedBookings,
+      committedOccupancies
+    ] = await Promise.all([
         tx.vybeTimeSlotHold.count({
           where: {
             occurrenceId: current.id,
