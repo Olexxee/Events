@@ -3,7 +3,9 @@ import {
   createInventoryHold,
   createInventoryPool,
   getInventoryAvailability,
-  releaseInventoryHold
+  releaseInventoryHold,
+  listProviderInventoryPools,
+  listProviderInventoryPoolAllocations
 } from "./vybe-inventory.db.js";
 import {
   createVybeStockReservation,
@@ -49,3 +51,7 @@ export {
 };
 
 export { assertOfferingCanTrade as assertVybeOfferingCanTrade } from "./vybe-inventory.db.js";
+
+export const listVybeProviderInventoryPools = listProviderInventoryPools;
+export const listVybeProviderInventoryPoolAllocations =
+  listProviderInventoryPoolAllocations;

@@ -8,7 +8,9 @@ import {
   adjustInventoryAllocation,
   createInventoryHold,
   createInventoryPool,
-  getInventoryAvailability
+  getInventoryAvailability,
+  listProviderInventoryPools,
+  listProviderInventoryPoolAllocations
 } from "../src/modules/vybe-inventory/vybe-inventory.db.js";
 import { confirmVybeBookingFromHold } from "../src/modules/vybe-bookings/vybe-bookings.service.js";
 import { cancelMyVybeBooking } from "../src/modules/vybe-bookings/vybe-bookings.cancellations.db.js";
@@ -1223,5 +1225,96 @@ describe.skipIf(!enabled)(
         })
       ).toMatchObject({ committedQuantity: 0 });
     });
+
+    it("lists quantity pools and allocation evidence only within the authorized organization", async () => {
+      const pool = await createInventoryPool({
+        organizationId,
+        offeringId,
+        actorUserId: ownerId,
+        allocatedQuantity: 4,
+        reason: "Provider read contract fixture allocation",
+        mediaAssetId: await createInventoryEvidenceAsset()
+      });
+      await adjustInventoryAllocation({
+        poolId: pool.id,
+        actorUserId: ownerId,
+        quantityDelta: 2,
+        reason: "Provider read contract adjustment",
+        mediaAssetId: await createInventoryEvidenceAsset()
+      });
+      await createInventoryHold({
+        offeringId,
+        userId: ownerId,
+        quantity: 1,
+        idempotencyKey: `provider-pool-read-${crypto.randomUUID()}`
+      });
+
+      const result = await listProviderInventoryPools({
+        organizationId,
+        actorUserId: ownerId,
+        limit: 10
+      });
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]).toMatchObject({
+        id: pool.id,
+        allocatedQuantity: 6,
+        heldQuantity: 1,
+        committedQuantity: 0,
+        availableQuantity: 5,
+        offering: { id: offeringId, category: "DRINKS" }
+      });
+
+      const history = await listProviderInventoryPoolAllocations({
+        organizationId,
+        actorUserId: ownerId,
+        poolId: pool.id,
+        limit: 10
+      });
+      expect(history.items).toHaveLength(2);
+      expect(
+        history.items.every((item) => item.evidence?.status === "ACTIVE")
+      ).toBe(true);
+      expect(JSON.stringify(history.items)).not.toContain("mediaAssetId");
+      expect(JSON.stringify(history.items)).not.toContain("legacyReference");
+
+      await expect(
+        listProviderInventoryPools({
+          organizationId,
+          actorUserId: ownerId,
+          cursor: crypto.randomUUID(),
+          limit: 10
+        })
+      ).rejects.toMatchObject({ code: "INVALID_CURSOR" });
+
+      const otherOwner = await prisma.user.create({
+        data: { email: `other-vybe-owner-${crypto.randomUUID()}@events.test` }
+      });
+      const otherOrganization = await prisma.organization.create({
+        data: {
+          name: "Other Vybe Organization",
+          slug: `other-vybe-${crypto.randomUUID()}`,
+          createdById: otherOwner.id,
+          memberships: {
+            create: {
+              userId: otherOwner.id,
+              role: "OWNER",
+              status: "ACTIVE"
+            }
+          }
+        }
+      });
+      await prisma.vybeProviderProfile.create({
+        data: { organizationId: otherOrganization.id }
+      });
+      await expect(
+        listProviderInventoryPoolAllocations({
+          organizationId: otherOrganization.id,
+          actorUserId: otherOwner.id,
+          poolId: pool.id,
+          limit: 10
+        })
+      ).rejects.toMatchObject({ code: "VYBE_INVENTORY_POOL_NOT_FOUND" });
+    });
+
   }
 );
