@@ -124,6 +124,29 @@ describe.skipIf(!enabled)(
       offeringId = offering.id;
     });
 
+    async function createInventoryEvidenceAsset() {
+      const now = new Date();
+      const asset = await prisma.mediaAsset.create({
+        data: {
+          organizationId,
+          ownerUserId: ownerId,
+          resourceType: "DOCUMENT",
+          purpose: "VYBE_INVENTORY_EVIDENCE",
+          accessScope: "PRIVATE_EVIDENCE",
+          scanStatus: "CLEAN",
+          status: "ACTIVE",
+          publicId: `events/organizations/${organizationId}/vybe/private-evidence/${crypto.randomUUID()}`,
+          cloudinaryAssetId: `test-${crypto.randomUUID()}`,
+          secureUrl: null,
+          format: "pdf",
+          bytes: 1024,
+          expiresAt: new Date(now.getTime() + 60 * 60 * 1000),
+          uploadedAt: now
+        }
+      });
+      return asset.id;
+    }
+
     afterAll(async () => {
       await disconnectDatabase();
     });
@@ -135,7 +158,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 8,
         reason: "Initial secured inventory allocation",
-        evidenceReference: "provider-inventory-register:initial-8"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       expect(pool.allocatedQuantity).toBe(8);
       expect(
@@ -143,13 +166,23 @@ describe.skipIf(!enabled)(
           where: { poolId: pool.id }
         })
       ).toBe(1);
+      const allocation = await prisma.vybeInventoryAllocation.findFirstOrThrow({
+        where: { poolId: pool.id }
+      });
       expect(
-        (
-          await prisma.vybeInventoryAllocation.findFirstOrThrow({
-            where: { poolId: pool.id }
-          })
-        ).evidenceReference
-      ).toBe("provider-inventory-register:initial-8");
+        await prisma.vybeInventoryEvidence.findFirstOrThrow({
+          where: {
+            resourceType: "INVENTORY_ALLOCATION",
+            resourceId: allocation.id,
+            evidencePurpose: "INVENTORY_ALLOCATION",
+            status: "ACTIVE"
+          }
+        })
+      ).toMatchObject({
+        organizationId,
+        resourceId: allocation.id,
+        status: "ACTIVE"
+      });
     });
 
     it("prevents concurrent holds from overselling inventory", async () => {
@@ -159,7 +192,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 1,
         reason: "One secured unit for concurrency test",
-        evidenceReference: "provider-inventory-register:concurrency-1"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const results = await Promise.allSettled([
         createInventoryHold({
@@ -189,7 +222,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 3,
         reason: "Idempotency fixture allocation",
-        evidenceReference: "provider-inventory-register:idempotency-3"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const idempotencyKey = crypto.randomUUID();
       const first = await createInventoryHold({
@@ -230,7 +263,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 1,
         reason: "Expiry fixture allocation",
-        evidenceReference: "provider-inventory-register:expiry-1"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const old = await createInventoryHold({
         offeringId,
@@ -265,7 +298,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 2,
         reason: "Allocation reduction fixture",
-        evidenceReference: "provider-inventory-register:reduction-2"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       await createInventoryHold({
         offeringId,
@@ -279,7 +312,7 @@ describe.skipIf(!enabled)(
           actorUserId: ownerId,
           quantityDelta: -1,
           reason: "Attempted reduction below protected stock",
-          evidenceReference: "provider-inventory-register:reduction-attempt"
+          mediaAssetId: await createInventoryEvidenceAsset()
         })
       ).rejects.toMatchObject({
         code: "VYBE_ALLOCATION_BELOW_COMMITMENTS"
@@ -293,7 +326,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 4,
         reason: "Booking conversion fixture",
-        evidenceReference: "provider-inventory-register:booking-conversion"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const hold = await createInventoryHold({
         offeringId,
@@ -393,7 +426,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 2,
         reason: "Customer cancellation fixture",
-        evidenceReference: "provider-inventory-register:customer-cancellation"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const hold = await createInventoryHold({
         offeringId,
@@ -512,7 +545,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 1,
         reason: "Concurrent cancellation fixture",
-        evidenceReference: "provider-inventory-register:concurrent-cancellation"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const hold = await createInventoryHold({
         offeringId,
@@ -580,7 +613,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 1,
         reason: "Concurrent distinct-key cancellation fixture",
-        evidenceReference: "provider-inventory-register:concurrent-distinct-key"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const hold = await createInventoryHold({
         offeringId,
@@ -646,7 +679,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 1,
         reason: "Booking ownership fixture",
-        evidenceReference: "provider-inventory-register:booking-ownership"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const hold = await createInventoryHold({
         offeringId,
@@ -747,7 +780,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 1,
         reason: "Legacy policy failure fixture",
-        evidenceReference: "provider-inventory-register:legacy-policy"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const hold = await createInventoryHold({
         offeringId: legacyOffering.id,
@@ -865,7 +898,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 1,
         reason: "Client policy rejection fixture",
-        evidenceReference: "provider-inventory-register:client-policy"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const hold = await createInventoryHold({
         offeringId,
@@ -912,7 +945,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 3,
         reason: "Booking rollback fixture",
-        evidenceReference: "provider-inventory-register:booking-rollback"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const firstHold = await createInventoryHold({
         offeringId,
@@ -980,7 +1013,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 1,
         reason: "Paid confirmation contract fixture",
-        evidenceReference: "provider-inventory-register:paid-confirmation"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const hold = await createInventoryHold({
         offeringId,
@@ -1024,8 +1057,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 1,
         reason: "Invalid paid confirmation fixture",
-        evidenceReference:
-          "provider-inventory-register:invalid-paid-confirmation"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const hold = await createInventoryHold({
         offeringId,
@@ -1077,7 +1109,7 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         allocatedQuantity: 1,
         reason: "Expired booking fixture",
-        evidenceReference: "provider-inventory-register:booking-expiry"
+        mediaAssetId: await createInventoryEvidenceAsset()
       });
       const hold = await createInventoryHold({
         offeringId,
