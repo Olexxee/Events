@@ -1,6 +1,6 @@
 # Work To Do — Events Platform
 
-Updated: 2026-12-03
+Updated: 2026-12-04
 
 ## Active implementation: Vybe food and beverage stock foundation
 
@@ -16,8 +16,10 @@ Updated: 2026-12-03
 - [x] Add organization-scoped, cursor-paginated provider reads for locations, sellable variants/current price versions, stock balances and movement history in backend [PR #82](https://github.com/Olexxee/Events/pull/82).
 - [x] Add organization-scoped, optimistic-concurrency pause/resume controls for locations and variants; preserve active holds and allow physical corrections while paused in backend [PR #83](https://github.com/Olexxee/Events/pull/83).
 - [x] Approve the private provider evidence architecture in [docs/VYBE_PRIVATE_EVIDENCE_DESIGN.md](VYBE_PRIVATE_EVIDENCE_DESIGN.md).
-- [ ] Complete the private evidence implementation: ClamAV fail-closed scanning, private Cloudinary uploads, verified organization ownership, legacy evidence re-upload migration, API-proxied downloads and access auditing. Implementation is on branch `feat/vybe-private-provider-evidence`; do not enable evidence-dependent stock mutations in the provider UI until merged and deployed.
-- [ ] Configure and verify `CLAMAV_HOST` / `CLAMAV_PORT` in the production runtime before enabling private evidence uploads.
+- [x] Implement private provider evidence uploads, ClamAV fail-closed scanning, authenticated Cloudinary storage, verified organization ownership, legacy evidence re-upload migration, API-proxied downloads and access auditing in [PR #85](https://github.com/Olexxee/Events/pull/85).
+- [ ] Provision ClamAV on the private service network and configure/verify `CLAMAV_HOST` / `CLAMAV_PORT` in the production runtime before enabling private evidence uploads.
+- [ ] Add upload and download rate limits before production rollout.
+- [ ] Define evidence retention, deletion, legal-hold and applicant-withdrawal policy before production rollout.
 - [ ] Build the provider-side inventory workspace UI on top of the completed read and lifecycle APIs.
 
 This is the implementation queue, not a statement that listed capabilities already exist. Keep work dependency-ordered and update this file as items are merged.
@@ -75,7 +77,7 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Audit Vybe customer, provider, inventory, booking and Commerce boundaries in [docs/VYBE_COMMERCE_INTEGRATION_AUDIT.md](VYBE_COMMERCE_INTEGRATION_AUDIT.md).
 - [x] Define a server-issued Vybe quote snapshot contract bound to the selected offering version, immutable variant price version, currency, quantity and quote expiry.
 - [x] Persist immutable quote/price snapshots; reject client-supplied prices. See the variant pricing and quote implementation PR for this phase.
-- [ ] Close provider inventory management gaps: private evidence implementation, remaining organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history.
+- [ ] Close provider inventory management gaps: migrate inventory-operation evidence references to the private media contract, complete remaining organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history.
 - [ ] Add category-specific publish-readiness checks that verify actual inventory/supply and recheck readiness during publish; distinguish PUBLISHED from BOOKABLE.
 - [ ] Define event-association visibility and discovery rules before exposing EVENT_SPECIFIC or EVENT_ASSOCIATED provider controls.
 - [ ] Approve the nine provider/platform cancellation decisions in [docs/VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md](VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md).

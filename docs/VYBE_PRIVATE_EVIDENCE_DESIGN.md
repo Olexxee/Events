@@ -1,6 +1,6 @@
 # Vybe Private Provider Evidence — Storage and Access Design
 
-**Status:** Approved architecture; implementation in progress  
+**Status:** Backend implementation merged in [PR #85](https://github.com/Olexxee/Events/pull/85); production enablement pending  
 **Approved:** 2026-12-03  
 **Scope:** Provider application evidence first; reusable private evidence for future inventory operations
 
@@ -12,20 +12,20 @@ Evidence files must be uploaded as Cloudinary `authenticated` assets. The API st
 
 This avoids depending on Cloudinary's premium token-access plan. It also avoids treating a signed URL as user-bound: Cloudinary documents that signed URLs can be shared by anyone who obtains them. The API proxy keeps that bearer URL server-side and enforces application authorization on every download.
 
-## Current gaps
+## Pre-implementation gaps (addressed by PR #85)
 
-1. `VybeProviderEvidence.storageReference` is an arbitrary required string. The API does not prove that it identifies a file uploaded by the applicant or owned by the same organization.
-2. Provider application and additional-evidence validators accept caller-supplied `storageReference` values.
-3. The platform review queue selects `storageReference`, so reviewer-facing records contain an unverified external reference.
-4. The existing media service stores a signed `secureUrl` for ordinary media. That URL is not a sufficient private-evidence authorization model.
-5. The shared media design explicitly excludes private provider evidence.
+1. The old `VybeProviderEvidence.storageReference` was an arbitrary required string. PR #85 replaced new evidence submissions with verified `mediaAssetId` references; legacy values are retained only as non-deliverable history.
+2. Provider application and additional-evidence validators now reject caller-supplied storage references.
+3. The platform review queue no longer returns legacy storage references or private Cloudinary identifiers.
+4. Ordinary public media continues to use its existing delivery contract; private evidence has a separate access scope and never persists a `secureUrl`.
+5. Private provider evidence now uses a dedicated shared-media upload path and API-proxied download contract.
 6. Stock, time-slot and accommodation inventory operations still use string evidence references. They must not be silently migrated to the provider-application evidence table.
 
-## Asset model
+## Implemented asset model
 
-Extend the shared `MediaAsset` record rather than creating a second Cloudinary upload implementation.
+PR #85 extends the shared `MediaAsset` record rather than creating a second Cloudinary upload implementation.
 
-Required model changes:
+Implemented model changes:
 
 - Add an explicit access scope, for example `PUBLIC_MEDIA` and `PRIVATE_EVIDENCE`. Do not infer privacy from a folder name or arbitrary purpose string.
 - Add a document resource kind for PDF uploads. Map images to Cloudinary `image` and PDFs to Cloudinary `raw`.
@@ -105,11 +105,21 @@ Until then, do not expose new evidence-dependent inventory mutations in the prov
 - [Upload parameters](https://cloudinary.com/documentation/upload_parameters): delivery type can be set to `authenticated` during upload.
 - [Upload API reference](https://cloudinary.com/documentation/image_upload_api_reference): Node.js SDK exposes `cloudinary.v2.utils.private_download_url(public_id, format, options)`.
 
-## Acceptance criteria
+## Implementation and rollout status
 
-- No provider application endpoint accepts a caller-supplied storage URL.
-- No private evidence API response contains a signed Cloudinary URL or raw Cloudinary identifiers.
-- Every upload is bound to an organization, uploader, purpose and explicit private access scope.
-- Every download is authorized and audited by the API.
-- Legacy evidence cannot be accepted until replaced with a verified private asset.
-- Inventory evidence remains blocked from provider UI until its own domain references are migrated to the private asset contract.
+Merged in backend [PR #85](https://github.com/Olexxee/Events/pull/85):
+
+- Provider application endpoints accept private media asset IDs, not caller-supplied storage URLs.
+- Private uploads are authenticated Cloudinary assets with no stored or returned delivery URL.
+- Uploads are signature-checked and scanned by ClamAV; missing/unreachable scanner and scan errors fail closed.
+- Organization, active uploader membership, asset purpose, access scope, scan state, Cloudinary asset identity and single-use attachment are verified.
+- Legacy evidence is marked `REUPLOAD_REQUIRED`; superseded historical evidence remains superseded.
+- Applicant and independent reviewer downloads are separately authorized, proxied through the API and audited.
+- The database prevents an active private evidence asset from having a delivery URL or missing clean-scan/upload metadata.
+
+Production rollout remains gated on:
+
+- Provisioning ClamAV on the private service network and configuring/verifying `CLAMAV_HOST` and `CLAMAV_PORT`.
+- Upload and download rate limits.
+- Evidence retention, deletion, legal-hold and applicant-withdrawal policy.
+- A later, separate migration of inventory-operation evidence references; do not expose evidence-dependent inventory mutations until that domain migration is complete.
