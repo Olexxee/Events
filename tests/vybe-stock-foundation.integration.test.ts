@@ -160,6 +160,105 @@ describe.skipIf(!enabled)(
       await disconnectDatabase();
     });
 
+    it("attaches optional movement evidence through the private evidence ledger", async () => {
+      const now = new Date();
+      const asset = await prisma.mediaAsset.create({
+        data: {
+          organizationId,
+          ownerUserId: ownerId,
+          resourceType: "DOCUMENT",
+          purpose: "VYBE_INVENTORY_EVIDENCE",
+          accessScope: "PRIVATE_EVIDENCE",
+          scanStatus: "CLEAN",
+          status: "ACTIVE",
+          publicId: `events/organizations/${organizationId}/vybe/private-evidence/${crypto.randomUUID()}`,
+          cloudinaryAssetId: `test-${crypto.randomUUID()}`,
+          secureUrl: null,
+          format: "pdf",
+          bytes: 1024,
+          expiresAt: new Date(now.getTime() + 60 * 60 * 1000),
+          uploadedAt: now
+        }
+      });
+      const input = {
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        movementType: "RECEIPT" as const,
+        quantity: 2,
+        idempotencyKey: `evidence-receipt-${crypto.randomUUID()}`,
+        reason: "Receipt supported by verified supplier evidence",
+        mediaAssetId: asset.id
+      };
+
+      const result = await recordVybeStockMovement(input);
+      const evidence = await prisma.vybeInventoryEvidence.findFirstOrThrow({
+        where: {
+          resourceType: "STOCK_MOVEMENT",
+          resourceId: result.movement.id,
+          evidencePurpose: "STOCK_MOVEMENT",
+          status: "ACTIVE"
+        }
+      });
+
+      expect(evidence).toMatchObject({
+        organizationId,
+        resourceId: result.movement.id,
+        mediaAssetId: asset.id,
+        status: "ACTIVE",
+        legacyReference: null,
+        createdByUserId: ownerId
+      });
+      expect(result.balance.onHandQuantity).toBe(2);
+
+      const retry = await recordVybeStockMovement(input);
+      expect(retry.movement.id).toBe(result.movement.id);
+      expect(retry.balance.onHandQuantity).toBe(2);
+    });
+
+    it("rejects non-inventory private evidence for stock movements", async () => {
+      const now = new Date();
+      const asset = await prisma.mediaAsset.create({
+        data: {
+          organizationId,
+          ownerUserId: ownerId,
+          resourceType: "DOCUMENT",
+          purpose: "VYBE_PROVIDER_EVIDENCE",
+          accessScope: "PRIVATE_EVIDENCE",
+          scanStatus: "CLEAN",
+          status: "ACTIVE",
+          publicId: `events/organizations/${organizationId}/vybe/private-evidence/${crypto.randomUUID()}`,
+          cloudinaryAssetId: `test-${crypto.randomUUID()}`,
+          secureUrl: null,
+          format: "pdf",
+          bytes: 1024,
+          expiresAt: new Date(now.getTime() + 60 * 60 * 1000),
+          uploadedAt: now
+        }
+      });
+
+      await expect(
+        recordVybeStockMovement({
+          actorUserId: ownerId,
+          variantId,
+          locationId,
+          movementType: "RECEIPT",
+          quantity: 1,
+          idempotencyKey: `wrong-evidence-${crypto.randomUUID()}`,
+          reason: "Receipt with incorrect evidence purpose",
+          mediaAssetId: asset.id
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_INVENTORY_EVIDENCE_ASSET_INVALID"
+      });
+
+      expect(
+        await prisma.vybeStockBalance.findUnique({
+          where: { variantId_locationId: { variantId, locationId } }
+        })
+      ).toBeNull();
+    });
+
     it("records receipts and quarantine without overselling", async () => {
       const receipt = await recordVybeStockMovement({
         actorUserId: ownerId,
