@@ -4,6 +4,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 import { assertOfferingCanTrade } from "./vybe-inventory.db.js";
+import { createVybeInventoryEvidence } from "./vybe-inventory-evidence.db.js";
 
 type StockMovementType =
   | "RECEIPT"
@@ -279,7 +280,7 @@ async function getIdempotentMovement(
     quantity: number;
     idempotencyKey: string;
     reason: string;
-    evidenceReference?: string;
+    mediaAssetId?: string;
   }
 ) {
   const existing = await tx.vybeStockMovement.findUnique({
@@ -293,14 +294,23 @@ async function getIdempotentMovement(
 
   if (!existing) return null;
 
+  const evidence = await tx.vybeInventoryEvidence.findFirst({
+    where: {
+      resourceType: "STOCK_MOVEMENT",
+      resourceId: existing.id,
+      evidencePurpose: "STOCK_MOVEMENT",
+      status: "ACTIVE"
+    },
+    select: { mediaAssetId: true }
+  });
+
   if (
     existing.variantId !== input.variantId ||
     existing.locationId !== input.locationId ||
     existing.movementType !== input.movementType ||
     existing.quantity !== input.quantity ||
     existing.reason !== normalized(input.reason) ||
-    existing.evidenceReference !==
-      (input.evidenceReference ? normalized(input.evidenceReference) : null)
+    (evidence?.mediaAssetId ?? undefined) !== input.mediaAssetId
   ) {
     fail(
       "IDEMPOTENCY_KEY_REUSED",
@@ -322,7 +332,7 @@ export async function recordVybeStockMovement(input: {
   quantity: number;
   idempotencyKey: string;
   reason: string;
-  evidenceReference?: string;
+  mediaAssetId?: string;
 }) {
   const prisma = getPrismaClient();
 
@@ -497,12 +507,20 @@ export async function recordVybeStockMovement(input: {
           movementType: input.movementType,
           quantity: input.quantity,
           idempotencyKey: input.idempotencyKey,
-          reason: normalized(input.reason),
-          evidenceReference: input.evidenceReference
-            ? normalized(input.evidenceReference)
-            : null
+          reason: normalized(input.reason)
         }
       });
+
+      if (input.mediaAssetId) {
+        await createVybeInventoryEvidence(tx, {
+          organizationId,
+          actorUserId: input.actorUserId,
+          resourceType: "STOCK_MOVEMENT",
+          resourceId: movement.id,
+          evidencePurpose: "STOCK_MOVEMENT",
+          mediaAssetId: input.mediaAssetId
+        });
+      }
 
       await recordStockEvent(tx, {
         actorUserId: input.actorUserId,

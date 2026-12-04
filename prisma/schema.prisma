@@ -1487,7 +1487,6 @@ model VybeStockMovement {
   quantity         Int
   idempotencyKey   String                @map("idempotency_key") @db.VarChar(128)
   reason           String                @db.VarChar(1000)
-  evidenceReference String?              @map("evidence_reference") @db.VarChar(1000)
   createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   balance          VybeStockBalance      @relation(fields: [balanceId], references: [id], onDelete: Restrict)
   variant          VybeSellableVariant   @relation(fields: [variantId], references: [id], onDelete: Restrict)
