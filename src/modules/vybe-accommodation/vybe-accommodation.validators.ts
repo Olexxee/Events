@@ -116,7 +116,7 @@ export const adjustAccommodationAllocationNightSchema = z.object({
         .max(10000)
         .refine((value) => value !== 0),
       reason,
-      evidenceReference
+      mediaAssetId: uuid
     })
     .strict()
 });
@@ -127,7 +127,7 @@ export const releaseAccommodationAllocationSchema = z.object({
   body: z
     .object({
       reason,
-      evidenceReference
+      mediaAssetId: uuid
     })
     .strict()
 });
