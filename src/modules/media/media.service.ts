@@ -282,17 +282,26 @@ export async function streamPrivateMediaAsset(
   response: Response
 ) {
   const resourceType = cloudinaryType(asset.resourceType);
-  const url = buildPrivateDownloadUrl(
-    asset.publicId,
-    asset.format,
-    resourceType,
-    Math.floor(Date.now() / 1000) + 60
-  );
+  let url: string;
+  try {
+    url = buildPrivateDownloadUrl(
+      asset.publicId,
+      asset.format,
+      resourceType,
+      Math.floor(Date.now() / 1000) + 60
+    );
+  } catch {
+    throw new AppError(
+      "PRIVATE_EVIDENCE_DOWNLOAD_FAILED",
+      "The private evidence file is temporarily unavailable",
+      502
+    );
+  }
   const upstream = await fetch(url, {
     redirect: "error",
     signal: AbortSignal.timeout(15_000)
-  });
-  if (!upstream.ok || !upstream.body) {
+  }).catch(() => null);
+  if (!upstream?.ok || !upstream.body) {
     throw new AppError(
       "PRIVATE_EVIDENCE_DOWNLOAD_FAILED",
       "The private evidence file is temporarily unavailable",
@@ -316,8 +325,8 @@ export async function streamPrivateMediaAsset(
   response.setHeader("Pragma", "no-cache");
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Referrer-Policy", "no-referrer");
-  if (asset.bytes !== null)
-    response.setHeader("Content-Length", String(asset.bytes));
+  const contentLength = upstream.headers.get("content-length");
+  if (contentLength) response.setHeader("Content-Length", contentLength);
   await pipeline(
     Readable.fromWeb(upstream.body as NodeReadableStream<Uint8Array>),
     response

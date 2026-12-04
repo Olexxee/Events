@@ -95,7 +95,7 @@ Until then, do not expose new evidence-dependent inventory mutations in the prov
 - Validate actual file signatures, byte limits and Cloudinary delivery type after upload.
 - Use generated filenames; never trust the original filename for storage paths or response headers.
 - Add upload and download rate limits before production rollout.
-- ClamAV scanning is implemented behind a service boundary. Configure `CLAMAV_HOST` and optional `CLAMAV_PORT` (default 3310); private uploads return 503 until the scanner is reachable. Keep scanner failures fail-closed.
+- ClamAV scanning is implemented behind a service boundary. Configure `CLAMAV_HOST` and optional `CLAMAV_PORT` (default 3310) to a ClamAV endpoint on the private service network only; do not expose the scanner port publicly. Private uploads return 503 until the scanner is reachable. Keep scanner failures fail-closed.
 - Define evidence retention, deletion, legal-hold and applicant withdrawal rules before production launch. Do not invent a retention period in code.
 - Add tests for wrong organization, wrong uploader, wrong purpose, duplicate attachment, forged MIME, invalid signatures, size limits, legacy re-upload, self-review, reviewer authorization, no-store headers, audit records and absence of signed URLs from API responses.
 

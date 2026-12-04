@@ -28,6 +28,14 @@ ALTER TABLE "media_assets"
   ADD CONSTRAINT "media_assets_private_evidence_no_url_check"
     CHECK ("access_scope" <> 'PRIVATE_EVIDENCE' OR "secure_url" IS NULL),
   ADD CONSTRAINT "media_assets_private_evidence_scan_check"
-    CHECK ("access_scope" <> 'PRIVATE_EVIDENCE' OR "status" <> 'ACTIVE' OR "scan_status" = 'CLEAN'),
+    CHECK (
+      "access_scope" <> 'PRIVATE_EVIDENCE'
+      OR "status" <> 'ACTIVE'
+      OR (
+        "scan_status" = 'CLEAN'
+        AND "cloudinary_asset_id" IS NOT NULL
+        AND "uploaded_at" IS NOT NULL
+      )
+    ),
   ADD CONSTRAINT "media_assets_private_evidence_purpose_check"
     CHECK ("access_scope" <> 'PRIVATE_EVIDENCE' OR "purpose" = 'VYBE_PROVIDER_EVIDENCE');

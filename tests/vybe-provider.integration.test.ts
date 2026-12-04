@@ -66,6 +66,7 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
         scanStatus: "CLEAN",
         status: "ACTIVE",
         publicId: `events/organizations/${organizationId}/vybe/private-evidence/${crypto.randomUUID()}`,
+        cloudinaryAssetId: `test-${crypto.randomUUID()}`,
         format: "pdf",
         bytes: 512,
         expiresAt: new Date(Date.now() + 60 * 60 * 1000),

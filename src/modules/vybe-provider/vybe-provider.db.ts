@@ -42,6 +42,8 @@ async function assertPrivateEvidenceAssets(
       organizationId: true,
       ownerUserId: true,
       owner: { select: { status: true } },
+      cloudinaryAssetId: true,
+      uploadedAt: true,
       accessScope: true,
       purpose: true,
       status: true,
@@ -61,6 +63,8 @@ async function assertPrivateEvidenceAssets(
     if (
       asset.organizationId !== organizationId ||
       asset.owner.status !== "ACTIVE" ||
+      !asset.cloudinaryAssetId ||
+      !asset.uploadedAt ||
       asset.accessScope !== "PRIVATE_EVIDENCE" ||
       asset.purpose !== "VYBE_PROVIDER_EVIDENCE" ||
       asset.status !== "ACTIVE" ||
@@ -919,6 +923,8 @@ type ProviderEvidenceAccessAsset = {
   resourceType: "IMAGE" | "DOCUMENT";
   format: string;
   bytes: number | null;
+  cloudinaryAssetId: string;
+  uploadedAt: Date;
 };
 
 async function getProviderEvidenceForDownload(input: {
@@ -983,14 +989,20 @@ async function getProviderEvidenceForDownload(input: {
           select: {
             id: true,
             publicId: true,
+            cloudinaryAssetId: true,
+            uploadedAt: true,
             resourceType: true,
             format: true,
             bytes: true
           }
         })
       : null;
-    if (!asset && !deniedReason)
+    if (
+      (!asset || !asset.cloudinaryAssetId || !asset.uploadedAt) &&
+      !deniedReason
+    ) {
       deniedReason = "verified_private_asset_missing";
+    }
 
     await tx.auditLog.create({
       data: {
