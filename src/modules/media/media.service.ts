@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
+import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { pipeline } from "node:stream/promises";
 import type { Express, Response } from "express";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -253,7 +254,7 @@ export async function streamPrivateMediaAsset(
   response.setHeader("Referrer-Policy", "no-referrer");
   if (asset.bytes !== null) response.setHeader("Content-Length", String(asset.bytes));
   await pipeline(
-    Readable.fromWeb(upstream.body as import("node:stream/web").ReadableStream<Uint8Array>),
+    Readable.fromWeb(upstream.body as NodeReadableStream<Uint8Array>),
     response
   );
 }

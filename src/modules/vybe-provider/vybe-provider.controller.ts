@@ -259,7 +259,6 @@ export const downloadVybeProviderEvidenceForReviewerController: RequestHandler =
       evidenceId: params.evidenceId,
       actorUserId: auth.subjectId
     });
-    const { streamPrivateMediaAsset } = await import("../media/media.service.js");
     await streamPrivateMediaAsset(asset, res);
   } catch (error) {
     return next(error);

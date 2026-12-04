@@ -38,6 +38,7 @@ async function assertPrivateEvidenceAssets(
       id: true,
       organizationId: true,
       ownerUserId: true,
+      owner: { select: { status: true } },
       accessScope: true,
       purpose: true,
       status: true,
@@ -52,6 +53,7 @@ async function assertPrivateEvidenceAssets(
   for (const asset of assets) {
     if (
       asset.organizationId !== organizationId ||
+      asset.owner.status !== "ACTIVE" ||
       asset.accessScope !== "PRIVATE_EVIDENCE" ||
       asset.purpose !== "VYBE_PROVIDER_EVIDENCE" ||
       asset.status !== "ACTIVE" ||
