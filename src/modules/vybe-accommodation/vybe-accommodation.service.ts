@@ -21,10 +21,14 @@ import {
 
 export const createVybeAccommodationProperty = createProperty;
 export const listMyVybeAccommodationProperties = listMyAccommodationProperties;
-export const listVybeProviderAccommodationProperties = listProviderAccommodationProperties;
-export const listVybeProviderAccommodationRoomCategories = listProviderAccommodationRoomCategories;
-export const listVybeProviderAccommodationAllocations = listProviderAccommodationAllocations;
-export const listVybeProviderAccommodationAllocationAdjustments = listProviderAccommodationAllocationAdjustments;
+export const listVybeProviderAccommodationProperties =
+  listProviderAccommodationProperties;
+export const listVybeProviderAccommodationRoomCategories =
+  listProviderAccommodationRoomCategories;
+export const listVybeProviderAccommodationAllocations =
+  listProviderAccommodationAllocations;
+export const listVybeProviderAccommodationAllocationAdjustments =
+  listProviderAccommodationAllocationAdjustments;
 export const createVybeAccommodationRoomCategory = createRoomCategory;
 export const updateVybeAccommodationPhysicalCapacity =
   updateAccommodationPhysicalCapacity;
