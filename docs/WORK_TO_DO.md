@@ -1,6 +1,6 @@
 # Work To Do — Events Platform
 
-Updated: 2026-12-03
+Updated: 2026-12-04
 
 ## Active implementation: Vybe food and beverage stock foundation
 
@@ -14,8 +14,9 @@ Updated: 2026-12-03
 - [ ] Keep alcoholic beverages, delivery, event allocations, variable-weight items, batch/expiry tracking and payments out of this slice.
 
 - [x] Add organization-scoped, cursor-paginated provider reads for locations, sellable variants/current price versions, stock balances and movement history in backend [PR #82](https://github.com/Olexxee/Events/pull/82).
-- [x] Add organization-scoped, optimistic-concurrency pause/resume controls for locations and variants; preserve active holds and allow physical corrections while paused.
-- [ ] Define and implement private provider evidence storage/access before exposing evidence-dependent stock mutations in the provider UI.
+- [x] Add organization-scoped, optimistic-concurrency pause/resume controls for locations and variants; preserve active holds and allow physical corrections while paused in backend [PR #83](https://github.com/Olexxee/Events/pull/83).
+- [x] Define the private provider evidence storage/access architecture in [docs/VYBE_PRIVATE_EVIDENCE_DESIGN.md](VYBE_PRIVATE_EVIDENCE_DESIGN.md).
+- [ ] Implement private evidence uploads, verified asset ownership, legacy evidence re-upload migration, authorized server-side downloads and access auditing before exposing evidence-dependent stock mutations in the provider UI.
 - [ ] Build the provider-side inventory workspace UI on top of the completed read and lifecycle APIs.
 
 This is the implementation queue, not a statement that listed capabilities already exist. Keep work dependency-ordered and update this file as items are merged.
@@ -73,7 +74,7 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Audit Vybe customer, provider, inventory, booking and Commerce boundaries in [docs/VYBE_COMMERCE_INTEGRATION_AUDIT.md](VYBE_COMMERCE_INTEGRATION_AUDIT.md).
 - [x] Define a server-issued Vybe quote snapshot contract bound to the selected offering version, immutable variant price version, currency, quantity and quote expiry.
 - [x] Persist immutable quote/price snapshots; reject client-supplied prices. See the variant pricing and quote implementation PR for this phase.
-- [ ] Close provider inventory management gaps: private evidence contract, organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history.
+- [ ] Close provider inventory management gaps: private evidence implementation, remaining organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history.
 - [ ] Add category-specific publish-readiness checks that verify actual inventory/supply and recheck readiness during publish; distinguish PUBLISHED from BOOKABLE.
 - [ ] Define event-association visibility and discovery rules before exposing EVENT_SPECIFIC or EVENT_ASSOCIATED provider controls.
 - [ ] Approve the nine provider/platform cancellation decisions in [docs/VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md](VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md).
