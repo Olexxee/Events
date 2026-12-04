@@ -494,7 +494,8 @@ export async function updateProviderTimeSlotOccurrence(input: {
       );
     }
     const preBufferSeconds = input.preBufferSeconds ?? current.preBufferSeconds;
-    const postBufferSeconds = input.postBufferSeconds ?? current.postBufferSeconds;
+    const postBufferSeconds =
+      input.postBufferSeconds ?? current.postBufferSeconds;
     const blockedStartsAt = new Date(
       serviceStartsAt.getTime() - preBufferSeconds * 1000
     );
@@ -514,8 +515,18 @@ export async function updateProviderTimeSlotOccurrence(input: {
           offeringId: current.offeringId,
           isActive: true,
           AND: [
-            { OR: [{ validFrom: null }, { validFrom: { lte: blockedStartsAt } }] },
-            { OR: [{ validUntil: null }, { validUntil: { gte: blockedEndsAt } }] }
+            {
+              OR: [
+                { validFrom: null },
+                { validFrom: { lte: blockedStartsAt } }
+              ]
+            },
+            {
+              OR: [
+                { validUntil: null },
+                { validUntil: { gte: blockedEndsAt } }
+              ]
+            }
           ]
         },
         select: { id: true }
