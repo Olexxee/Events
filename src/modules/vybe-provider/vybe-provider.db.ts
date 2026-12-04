@@ -22,7 +22,6 @@ const OPEN_APPLICATION_STATUSES: VybeProviderApplicationStatus[] = [
   "NEEDS_INFORMATION"
 ];
 
-
 export async function submitProviderApplication(input: {
   organizationId: string;
   applicantUserId: string;

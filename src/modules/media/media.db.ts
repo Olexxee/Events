@@ -3,7 +3,6 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 
-
 export async function assertPrivateEvidenceAssets(
   tx: Prisma.TransactionClient,
   organizationId: string,

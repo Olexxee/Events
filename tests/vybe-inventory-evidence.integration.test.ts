@@ -14,7 +14,9 @@ const mediaAssetIds: string[] = [];
 
 async function createOrganizationFixture() {
   const user = await prisma.user.create({
-    data: { email: `vybe-inventory-evidence-${crypto.randomUUID()}@events.test` }
+    data: {
+      email: `vybe-inventory-evidence-${crypto.randomUUID()}@events.test`
+    }
   });
   userIds.push(user.id);
   const organization = await prisma.organization.create({
