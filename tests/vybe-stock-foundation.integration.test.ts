@@ -714,7 +714,8 @@ describe.skipIf(!enabled)(
       expect(locations.items[0]).toMatchObject({
         id: locationId,
         code: "LAGOS-PICKUP",
-        status: "ACTIVE"
+        status: "ACTIVE",
+        lifecycleVersion: 1
       });
 
       const variants = await listVybeProviderVariants({
@@ -725,6 +726,7 @@ describe.skipIf(!enabled)(
       expect(variants.items).toHaveLength(1);
       expect(variants.items[0]).toMatchObject({
         id: variantId,
+        lifecycleVersion: 1,
         currentPriceVersion: {
           version: 1,
           amountMinor: "1500",
@@ -813,7 +815,10 @@ describe.skipIf(!enabled)(
         status: "PAUSED",
         expectedLifecycleVersion: 1
       });
-      expect(pausedLocation).toMatchObject({ status: "PAUSED", lifecycleVersion: 2 });
+      expect(pausedLocation).toMatchObject({
+        status: "PAUSED",
+        lifecycleVersion: 2
+      });
       const pauseRetry = await setVybeFulfilmentLocationStatus({
         organizationId,
         actorUserId: ownerId,
@@ -822,6 +827,22 @@ describe.skipIf(!enabled)(
         expectedLifecycleVersion: 1
       });
       expect(pauseRetry.lifecycleVersion).toBe(2);
+      expect(
+        await prisma.auditLog.count({
+          where: {
+            resourceId: locationId,
+            action: "vybe.stock.location_paused"
+          }
+        })
+      ).toBe(1);
+      expect(
+        await prisma.outboxMessage.count({
+          where: {
+            aggregateId: locationId,
+            eventType: "vybe.stock.location_paused.v1"
+          }
+        })
+      ).toBe(1);
 
       await expect(createVybeStockQuote({
         customerUserId: ownerId,
@@ -858,7 +879,10 @@ describe.skipIf(!enabled)(
         status: "ACTIVE",
         expectedLifecycleVersion: 2
       });
-      expect(resumedLocation).toMatchObject({ status: "ACTIVE", lifecycleVersion: 3 });
+      expect(resumedLocation).toMatchObject({
+        status: "ACTIVE",
+        lifecycleVersion: 3
+      });
 
       const pausedVariant = await setVybeSellableVariantStatus({
         organizationId,
@@ -867,7 +891,10 @@ describe.skipIf(!enabled)(
         status: "PAUSED",
         expectedLifecycleVersion: 1
       });
-      expect(pausedVariant).toMatchObject({ status: "PAUSED", lifecycleVersion: 2 });
+      expect(pausedVariant).toMatchObject({
+        status: "PAUSED",
+        lifecycleVersion: 2
+      });
       await expect(createVybeStockQuote({
         customerUserId: ownerId,
         variantId,
@@ -882,7 +909,10 @@ describe.skipIf(!enabled)(
         status: "ACTIVE",
         expectedLifecycleVersion: 2
       });
-      expect(resumedVariant).toMatchObject({ status: "ACTIVE", lifecycleVersion: 3 });
+      expect(resumedVariant).toMatchObject({
+        status: "ACTIVE",
+        lifecycleVersion: 3
+      });
     });
 
     it("rejects stale lifecycle versions and cross-organization mutations", async () => {
