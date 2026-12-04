@@ -147,7 +147,6 @@ describe.skipIf(!enabled)(
           status: "ACTIVE",
           publicId: `private/vybe-evidence/${id}`,
           cloudinaryAssetId: `asset-${id}`,
-          secureUrl: "https://res.cloudinary.com/example/private.pdf",
           format: "pdf",
           bytes: 1024,
           expiresAt: new Date(Date.now() + 60 * 60 * 1000),
