@@ -16,8 +16,8 @@ import {
   listVybeProviderTimeSlotOccurrencesController,
   listVybeProviderTimeSlotResourceGroupsController,
   listVybeProviderTimeSlotResourcesController,
-  listVybeProviderTimeSlotResourceGroupMembersController
-} from "./vybe-time-slots.controller.js";
+  listVybeProviderTimeSlotResourceGroupMembersController,
+  updateVybeProviderTimeSlotOccurrenceController} from "./vybe-time-slots.controller.js";
 import {
   addVybeTimeSlotResourceGroupMemberSchema,
   createVybeTimeSlotCapacityHoldSchema,
@@ -32,8 +32,8 @@ import {
   listVybeProviderTimeSlotOccurrencesSchema,
   listVybeProviderTimeSlotResourceGroupsSchema,
   listVybeProviderTimeSlotResourcesSchema,
-  listVybeProviderTimeSlotResourceGroupMembersSchema
-} from "./vybe-time-slots.validators.js";
+  listVybeProviderTimeSlotResourceGroupMembersSchema,
+  updateVybeProviderTimeSlotOccurrenceSchema} from "./vybe-time-slots.validators.js";
 
 export const vybeTimeSlotsRouter = Router();
 const providerAuth = [authenticateRequest, requireAuthenticated] as const;
@@ -61,6 +61,13 @@ vybeTimeSlotsRouter.get(
   validateRequest(listVybeProviderTimeSlotResourcesSchema),
   listVybeProviderTimeSlotResourcesController
 );
+vybeTimeSlotsRouter.patch(
+  "/vybe/provider/time-slots/occurrences/:occurrenceId",
+  ...providerAuth,
+  validateRequest(updateVybeProviderTimeSlotOccurrenceSchema),
+  updateVybeProviderTimeSlotOccurrenceController
+);
+
 vybeTimeSlotsRouter.get(
   "/vybe/provider/time-slots/resource-groups/:groupId/members",
   ...providerAuth,
