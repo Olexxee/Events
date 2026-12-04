@@ -1,10 +1,10 @@
 # Vybe Private Provider Evidence — Storage and Access Design
 
-**Status:** Architecture decision documented; implementation pending  
+**Status:** Proposed architecture; implementation pending and product approval not yet recorded  
 **Verified:** 2026-12-04  
 **Scope:** Provider application evidence first; reusable private evidence for future inventory operations
 
-## Decision
+## Proposed decision
 
 Use the existing server-managed Cloudinary media foundation as the upload transport, but introduce a distinct **private-evidence access scope** and a separate authorization/download path. Do not reuse public media attachments, do not accept arbitrary storage URLs, and do not persist or return signed delivery URLs for evidence.
 
