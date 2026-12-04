@@ -1,7 +1,7 @@
 # Vybe Provider Inventory Management Audit
 
 **Status:** Audit updated after provider stock read APIs and pause/resume lifecycle controls; provider-side inventory management remains incomplete  
-**Verified:** 2026-12-03  
+**Verified:** 2026-12-04  
 **Scope:** Provider configuration and lifecycle for quantity pools, scheduled occurrences/resources and accommodation supply
 
 ## Executive finding
@@ -47,7 +47,7 @@ Inventory writes require evidence references or agreements:
 - time-slot occurrence/resource configuration: supplyEvidenceReference (and related reason fields where defined);
 - accommodation property/room-category/allocation: physical capacity, agreement and allocation evidence references.
 
-The product currently has no private provider evidence upload/storage/access model. Do not reuse public Vybe media uploads for private evidence, invent storage references, or ask providers to paste arbitrary document URLs into these fields. Define the evidence model before enabling evidence-dependent inventory writes in the provider UI.
+The current provider application model accepts arbitrary storageReference strings and the review queue returns those references. The shared media upload pipeline is authenticated but persists signed secureUrl values and is designed for ordinary media, not private evidence. The private evidence architecture is now defined in [docs/VYBE_PRIVATE_EVIDENCE_DESIGN.md](VYBE_PRIVATE_EVIDENCE_DESIGN.md): explicit private access scope, verified organization-owned media assets, no stored or returned signed URLs, API-authorized streaming downloads, audited access, and legacy evidence requiring re-upload. Implementation remains pending. Do not enable evidence-dependent inventory writes in the provider UI until the private evidence service is implemented.
 
 ## Publication readiness gap
 
@@ -75,9 +75,9 @@ For the first content editor slice:
 
 ## Recommended API and implementation sequence
 
-1. **Define private evidence references.** Decide whether the system stores private evidence itself or verifies references to a trusted external evidence system. Establish access control, expiry, review, audit and deletion/retention rules.
+1. **Implement the private evidence contract.** Architecture is defined in [docs/VYBE_PRIVATE_EVIDENCE_DESIGN.md](VYBE_PRIVATE_EVIDENCE_DESIGN.md). Implement the private upload policy, verified MediaAsset relation, legacy evidence migration, authorized server-side download streaming and access audit before provider inventory UI.
 2. **Add organization-scoped inventory reads.** Food/beverage locations, variants, balances and stock movement history are implemented in backend PR #82. Remaining reads include legacy quantity-pool state/history, time-slot occurrence/resource groups/resources, and accommodation property/room-category/allocation/per-night state. Never return private evidence storage references to ordinary provider workspace responses.
-3. **Add lifecycle operations.** Food/beverage locations and variants now support audited, version-checked pause/resume controls. Remaining lifecycle work includes safe time-slot occurrence/resource update/cancel/deactivate semantics, auditable legacy allocation history, and accommodation supply update/release views.
+3. **Add lifecycle operations.** Food/beverage locations and variants now support audited, version-checked pause/resume controls in backend [PR #83](https://github.com/Olexxee/Events/pull/83). Remaining lifecycle work includes safe time-slot occurrence/resource update/cancel/deactivate semantics, auditable legacy allocation history, and accommodation supply update/release views.
 4. **Add an offering readiness endpoint/service.** It must validate category activation, provider approval/location and required inventory before publish. The publish transaction must re-check readiness to avoid stale frontend decisions.
 5. **Build the category-specific inventory manager.** Only expose controls supported by the read/write lifecycle.
 6. **Enable publication only after readiness passes.** A published listing must have a clear, truthful availability state.
