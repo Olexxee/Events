@@ -20,6 +20,7 @@ Do not expose the provider inventory workspace or evidence-dependent inventory w
 - Quantity-pool allocation creation and adjustments now require a private media asset and attach it to the shared ledger in the same transaction.
 - Historical allocation references are preserved as `LEGACY_UNVERIFIED` ledger rows before the raw column is removed.
 - Room-capacity, accommodation-allocation and allocation-adjustment evidence now attach verified private assets through the shared ledger in the same transaction as each supply mutation.
+- Time-slot occurrences, resource groups, resources and resource-group memberships now require private `mediaAssetId` uploads and attach `TIME_SLOT_SUPPLY` evidence atomically. Event metadata records only the evidence row ID; historical raw references remain in historical audit records and are not backfilled.
 - Historical accommodation references are preserved as `LEGACY_UNVERIFIED` ledger rows; compatibility columns are nullable and cleared by migration. New API contracts accept only `mediaAssetId`.
 - Room-night allocation readiness now requires an active ledger attachment with a verified media asset; legacy capacity references do not qualify.
 - Time-slot supply evidence remains outstanding.
@@ -33,10 +34,10 @@ Do not expose the provider inventory workspace or evidence-dependent inventory w
 | Accommodation room capacity | Migrated to `VybeInventoryEvidence`; nullable legacy column is cleared and retained temporarily for rolling compatibility | New capacity declaration/update requires verified private evidence; readiness queries the active ledger attachment |
 | Accommodation allocation | Migrated to `VybeInventoryEvidence`; nullable legacy column is cleared and retained temporarily for rolling compatibility | New allocation requires verified private evidence |
 | Accommodation allocation adjustment/release | Adjustments and releases attach private evidence to the ledger; nullable legacy columns are cleared and retained temporarily | Each new adjustment/release requires verified private evidence |
-| Time-slot occurrence | `supplyEvidenceReference` is required in the API input and recorded in event metadata, not the occurrence row | Persist a private evidence attachment for every new occurrence |
-| Time-slot resource group | `supplyEvidenceReference` is required in the API input and recorded in event metadata | Persist a private evidence attachment |
-| Time-slot resource | `supplyEvidenceReference` is required in the API input and recorded in event metadata | Persist a private evidence attachment |
-| Time-slot resource-group membership | `supplyEvidenceReference` is required in the API input and recorded in event metadata | Persist a private evidence attachment |
+| Time-slot occurrence | Migrated to `VybeInventoryEvidence`; event metadata stores only the evidence row ID | New occurrences require verified private evidence |
+| Time-slot resource group | Migrated to `VybeInventoryEvidence`; event metadata stores only the evidence row ID | New groups require verified private evidence |
+| Time-slot resource | Migrated to `VybeInventoryEvidence`; event metadata stores only the evidence row ID | New resources require verified private evidence |
+| Time-slot resource-group membership | Migrated to `VybeInventoryEvidence`; event metadata stores only the evidence row ID | New memberships require verified private evidence |
 
 The accommodation allocation's `agreementReference` is separate from `evidenceReference`. Its exact business semantics have not been established by this audit; keep it unchanged and do not treat it as a file URL or download target without a separate decision.
 
@@ -137,9 +138,10 @@ Preserve history without pretending that old strings are verified files.
 
 ### Time slots
 
-- Replace the required `supplyEvidenceReference` input with `mediaAssetId`.
-- Attach `TIME_SLOT_SUPPLY` evidence to occurrences, resource groups, resources and group memberships.
-- Event/outbox metadata may contain the evidence record UUID and resource context, never a caller-supplied storage string or a signed URL.
+- [x] Replace the required `supplyEvidenceReference` input with `mediaAssetId`.
+- [x] Attach `TIME_SLOT_SUPPLY` evidence to occurrences, resource groups, resources and group memberships in the same transaction as each mutation.
+- [x] Event/outbox metadata contains the evidence record UUID and resource context, never a caller-supplied storage string or signed URL.
+- [x] Preserve historical audit records without inventing a backfill: prior references existed only in event metadata, not on supply rows.
 
 ## Private evidence access
 
