@@ -16,3 +16,31 @@ export const uploadMediaController: RequestHandler = (_req, res, next) => {
     return next(error);
   }
 };
+
+
+export const uploadPrivateEvidenceController: RequestHandler = (_req, res, next) => {
+  try {
+    const asset = res.locals.mediaAsset;
+    if (!asset || asset.accessScope !== "PRIVATE_EVIDENCE") {
+      throw new AppError("PRIVATE_EVIDENCE_UPLOAD_NOT_PROCESSED", "Private evidence upload was not processed", 500);
+    }
+    return successResponse(
+      res,
+      {
+        asset: {
+          id: asset.id,
+          status: asset.status,
+          resourceType: asset.resourceType,
+          purpose: asset.purpose,
+          format: asset.format,
+          bytes: asset.bytes,
+          scanStatus: asset.scanStatus,
+          uploadedAt: asset.uploadedAt
+        }
+      },
+      201
+    );
+  } catch (error) {
+    return next(error);
+  }
+};
