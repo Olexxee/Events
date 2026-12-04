@@ -7,6 +7,8 @@ import {
 import {
   createVybeFulfilmentLocation,
   createVybeSellableVariant,
+  setVybeFulfilmentLocationStatus,
+  setVybeSellableVariantStatus,
   listVybeProviderLocations,
   listVybeProviderVariants,
   listVybeStockMovements,
@@ -780,6 +782,145 @@ describe.skipIf(!enabled)(
       ).rejects.toMatchObject({ code: "ORGANIZATION_AUTHORITY_REQUIRED" });
     });
 
+
+    it("pauses and resumes provider stock without cancelling holds or blocking stock corrections", async () => {
+      await recordVybeStockMovement({
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        movementType: "RECEIPT",
+        quantity: 5,
+        idempotencyKey: `lifecycle-receipt-${crypto.randomUUID()}`,
+        reason: "Initial stock for lifecycle control test"
+      });
+      const quote = await createVybeStockQuote({
+        customerUserId: ownerId,
+        variantId,
+        locationId,
+        quantity: 2,
+        idempotencyKey: `lifecycle-quote-${crypto.randomUUID()}`
+      });
+      const reservation = await createVybeStockReservation({
+        customerUserId: ownerId,
+        quoteReference: quote.quoteReference,
+        idempotencyKey: `lifecycle-reservation-${crypto.randomUUID()}`
+      });
+
+      const pausedLocation = await setVybeFulfilmentLocationStatus({
+        organizationId,
+        actorUserId: ownerId,
+        locationId,
+        status: "PAUSED",
+        expectedLifecycleVersion: 1
+      });
+      expect(pausedLocation).toMatchObject({ status: "PAUSED", lifecycleVersion: 2 });
+      const pauseRetry = await setVybeFulfilmentLocationStatus({
+        organizationId,
+        actorUserId: ownerId,
+        locationId,
+        status: "PAUSED",
+        expectedLifecycleVersion: 1
+      });
+      expect(pauseRetry.lifecycleVersion).toBe(2);
+
+      await expect(createVybeStockQuote({
+        customerUserId: ownerId,
+        variantId,
+        locationId,
+        quantity: 1,
+        idempotencyKey: `paused-location-quote-${crypto.randomUUID()}`
+      })).rejects.toMatchObject({ code: "VYBE_STOCK_RESOURCE_UNAVAILABLE" });
+
+      const adjustment = await recordVybeStockMovement({
+        actorUserId: ownerId,
+        variantId,
+        locationId,
+        movementType: "ADJUSTMENT_IN",
+        quantity: 1,
+        idempotencyKey: `paused-location-adjustment-${crypto.randomUUID()}`,
+        reason: "Correct physical stock while sales are paused"
+      });
+      expect(adjustment.balance.onHandQuantity).toBe(6);
+      expect((await prisma.vybeStockReservation.findUniqueOrThrow({
+        where: { id: reservation.reservation.id }
+      })).status).toBe("ACTIVE_HOLD");
+
+      const released = await releaseVybeStockReservation({
+        reservationId: reservation.reservation.id,
+        customerUserId: ownerId
+      });
+      expect(released.balance.heldQuantity).toBe(0);
+
+      const resumedLocation = await setVybeFulfilmentLocationStatus({
+        organizationId,
+        actorUserId: ownerId,
+        locationId,
+        status: "ACTIVE",
+        expectedLifecycleVersion: 2
+      });
+      expect(resumedLocation).toMatchObject({ status: "ACTIVE", lifecycleVersion: 3 });
+
+      const pausedVariant = await setVybeSellableVariantStatus({
+        organizationId,
+        actorUserId: ownerId,
+        variantId,
+        status: "PAUSED",
+        expectedLifecycleVersion: 1
+      });
+      expect(pausedVariant).toMatchObject({ status: "PAUSED", lifecycleVersion: 2 });
+      await expect(createVybeStockQuote({
+        customerUserId: ownerId,
+        variantId,
+        locationId,
+        quantity: 1,
+        idempotencyKey: `paused-variant-quote-${crypto.randomUUID()}`
+      })).rejects.toMatchObject({ code: "VYBE_STOCK_RESOURCE_UNAVAILABLE" });
+      const resumedVariant = await setVybeSellableVariantStatus({
+        organizationId,
+        actorUserId: ownerId,
+        variantId,
+        status: "ACTIVE",
+        expectedLifecycleVersion: 2
+      });
+      expect(resumedVariant).toMatchObject({ status: "ACTIVE", lifecycleVersion: 3 });
+    });
+
+    it("rejects stale lifecycle versions and cross-organization mutations", async () => {
+      const paused = await setVybeFulfilmentLocationStatus({
+        organizationId,
+        actorUserId: ownerId,
+        locationId,
+        status: "PAUSED",
+        expectedLifecycleVersion: 1
+      });
+      await expect(setVybeFulfilmentLocationStatus({
+        organizationId,
+        actorUserId: ownerId,
+        locationId,
+        status: "ACTIVE",
+        expectedLifecycleVersion: 1
+      })).rejects.toMatchObject({ code: "VYBE_STOCK_LIFECYCLE_CONFLICT" });
+      expect(paused.lifecycleVersion).toBe(2);
+
+      const outsider = await prisma.user.create({
+        data: { email: `vybe-lifecycle-outsider-${crypto.randomUUID()}@events.test` }
+      });
+      const otherOrg = await prisma.organization.create({
+        data: {
+          name: "Other Lifecycle Provider",
+          slug: `other-lifecycle-${crypto.randomUUID()}`,
+          createdById: outsider.id,
+          memberships: { create: { userId: outsider.id, role: "OWNER", status: "ACTIVE" } }
+        }
+      });
+      await expect(setVybeSellableVariantStatus({
+        organizationId: otherOrg.id,
+        actorUserId: outsider.id,
+        variantId,
+        status: "PAUSED",
+        expectedLifecycleVersion: 1
+      })).rejects.toMatchObject({ code: "VYBE_INVENTORY_FORBIDDEN" });
+    });
     it("rejects stock writes from non-members of the provider organization", async () => {
       const outsider = await prisma.user.create({
         data: {
