@@ -1315,6 +1315,5 @@ describe.skipIf(!enabled)(
         })
       ).rejects.toMatchObject({ code: "VYBE_INVENTORY_POOL_NOT_FOUND" });
     });
-
   }
 );
