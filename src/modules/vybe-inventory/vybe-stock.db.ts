@@ -848,6 +848,7 @@ export async function setVybeFulfilmentLocationStatus(input: {
   locationId: string;
   status: "ACTIVE" | "PAUSED";
   expectedLifecycleVersion: number;
+  reason: string;
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
@@ -911,7 +912,8 @@ export async function setVybeFulfilmentLocationStatus(input: {
         locationId: updated.id,
         previousStatus: current.status,
         status: updated.status,
-        lifecycleVersion: updated.lifecycleVersion
+        lifecycleVersion: updated.lifecycleVersion,
+        reason: normalized(input.reason)
       }
     });
     return {
@@ -929,6 +931,7 @@ export async function setVybeSellableVariantStatus(input: {
   variantId: string;
   status: "ACTIVE" | "PAUSED";
   expectedLifecycleVersion: number;
+  reason: string;
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
