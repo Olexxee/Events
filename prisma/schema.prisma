@@ -1369,6 +1369,7 @@ model VybeSellableVariant {
   unitsPerSellable  Int                       @default(1) @map("units_per_sellable")
   currentVersion    Int                       @default(1) @map("current_version")
   status            VybeSellableVariantStatus @default(ACTIVE)
+  lifecycleVersion  Int                       @default(1) @map("lifecycle_version")
   createdByUserId   String                    @map("created_by_user_id") @db.Uuid
   createdAt         DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -1418,6 +1419,7 @@ model VybeFulfilmentLocation {
   timezone          String                         @db.VarChar(80)
   fulfilmentMode   VybeFulfilmentMode              @default(PICKUP) @map("fulfilment_mode")
   status            VybeFulfilmentLocationStatus   @default(ACTIVE)
+  lifecycleVersion  Int                           @default(1) @map("lifecycle_version")
   createdByUserId   String                         @map("created_by_user_id") @db.Uuid
   createdAt         DateTime                       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime                       @updatedAt @map("updated_at") @db.Timestamptz(6)
