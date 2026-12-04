@@ -2,7 +2,11 @@
 
 Updated: 2026-12-04
 
-## Active implementation: Vybe inventory private evidence migrations
+## Completed: Vybe inventory private evidence migrations
+
+- [x] Complete the shared private inventory evidence ledger and domain migrations for stock movements, quantity-pool allocations, accommodation supply and time-slot supply in backend PRs [#89](https://github.com/Olexxee/Events/pull/89), [#90](https://github.com/Olexxee/Events/pull/90), [#91](https://github.com/Olexxee/Events/pull/91), [#92](https://github.com/Olexxee/Events/pull/92) and [#93](https://github.com/Olexxee/Events/pull/93). Main CI passed after PR #93 in [run #47333460928](https://github.com/Olexxee/Events/actions/runs/47333460928).
+
+## Active phase: Vybe provider inventory lifecycle
 
 - [x] Merge the food and beverage inventory design gate in [PR #78](https://github.com/Olexxee/Events/pull/78) after exact-head CI passed.
 - [x] Implement organization-scoped sellable variants and approved fulfilment locations in [PR #79](https://github.com/Olexxee/Events/pull/79).
@@ -11,7 +15,7 @@ Updated: 2026-12-04
 - [x] Add immutable sellable variant commercial versions and server-issued NGN quote snapshots in this phase.
 - [x] Add quote-backed stock reservations bound to variant, location and immutable quote; implement idempotent creation, customer release and independent expiry sweep in this phase.
 - [x] Migrate food/beverage stock movement evidence to the shared private ledger in [PR #90](https://github.com/Olexxee/Events/pull/90).
-- [x] Migrate quantity-pool allocation creation and adjustments to verified private evidence; preserve legacy references as unverified history in [PR #91](https://github.com/Olexxee/Events/pull/91) (implementation complete; CI/review pending).
+- [x] Migrate quantity-pool allocation creation and adjustments to verified private evidence; preserve legacy references as unverified history in [PR #91](https://github.com/Olexxee/Events/pull/91).
 - [ ] Wire trusted Commerce commit/release and provider fulfilment only after the reservation contract is implemented; do not expose commit as a customer API.
 - [ ] Keep alcoholic beverages, delivery, event allocations, variable-weight items, batch/expiry tracking and payments out of this slice.
 
@@ -47,7 +51,7 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Add the public event ticket-selection preview with local quantity selection and exact NGN subtotal; no holds or checkout. Merged in [frontend PR #48](https://github.com/Olexxee/event-frontend/pull/48), [CI run #153](https://github.com/Olexxee/event-frontend/actions/runs/46980099992).
 - [ ] Run production smoke tests after deployment; verify the actual deployed backend/frontend commits and organizer API journey before marking production verification complete.
 
-## Active next slice: Commerce order and reservation orchestration
+## Queued after provider inventory lifecycle: Commerce order and reservation orchestration
 
 - [x] Audit current Ticketing, Vybe booking, order, and outbox foundations.
 - [x] Document the Commerce order/reservation saga boundary in [docs/COMMERCE_ORCHESTRATION_DESIGN.md](COMMERCE_ORCHESTRATION_DESIGN.md).
@@ -82,8 +86,10 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Add the typed Vybe inventory evidence ledger, one-file/one-evidence constraints and shared private-asset validator in backend PR #89.
 - [x] Migrate food/beverage stock movement evidence to verified private media assets; preserve legacy references as `LEGACY_UNVERIFIED`, remove the raw reference column, and cover valid/invalid evidence and idempotent replay in PostgreSQL tests (this PR).
 - [x] Migrate quantity-pool allocations and accommodation capacity/allocations/adjustments to the private media contract using [docs/VYBE_INVENTORY_EVIDENCE_MIGRATION_DESIGN.md](VYBE_INVENTORY_EVIDENCE_MIGRATION_DESIGN.md); see backend PRs [#91](https://github.com/Olexxee/Events/pull/91) and [#92](https://github.com/Olexxee/Events/pull/92) (both merged).
-- [x] Migrate time-slot occurrence, resource-group, resource and membership supply evidence to the private media contract in [PR #93](https://github.com/Olexxee/Events/pull/93) (implementation complete; exact-head CI/review pending).
-- [ ] Complete remaining organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history.
+- [x] Migrate time-slot occurrence, resource-group, resource and membership supply evidence to the private media contract in [PR #93](https://github.com/Olexxee/Events/pull/93); merged at `feee189` and verified by main CI run [#47333460928](https://github.com/Olexxee/Events/actions/runs/47333460928).
+- [x] Audit remaining organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history in [docs/VYBE_PROVIDER_INVENTORY_LIFECYCLE_AUDIT.md](VYBE_PROVIDER_INVENTORY_LIFECYCLE_AUDIT.md).
+- [ ] Add organization-scoped, cursor-paginated provider reads for quantity pools/allocation history, time-slot occurrences/groups/resources/memberships, and accommodation properties/categories/allocations/per-night adjustments.
+- [ ] Add safe, versioned time-slot and accommodation supply lifecycle operations with hold/occupancy/commitment guards.
 - [ ] Add category-specific publish-readiness checks that verify actual inventory/supply and recheck readiness during publish; distinguish PUBLISHED from BOOKABLE.
 - [ ] Define event-association visibility and discovery rules before exposing EVENT_SPECIFIC or EVENT_ASSOCIATED provider controls.
 - [ ] Approve the nine provider/platform cancellation decisions in [docs/VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md](VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md).
