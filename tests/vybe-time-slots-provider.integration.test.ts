@@ -524,52 +524,84 @@ describe.skipIf(!enabled)(
     it("updates an occurrence with expected-version protection and an audit trail", async () => {
       const provider = await createProviderFixture("lifecycle-update");
       const occurrence = await createTimeSlotOccurrence({
-        offeringId: provider.offeringId, actorUserId: provider.userId,
-        inventoryMode: "CAPACITY", timezone: "Africa/Lagos",
+        offeringId: provider.offeringId,
+        actorUserId: provider.userId,
+        inventoryMode: "CAPACITY",
+        timezone: "Africa/Lagos",
         serviceStartsAt: "2027-05-15T18:00:00+01:00",
         serviceEndsAt: "2027-05-15T19:00:00+01:00",
-        preBufferSeconds: 0, postBufferSeconds: 0, capacity: 8,
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        preBufferSeconds: 0,
+        postBufferSeconds: 0,
+        capacity: 8,
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const updated = await updateProviderTimeSlotOccurrence({
-        occurrenceId: occurrence.id, organizationId: provider.organizationId,
-        actorUserId: provider.userId, expectedVersion: 1,
-        reason: "Pause while provider updates the schedule", status: "PAUSED"
+        occurrenceId: occurrence.id,
+        organizationId: provider.organizationId,
+        actorUserId: provider.userId,
+        expectedVersion: 1,
+        reason: "Pause while provider updates the schedule",
+        status: "PAUSED"
       });
       expect(updated).toMatchObject({ status: "PAUSED", version: 2 });
-      await expect(updateProviderTimeSlotOccurrence({
-        occurrenceId: occurrence.id, organizationId: provider.organizationId,
-        actorUserId: provider.userId, expectedVersion: 1,
-        reason: "Stale provider update", status: "ACTIVE"
-      })).rejects.toMatchObject({ code: "VYBE_TIME_SLOT_VERSION_CONFLICT" });
+      await expect(
+        updateProviderTimeSlotOccurrence({
+          occurrenceId: occurrence.id,
+          organizationId: provider.organizationId,
+          actorUserId: provider.userId,
+          expectedVersion: 1,
+          reason: "Stale provider update",
+          status: "ACTIVE"
+        })
+      ).rejects.toMatchObject({ code: "VYBE_TIME_SLOT_VERSION_CONFLICT" });
       expect(await prisma.auditLog.findFirst({
-        where: { resourceId: occurrence.id, action: "vybe.time_slot_occurrence.updated",
-          metadata: { path: ["afterVersion"], equals: 2 } }
+        where: {
+          resourceId: occurrence.id,
+          action: "vybe.time_slot_occurrence.updated",
+          metadata: { path: ["afterVersion"], equals: 2 }
+        }
       })).not.toBeNull();
     });
 
     it("rejects lifecycle changes while active customer holds exist", async () => {
       const provider = await createProviderFixture("lifecycle-held");
       const customer = await prisma.user.create({
-        data: { email: `vybe-time-slots-customer-${crypto.randomUUID()}@events.test` }
+        data: {
+          email: `vybe-time-slots-customer-${crypto.randomUUID()}@events.test`
+        }
       });
       const occurrence = await createTimeSlotOccurrence({
-        offeringId: provider.offeringId, actorUserId: provider.userId,
-        inventoryMode: "CAPACITY", timezone: "Africa/Lagos",
+        offeringId: provider.offeringId,
+        actorUserId: provider.userId,
+        inventoryMode: "CAPACITY",
+        timezone: "Africa/Lagos",
         serviceStartsAt: "2027-06-15T18:00:00+01:00",
         serviceEndsAt: "2027-06-15T19:00:00+01:00",
-        preBufferSeconds: 0, postBufferSeconds: 0, capacity: 8,
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        preBufferSeconds: 0,
+        postBufferSeconds: 0,
+        capacity: 8,
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       await createTimeSlotCapacityHold({
         occurrenceId: occurrence.id, userId: customer.id, quantity: 1,
         idempotencyKey: `hold-${crypto.randomUUID()}-key`
       });
-      await expect(updateProviderTimeSlotOccurrence({
-        occurrenceId: occurrence.id, organizationId: provider.organizationId,
-        actorUserId: provider.userId, expectedVersion: 1,
-        reason: "Attempt to pause with a live customer hold", status: "PAUSED"
-      })).rejects.toMatchObject({ code: "VYBE_TIME_SLOT_ACTIVE_HOLDS" });
+      await expect(
+        updateProviderTimeSlotOccurrence({
+          occurrenceId: occurrence.id,
+          organizationId: provider.organizationId,
+          actorUserId: provider.userId,
+          expectedVersion: 1,
+          reason: "Attempt to pause with a live customer hold",
+          status: "PAUSED"
+        })
+      ).rejects.toMatchObject({ code: "VYBE_TIME_SLOT_ACTIVE_HOLDS" });
       expect((await prisma.vybeTimeSlotOccurrence.findUniqueOrThrow({
         where: { id: occurrence.id }
       })).version).toBe(1);
