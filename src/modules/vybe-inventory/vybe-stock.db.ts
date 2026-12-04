@@ -357,7 +357,7 @@ export async function recordVybeStockMovement(input: {
       if (location.providerProfileId !== variant.offering.providerProfileId) {
         fail(
           "VYBE_STOCK_RESOURCE_UNAVAILABLE",
-          "The variant and active fulfilment location must belong to the same provider",
+          "The variant and fulfilment location must belong to the same provider",
           409
         );
       }
@@ -877,7 +877,14 @@ export async function setVybeFulfilmentLocationStatus(input: {
     if (current.providerProfile.organizationId !== input.organizationId) {
       fail("VYBE_INVENTORY_FORBIDDEN", "Only the provider organization may manage this location", 403);
     }
-    if (current.status === input.status) return current;
+    if (current.status === input.status) {
+      return {
+        id: current.id,
+        status: current.status,
+        lifecycleVersion: current.lifecycleVersion,
+        updatedAt: current.updatedAt
+      };
+    }
     if (current.lifecycleVersion !== input.expectedLifecycleVersion) {
       fail("VYBE_STOCK_LIFECYCLE_CONFLICT", "The location changed; refresh and retry", 409);
     }
@@ -907,7 +914,12 @@ export async function setVybeFulfilmentLocationStatus(input: {
         lifecycleVersion: updated.lifecycleVersion
       }
     });
-    return updated;
+    return {
+      id: updated.id,
+      status: updated.status,
+      lifecycleVersion: updated.lifecycleVersion,
+      updatedAt: updated.updatedAt
+    };
   });
 }
 
@@ -980,6 +992,11 @@ export async function setVybeSellableVariantStatus(input: {
         lifecycleVersion: updated.lifecycleVersion
       }
     });
-    return updated;
+    return {
+      id: updated.id,
+      status: updated.status,
+      lifecycleVersion: updated.lifecycleVersion,
+      updatedAt: updated.updatedAt
+    };
   });
 }
