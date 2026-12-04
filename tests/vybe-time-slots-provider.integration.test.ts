@@ -557,13 +557,14 @@ describe.skipIf(!enabled)(
           status: "ACTIVE"
         })
       ).rejects.toMatchObject({ code: "VYBE_TIME_SLOT_VERSION_CONFLICT" });
-      expect(await prisma.auditLog.findFirst({
+      const auditEntry = await prisma.auditLog.findFirst({
         where: {
           resourceId: occurrence.id,
           action: "vybe.time_slot_occurrence.updated",
           metadata: { path: ["afterVersion"], equals: 2 }
         }
-      })).not.toBeNull();
+      });
+      expect(auditEntry).not.toBeNull();
     });
 
     it("rejects lifecycle changes while active customer holds exist", async () => {
