@@ -25,7 +25,10 @@ export const setVybeFulfilmentLocationStatusController: RequestHandler = async (
       params: { locationId: string };
     }>(res).params;
     const body = getValidatedRequest<{
-      body: Omit<Parameters<typeof setVybeFulfilmentLocationStatus>[0], "actorUserId" | "locationId">;
+      body: Omit<
+        Parameters<typeof setVybeFulfilmentLocationStatus>[0],
+        "actorUserId" | "locationId"
+      >;
     }>(res).body;
     const result = await setVybeFulfilmentLocationStatus({
       ...body,
@@ -49,7 +52,10 @@ export const setVybeSellableVariantStatusController: RequestHandler = async (
       params: { variantId: string };
     }>(res).params;
     const body = getValidatedRequest<{
-      body: Omit<Parameters<typeof setVybeSellableVariantStatus>[0], "actorUserId" | "variantId">;
+      body: Omit<
+        Parameters<typeof setVybeSellableVariantStatus>[0],
+        "actorUserId" | "variantId"
+      >;
     }>(res).body;
     const result = await setVybeSellableVariantStatus({
       ...body,
