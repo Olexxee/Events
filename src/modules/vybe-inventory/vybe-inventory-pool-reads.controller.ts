@@ -22,7 +22,10 @@ export const listVybeProviderInventoryPoolsController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const query = getValidatedRequest<{
-      query: Omit<Parameters<typeof listVybeProviderInventoryPools>[0], "actorUserId">;
+      query: Omit<
+        Parameters<typeof listVybeProviderInventoryPools>[0],
+        "actorUserId"
+      >;
     }>(res).query;
     const result = await listVybeProviderInventoryPools({
       ...query,
@@ -38,9 +41,14 @@ export const listVybeProviderInventoryPoolAllocationsController: RequestHandler 
   async (req, res, next) => {
     try {
       const auth = requireAuth(req);
-      const params = getValidatedRequest<{ params: { poolId: string } }>(res).params;
+      const params = getValidatedRequest<{
+        params: { poolId: string };
+      }>(res).params;
       const query = getValidatedRequest<{
-        query: Omit<Parameters<typeof listVybeProviderInventoryPoolAllocations>[0], "actorUserId" | "poolId">;
+        query: Omit<
+          Parameters<typeof listVybeProviderInventoryPoolAllocations>[0],
+          "actorUserId" | "poolId"
+        >;
       }>(res).query;
       const result = await listVybeProviderInventoryPoolAllocations({
         ...query,
