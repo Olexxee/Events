@@ -124,7 +124,9 @@ describe.skipIf(!enabled)(
       offeringId = offering.id;
     });
 
-    async function createInventoryEvidenceAsset(purpose = "VYBE_INVENTORY_EVIDENCE") {
+    async function createInventoryEvidenceAsset(
+      purpose = "VYBE_INVENTORY_EVIDENCE"
+    ) {
       const now = new Date();
       const asset = await prisma.mediaAsset.create({
         data: {
@@ -135,7 +137,8 @@ describe.skipIf(!enabled)(
           accessScope: "PRIVATE_EVIDENCE",
           scanStatus: "CLEAN",
           status: "ACTIVE",
-          publicId: `events/organizations/${organizationId}/vybe/private-evidence/${crypto.randomUUID()}`,
+          publicId:
+            `events/organizations/${organizationId}/vybe/private-evidence/${crypto.randomUUID()}`,
           cloudinaryAssetId: `test-${crypto.randomUUID()}`,
           secureUrl: null,
           format: "pdf",
@@ -185,8 +188,12 @@ describe.skipIf(!enabled)(
       });
     });
 
-    it("rolls back initial allocation when evidence has the wrong purpose", async () => {
-      const mediaAssetId = await createInventoryEvidenceAsset("VYBE_PROVIDER_EVIDENCE");
+    it(
+      "rolls back initial allocation when evidence has the wrong purpose",
+      async () => {
+      const mediaAssetId = await createInventoryEvidenceAsset(
+        "VYBE_PROVIDER_EVIDENCE"
+      );
       await expect(
         createInventoryPool({
           organizationId,
@@ -207,7 +214,9 @@ describe.skipIf(!enabled)(
       ).toBe(0);
     });
 
-    it("rolls back allocation adjustments when evidence validation fails", async () => {
+    it(
+      "rolls back allocation adjustments when evidence validation fails",
+      async () => {
       const pool = await createInventoryPool({
         organizationId,
         offeringId,
