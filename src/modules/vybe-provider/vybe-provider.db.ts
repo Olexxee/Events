@@ -25,7 +25,6 @@ const OPEN_APPLICATION_STATUSES: VybeProviderApplicationStatus[] = [
 async function assertPrivateEvidenceAssets(
   tx: Prisma.TransactionClient,
   organizationId: string,
-  actorUserId: string,
   evidence: { mediaAssetId: string }[]
 ) {
   if (evidence.length === 0) return;
@@ -82,7 +81,6 @@ async function assertPrivateEvidenceAssets(
   if (alreadyAttached.length > 0) {
     throw new AppError("VYBE_PROVIDER_EVIDENCE_ASSET_ALREADY_ATTACHED", "An evidence file cannot be reused across evidence records", 409);
   }
-  void actorUserId;
 }
 
 export async function submitProviderApplication(input: {
@@ -118,7 +116,7 @@ export async function submitProviderApplication(input: {
         userId: input.applicantUserId,
         allowedRoles: ["OWNER", "ADMIN"]
       });
-      await assertPrivateEvidenceAssets(tx, input.organizationId, input.applicantUserId, input.evidence ?? []);
+      await assertPrivateEvidenceAssets(tx, input.organizationId, input.evidence ?? []);
 
       const providerProfile = await tx.vybeProviderProfile.findUnique({
         where: { organizationId: input.organizationId },
@@ -604,7 +602,7 @@ export async function addProviderApplicationEvidence(input: {
       userId: input.applicantUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
-    await assertPrivateEvidenceAssets(tx, application.organizationId, input.applicantUserId, input.evidence);
+    await assertPrivateEvidenceAssets(tx, application.organizationId, input.evidence);
 
     for (const item of input.evidence) {
       await tx.vybeProviderEvidence.updateMany({

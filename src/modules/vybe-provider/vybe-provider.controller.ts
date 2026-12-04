@@ -2,6 +2,7 @@ import type { RequestHandler } from "express";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getValidatedRequest } from "../../shared/middleware/validate-request.js";
 import { successResponse } from "../../shared/responses/success-response.js";
+import { streamPrivateMediaAsset } from "../media/media.service.js";
 import {
   applyToBecomeVybeProvider,
   decideVybeProviderApplication,
@@ -234,7 +235,6 @@ export const downloadVybeProviderEvidenceForOrganizationController: RequestHandl
       organizationId: params.organizationId ?? "",
       actorUserId: auth.subjectId
     });
-    const { streamPrivateMediaAsset } = await import("../media/media.service.js");
     await streamPrivateMediaAsset(asset, res);
   } catch (error) {
     return next(error);

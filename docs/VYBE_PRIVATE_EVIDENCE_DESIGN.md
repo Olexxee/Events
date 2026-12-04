@@ -1,10 +1,10 @@
 # Vybe Private Provider Evidence — Storage and Access Design
 
-**Status:** Proposed architecture; implementation pending and product approval not yet recorded  
-**Verified:** 2026-12-04  
+**Status:** Approved architecture; implementation in progress  
+**Approved:** 2026-12-03  
 **Scope:** Provider application evidence first; reusable private evidence for future inventory operations
 
-## Proposed decision
+## Approved decision
 
 Use the existing server-managed Cloudinary media foundation as the upload transport, but introduce a distinct **private-evidence access scope** and a separate authorization/download path. Do not reuse public media attachments, do not accept arbitrary storage URLs, and do not persist or return signed delivery URLs for evidence.
 
@@ -39,8 +39,8 @@ The first allowed evidence formats are PDF, JPEG and PNG. Validate file signatur
 
 ## Upload and application flow
 
-1. An authenticated organization OWNER/ADMIN uploads one evidence file through the shared media route with purpose `VYBE_PROVIDER_EVIDENCE`.
-2. The shared upload pipeline applies the private-evidence policy, validates the file signature and size, writes a pending media row, uploads with Cloudinary delivery type `authenticated`, verifies the stored asset and activates the row.
+1. An authenticated organization OWNER/ADMIN uploads one evidence file through `POST /api/v1/media/private-evidence/upload`, supplying only `organizationId` and one `file` part.
+2. The dedicated shared-media path accepts only PDF, JPEG and PNG (10 MiB maximum), verifies the file signature, and scans the buffer through ClamAV before Cloudinary upload. It fails closed if ClamAV is unavailable or reports malware. It writes a pending private media row, uploads with Cloudinary delivery type `authenticated`, verifies the stored asset and activates the row.
 3. The upload response contains only the media asset UUID, status and safe file metadata. It must not contain a Cloudinary URL, public ID, asset ID or signature.
 4. Provider application submission includes `mediaAssetId`, `evidenceType` and `requirementReason`; it does not accept `storageReference`.
 5. In the same database transaction, the API verifies that each asset is ACTIVE, PRIVATE_EVIDENCE, has the required purpose, belongs to the same organization, was uploaded by an authorized organization member, and has not already been attached to another evidence record.
@@ -48,7 +48,7 @@ The first allowed evidence formats are PDF, JPEG and PNG. Validate file signatur
 
 ## Download and review authorization
 
-Provide an evidence-specific content route, scoped to an application and evidence record.
+Provide separate applicant and reviewer evidence-content routes, scoped to an application and evidence record. The applicant route is `/api/v1/organizations/:organizationId/vybe/provider-applications/:applicationId/evidence/:evidenceId/content`; the reviewer route is `/api/v1/vybe/provider-applications/:applicationId/evidence/:evidenceId/content`.
 
 Authorization must be checked on every request:
 
@@ -94,8 +94,8 @@ Until then, do not expose new evidence-dependent inventory mutations in the prov
 - Never render uploaded evidence inline in the application.
 - Validate actual file signatures, byte limits and Cloudinary delivery type after upload.
 - Use generated filenames; never trust the original filename for storage paths or response headers.
-- Add upload and download rate limits.
-- Add malware scanning before an evidence asset becomes reviewable; the scanner must be replaceable behind a service boundary.
+- Add upload and download rate limits before production rollout.
+- ClamAV scanning is implemented behind a service boundary. Configure `CLAMAV_HOST` and optional `CLAMAV_PORT` (default 3310); private uploads return 503 until the scanner is reachable. Keep scanner failures fail-closed.
 - Define evidence retention, deletion, legal-hold and applicant withdrawal rules before production launch. Do not invent a retention period in code.
 - Add tests for wrong organization, wrong uploader, wrong purpose, duplicate attachment, forged MIME, invalid signatures, size limits, legacy re-upload, self-review, reviewer authorization, no-store headers, audit records and absence of signed URLs from API responses.
 
