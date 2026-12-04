@@ -8,23 +8,29 @@ const id = "2f8a3a65-18d1-4a67-9e72-c41d6db71e01";
 
 describe("Vybe stock lifecycle request contracts", () => {
   it("accepts a version-checked location pause", () => {
-    expect(setVybeFulfilmentLocationStatusSchema.safeParse({
+    const result = setVybeFulfilmentLocationStatusSchema.safeParse({
       params: { locationId: id },
       query: {},
-      body: { organizationId: id, status: "PAUSED", expectedLifecycleVersion: 1 }
-    }).success).toBe(true);
+      body: {
+        organizationId: id,
+        status: "PAUSED",
+        expectedLifecycleVersion: 1
+      }
+    });
+    expect(result.success).toBe(true);
   });
 
   it("rejects missing concurrency versions and unsupported lifecycle states", () => {
-    expect(setVybeSellableVariantStatusSchema.safeParse({
+    const result = setVybeSellableVariantStatusSchema.safeParse({
       params: { variantId: id },
       query: {},
       body: { organizationId: id, status: "ARCHIVED" }
-    }).success).toBe(false);
+    });
+    expect(result.success).toBe(false);
   });
 
   it("rejects unknown mutation fields", () => {
-    expect(setVybeFulfilmentLocationStatusSchema.safeParse({
+    const result = setVybeFulfilmentLocationStatusSchema.safeParse({
       params: { locationId: id },
       query: {},
       body: {
@@ -33,6 +39,7 @@ describe("Vybe stock lifecycle request contracts", () => {
         expectedLifecycleVersion: 1,
         actorUserId: id
       }
-    }).success).toBe(false);
+    });
+    expect(result.success).toBe(false);
   });
 });
