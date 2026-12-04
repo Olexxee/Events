@@ -131,6 +131,32 @@ describe.skipIf(!enabled)(
       return { user, organization, profile, offering };
     }
 
+    async function createEvidenceAsset(
+      fixture: Awaited<ReturnType<typeof createFixture>>
+    ) {
+      const id = crypto.randomUUID();
+      const asset = await prisma.mediaAsset.create({
+        data: {
+          id,
+          organizationId: fixture.organization.id,
+          ownerUserId: fixture.user.id,
+          resourceType: "DOCUMENT",
+          purpose: "VYBE_INVENTORY_EVIDENCE",
+          accessScope: "PRIVATE_EVIDENCE",
+          scanStatus: "CLEAN",
+          status: "ACTIVE",
+          publicId: `private/vybe-evidence/${id}`,
+          cloudinaryAssetId: `asset-${id}`,
+          secureUrl: "https://res.cloudinary.com/example/private.pdf",
+          format: "pdf",
+          bytes: 1024,
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          uploadedAt: new Date()
+        }
+      });
+      return asset.id;
+    }
+
     async function createPropertyAndCategory(
       fixture: Awaited<ReturnType<typeof createFixture>>
     ) {
@@ -152,8 +178,7 @@ describe.skipIf(!enabled)(
         name: "Standard",
         maxOccupancy: 2,
         physicalUnitCount: 12,
-        physicalUnitCountEvidenceReference:
-          "private://provider/room-register-12",
+        mediaAssetId: await createEvidenceAsset(fixture),
         specifications: { bedType: "queen", bathroom: "private" },
         offeringId: fixture.offering.id
       });
@@ -173,7 +198,7 @@ describe.skipIf(!enabled)(
         endDate: quantities.length === 1 ? "2027-06-11" : "2027-06-12",
         releaseCutoffLocal: "2027-06-01T12:00:00+01:00",
         agreementReference: "provider-agreement:vybe-2027-01",
-        evidenceReference: "private://provider/allocation-agreement-2027-01",
+        mediaAssetId: await createEvidenceAsset(fixture),
         nights: dates.map((stayDate, index) => ({
           stayDate,
           allocatedQuantity: quantities[index] as number
@@ -255,9 +280,11 @@ describe.skipIf(!enabled)(
       expect(property.timezone).toBe("Africa/Lagos");
       expect(roomCategory.providerProfileId).toBe(fixture.profile.id);
       expect(roomCategory.physicalUnitCount).toBe(12);
-      expect(roomCategory.physicalUnitCountEvidenceReference).toBe(
-        "private://provider/room-register-12"
-      );
+      expect(
+        await prisma.vybeInventoryEvidence.findFirst({
+          where: { resourceId: roomCategory.id, evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY", status: "ACTIVE" }
+        })
+      ).not.toBeNull();
       expect(
         await prisma.outboxMessage.findFirst({
           where: {
@@ -418,7 +445,7 @@ describe.skipIf(!enabled)(
           endDate: "2027-06-12",
           releaseCutoffLocal: "2027-06-01T12:00:00+01:00",
           agreementReference: "provider-agreement:incomplete",
-          evidenceReference: "private://provider/incomplete",
+          mediaAssetId: await createEvidenceAsset(fixture),
           nights: [{ stayDate: "2027-06-10", allocatedQuantity: 3 }]
         })
       ).rejects.toMatchObject({ code: "VYBE_ACCOMMODATION_NIGHTS_INCOMPLETE" });
@@ -431,7 +458,7 @@ describe.skipIf(!enabled)(
           endDate: "2027-06-11",
           releaseCutoffLocal: "2027-06-01T12:00:00+00:00",
           agreementReference: "provider-agreement:timezone",
-          evidenceReference: "private://provider/timezone",
+          mediaAssetId: await createEvidenceAsset(fixture),
           nights: [{ stayDate: "2027-06-10", allocatedQuantity: 3 }]
         })
       ).rejects.toMatchObject({
@@ -452,7 +479,7 @@ describe.skipIf(!enabled)(
           endDate: "2027-06-12",
           releaseCutoffLocal: "2027-06-01T12:00:00+01:00",
           agreementReference: "provider-agreement:overflow",
-          evidenceReference: "private://provider/overflow",
+          mediaAssetId: await createEvidenceAsset(fixture),
           nights: [
             { stayDate: "2027-06-10", allocatedQuantity: 5 },
             { stayDate: "2027-06-11", allocatedQuantity: 5 }
@@ -470,7 +497,7 @@ describe.skipIf(!enabled)(
         roomCategoryId: roomCategory.id,
         actorUserId: fixture.user.id,
         physicalUnitCount: 11,
-        evidenceReference: "private://provider/room-register-11",
+        mediaAssetId: await createEvidenceAsset(fixture),
         reason:
           "The physical room count was reconciled against the current register."
       });
@@ -481,7 +508,7 @@ describe.skipIf(!enabled)(
           roomCategoryId: roomCategory.id,
           actorUserId: fixture.user.id,
           physicalUnitCount: 7,
-          evidenceReference: "private://provider/room-register-7",
+          mediaAssetId: await createEvidenceAsset(fixture),
           reason: "Physical room count was reduced after inspection."
         })
       ).rejects.toThrow();
@@ -520,7 +547,7 @@ describe.skipIf(!enabled)(
           endDate: "2027-06-12",
           releaseCutoffLocal: "2027-06-01T12:00:00+01:00",
           agreementReference: "provider-agreement:hold-lot-one",
-          evidenceReference: "private://provider/hold-lot-one",
+          mediaAssetId: await createEvidenceAsset(fixture),
           nights: [
             { stayDate: "2027-06-10", allocatedQuantity: 1 },
             { stayDate: "2027-06-11", allocatedQuantity: 1 }
@@ -533,7 +560,7 @@ describe.skipIf(!enabled)(
           endDate: "2027-06-12",
           releaseCutoffLocal: "2027-06-02T12:00:00+01:00",
           agreementReference: "provider-agreement:hold-lot-two",
-          evidenceReference: "private://provider/hold-lot-two",
+          mediaAssetId: await createEvidenceAsset(fixture),
           nights: [
             { stayDate: "2027-06-10", allocatedQuantity: 2 },
             { stayDate: "2027-06-11", allocatedQuantity: 2 }
@@ -810,7 +837,7 @@ describe.skipIf(!enabled)(
           actorUserId: fixture.user.id,
           quantityDelta: -2,
           reason: "Provider reclaims expired, uncommitted room inventory.",
-          evidenceReference: "private://provider/expired-hold-reduction"
+          mediaAssetId: await createEvidenceAsset(fixture)
         });
         expect(result.allocationNight.allocatedQuantity).toBe(1);
         const expired = await prisma.vybeAccommodationHold.findUniqueOrThrow({
@@ -831,7 +858,7 @@ describe.skipIf(!enabled)(
         actorUserId: fixture.user.id,
         quantityDelta: 1,
         reason: "Provider secured one additional room.",
-        evidenceReference: "private://provider/additional-room-1"
+        mediaAssetId: await createEvidenceAsset(fixture)
       });
       expect(increased.allocationNight.allocatedQuantity).toBe(9);
 
@@ -841,7 +868,7 @@ describe.skipIf(!enabled)(
           actorUserId: fixture.user.id,
           quantityDelta: -1,
           reason: "Provider requests an early reduction.",
-          evidenceReference: "private://provider/early-reduction"
+          mediaAssetId: await createEvidenceAsset(fixture)
         })
       ).rejects.toThrow();
 
@@ -883,7 +910,7 @@ describe.skipIf(!enabled)(
           allocationId: allocation.id,
           actorUserId: fixture.user.id,
           reason: "The provider wants to reclaim the unused allocation.",
-          evidenceReference: "private://provider/release-request"
+          mediaAssetId: await createEvidenceAsset(fixture)
         })
       ).rejects.toThrow();
 
@@ -895,7 +922,7 @@ describe.skipIf(!enabled)(
         allocationId: allocation.id,
         actorUserId: fixture.user.id,
         reason: "The agreed cutoff has passed and no holds or bookings remain.",
-        evidenceReference: "private://provider/release-confirmation"
+        mediaAssetId: await createEvidenceAsset(fixture)
       });
       expect(released.status).toBe("RELEASED");
     });
