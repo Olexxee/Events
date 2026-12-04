@@ -1626,6 +1626,7 @@ model VybeTimeSlotOccurrence {
   blockedStartsAt   DateTime                        @map("blocked_starts_at") @db.Timestamptz(6)
   blockedEndsAt     DateTime                        @map("blocked_ends_at") @db.Timestamptz(6)
   status            VybeTimeSlotOccurrenceStatus    @default(ACTIVE)
+  version           Int                             @default(1)
   resourceGroupId   String?                         @map("resource_group_id") @db.Uuid
   createdAt         DateTime                        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime                        @updatedAt @map("updated_at") @db.Timestamptz(6)
