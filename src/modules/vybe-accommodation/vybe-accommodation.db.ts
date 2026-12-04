@@ -1320,7 +1320,7 @@ export async function listProviderAccommodationAllocations(
         return {
           ...night,
           heldQuantity,
-          availableQuantity: Math.max(
+          remainingQuantity: Math.max(
             0,
             night.allocatedQuantity - night.committedQuantity - heldQuantity
           )
