@@ -14,7 +14,11 @@ import {
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
 
-async function createPrivateEvidenceAsset(organizationId: string, ownerUserId: string, purpose = "VYBE_INVENTORY_EVIDENCE") {
+async function createPrivateEvidenceAsset(
+  organizationId: string,
+  ownerUserId: string,
+  purpose = "VYBE_INVENTORY_EVIDENCE"
+) {
   const now = new Date();
   const asset = await prisma.mediaAsset.create({
     data: {
@@ -182,10 +186,7 @@ describe.skipIf(!enabled)(
         preBufferSeconds: 900,
         postBufferSeconds: 600,
         capacity: 24,
-        mediaAssetId: await createPrivateEvidenceAsset(
-          provider.organizationId,
-          provider.userId
-        )
+        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
       });
 
       expect(occurrence).toMatchObject({
@@ -231,29 +232,20 @@ describe.skipIf(!enabled)(
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         name: "Main lounge",
-        mediaAssetId: await createPrivateEvidenceAsset(
-          provider.organizationId,
-          provider.userId
-        )
+        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
       });
       const resource = await createTimeSlotResource({
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         providerResourceKey: `lounge-${crypto.randomUUID()}`,
         name: "Lounge A",
-        mediaAssetId: await createPrivateEvidenceAsset(
-          provider.organizationId,
-          provider.userId
-        )
+        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
       });
       const member = await addTimeSlotResourceGroupMember({
         groupId: group.id,
         resourceId: resource.id,
         actorUserId: provider.userId,
-        mediaAssetId: await createPrivateEvidenceAsset(
-          provider.organizationId,
-          provider.userId
-        )
+        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
       });
       const occurrence = await createTimeSlotOccurrence({
         offeringId: provider.offeringId,
@@ -265,10 +257,7 @@ describe.skipIf(!enabled)(
         preBufferSeconds: 300,
         postBufferSeconds: 900,
         resourceGroupId: group.id,
-        mediaAssetId: await createPrivateEvidenceAsset(
-          provider.organizationId,
-          provider.userId
-        )
+        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
       });
 
       expect(member.resourceId).toBe(resource.id);
@@ -346,29 +335,20 @@ describe.skipIf(!enabled)(
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         name: "Group one",
-        mediaAssetId: await createPrivateEvidenceAsset(
-          provider.organizationId,
-          provider.userId
-        )
+        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
       });
       const secondGroup = await createTimeSlotResourceGroup({
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         name: "Group two",
-        mediaAssetId: await createPrivateEvidenceAsset(
-          provider.organizationId,
-          provider.userId
-        )
+        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
       });
       const resource = await createTimeSlotResource({
         offeringId: provider.offeringId,
         actorUserId: provider.userId,
         providerResourceKey: `shared-resource-${crypto.randomUUID()}`,
         name: "Shared physical table",
-        mediaAssetId: await createPrivateEvidenceAsset(
-          provider.organizationId,
-          provider.userId
-        )
+        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
       });
       await addTimeSlotResourceGroupMember({
         groupId: firstGroup.id,
@@ -376,10 +356,7 @@ describe.skipIf(!enabled)(
         actorUserId: provider.userId,
         validFrom: "2027-03-01T00:00:00Z",
         validUntil: "2027-03-02T00:00:00Z",
-        mediaAssetId: await createPrivateEvidenceAsset(
-          provider.organizationId,
-          provider.userId
-        )
+        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
       });
 
       await expect(
