@@ -14,7 +14,8 @@ describe("Vybe stock lifecycle request contracts", () => {
       body: {
         organizationId: id,
         status: "PAUSED",
-        expectedLifecycleVersion: 1
+        expectedLifecycleVersion: 1,
+        reason: "Pause location for validator coverage"
       }
     });
     expect(result.success).toBe(true);
