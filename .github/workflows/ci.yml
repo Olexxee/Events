@@ -4,9 +4,6 @@ concurrency:
   group: events-api-ci-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: write
-
 on:
   push:
     branches: [main]
@@ -34,8 +31,6 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -53,93 +48,6 @@ jobs:
         run: |
           npx prettier --write src/modules/vybe-accommodation/vybe-accommodation.controller.ts src/modules/vybe-accommodation/vybe-accommodation.db.ts src/modules/vybe-accommodation/vybe-accommodation.holds.db.ts tests/vybe-accommodation-schema.integration.test.ts tests/vybe-accommodation-supply.integration.test.ts
           git diff -- src/modules/vybe-accommodation/vybe-accommodation.controller.ts src/modules/vybe-accommodation/vybe-accommodation.db.ts src/modules/vybe-accommodation/vybe-accommodation.holds.db.ts tests/vybe-accommodation-schema.integration.test.ts tests/vybe-accommodation-supply.integration.test.ts
-      - name: Export canonical formatting for changed sources
-        run: |
-          npx prettier --write \
-            src/modules/media/malware-scanner.ts \
-            src/modules/media/media.cloudinary.ts \
-            src/modules/media/media.controller.ts \
-            src/modules/media/media.db.ts \
-            src/modules/media/media.routes.ts \
-            src/modules/media/media.service.ts \
-            src/modules/media/media.utils.ts \
-            src/modules/media/media.validators.ts \
-            src/modules/media/middleware/private-evidence-upload.middleware.ts \
-            src/modules/media/middleware/process-private-evidence-upload.middleware.ts \
-            src/modules/vybe-provider/vybe-provider.controller.ts \
-            src/modules/vybe-provider/vybe-provider.db.ts \
-            src/modules/vybe-provider/vybe-provider.routes.ts \
-            src/modules/vybe-provider/vybe-provider.service.ts \
-            src/modules/vybe-provider/vybe-provider.validators.ts \
-            tests/malware-scanner.test.ts \
-            tests/media-validation.test.ts \
-            tests/vybe-provider.integration.test.ts \
-            src/modules/vybe-accommodation/vybe-accommodation.controller.ts \
-            src/modules/vybe-accommodation/vybe-accommodation.db.ts \
-            src/modules/vybe-accommodation/vybe-accommodation.holds.db.ts \
-            tests/vybe-accommodation-schema.integration.test.ts \
-            tests/vybe-accommodation-supply.integration.test.ts
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add \
-            src/modules/media/malware-scanner.ts \
-            src/modules/media/media.cloudinary.ts \
-            src/modules/media/media.controller.ts \
-            src/modules/media/media.db.ts \
-            src/modules/media/media.routes.ts \
-            src/modules/media/media.service.ts \
-            src/modules/media/media.utils.ts \
-            src/modules/media/media.validators.ts \
-            src/modules/media/middleware/private-evidence-upload.middleware.ts \
-            src/modules/media/middleware/process-private-evidence-upload.middleware.ts \
-            src/modules/vybe-provider/vybe-provider.controller.ts \
-            src/modules/vybe-provider/vybe-provider.db.ts \
-            src/modules/vybe-provider/vybe-provider.routes.ts \
-            src/modules/vybe-provider/vybe-provider.service.ts \
-            src/modules/vybe-provider/vybe-provider.validators.ts \
-            tests/malware-scanner.test.ts \
-            tests/media-validation.test.ts \
-            tests/vybe-provider.integration.test.ts \
-            src/modules/vybe-accommodation/vybe-accommodation.controller.ts \
-            src/modules/vybe-accommodation/vybe-accommodation.db.ts \
-            src/modules/vybe-accommodation/vybe-accommodation.holds.db.ts \
-            tests/vybe-accommodation-schema.integration.test.ts \
-            tests/vybe-accommodation-supply.integration.test.ts
-          if ! git diff --cached --quiet; then
-            git commit -m "style: apply canonical Prettier formatting"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
-          mkdir -p /tmp/private-evidence-formatted
-          cp --parents \
-            src/modules/media/malware-scanner.ts \
-            src/modules/media/media.cloudinary.ts \
-            src/modules/media/media.controller.ts \
-            src/modules/media/media.db.ts \
-            src/modules/media/media.routes.ts \
-            src/modules/media/media.service.ts \
-            src/modules/media/media.utils.ts \
-            src/modules/media/media.validators.ts \
-            src/modules/media/middleware/private-evidence-upload.middleware.ts \
-            src/modules/media/middleware/process-private-evidence-upload.middleware.ts \
-            src/modules/vybe-provider/vybe-provider.controller.ts \
-            src/modules/vybe-provider/vybe-provider.db.ts \
-            src/modules/vybe-provider/vybe-provider.routes.ts \
-            src/modules/vybe-provider/vybe-provider.service.ts \
-            src/modules/vybe-provider/vybe-provider.validators.ts \
-            tests/malware-scanner.test.ts \
-            tests/media-validation.test.ts \
-            tests/vybe-provider.integration.test.ts \
-            src/modules/vybe-accommodation/vybe-accommodation.controller.ts \
-            src/modules/vybe-accommodation/vybe-accommodation.db.ts \
-            src/modules/vybe-accommodation/vybe-accommodation.holds.db.ts \
-            tests/vybe-accommodation-schema.integration.test.ts \
-            tests/vybe-accommodation-supply.integration.test.ts \
-            /tmp/private-evidence-formatted/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: private-evidence-formatted-sources
-          path: /tmp/private-evidence-formatted/
-          if-no-files-found: error
       - run: npm run format:check
       - run: npm test
       - run: npm run build
