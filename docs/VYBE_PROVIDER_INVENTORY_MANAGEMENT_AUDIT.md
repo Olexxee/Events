@@ -1,6 +1,6 @@
 # Vybe Provider Inventory Management Audit
 
-**Status:** Audit updated after provider stock read APIs and pause/resume lifecycle controls; provider-side inventory management remains incomplete  
+**Status:** Audit updated after private evidence implementation and provider stock lifecycle controls; provider-side inventory management remains incomplete  
 **Verified:** 2026-12-04  
 **Scope:** Provider configuration and lifecycle for quantity pools, scheduled occurrences/resources and accommodation supply
 
@@ -8,7 +8,7 @@
 
 The backend has customer-facing availability reads and provider-side inventory creation/adjustment writes, but it does not yet provide a complete organization-scoped management experience. The frontend must not present inventory as fully manageable or enable publish solely because a provider approval and category activation are active.
 
-The safe next slice is to close private provider evidence storage/access before exposing evidence-dependent stock mutations in the UI. Food/beverage location and variant pause/resume APIs are now available; the full provider inventory UI and category-specific publish readiness remain gated.
+The provider application private evidence backend is now implemented in [PR #85](https://github.com/Olexxee/Events/pull/85). Production uploads remain gated on private-network ClamAV provisioning/configuration, rate limits and retention policy. Inventory-operation evidence still uses separate free-form references and must be migrated before evidence-dependent stock mutations are exposed in the UI. Food/beverage location and variant pause/resume APIs are available; the full provider inventory UI and category-specific publish readiness remain gated.
 
 ## Existing provider write operations
 
@@ -47,7 +47,7 @@ Inventory writes require evidence references or agreements:
 - time-slot occurrence/resource configuration: supplyEvidenceReference (and related reason fields where defined);
 - accommodation property/room-category/allocation: physical capacity, agreement and allocation evidence references.
 
-The current provider application model accepts arbitrary storageReference strings and the review queue returns those references. The shared media upload pipeline is authenticated but persists signed secureUrl values and is designed for ordinary media, not private evidence. The private evidence architecture is now defined in [docs/VYBE_PRIVATE_EVIDENCE_DESIGN.md](VYBE_PRIVATE_EVIDENCE_DESIGN.md): explicit private access scope, verified organization-owned media assets, no stored or returned signed URLs, API-authorized streaming downloads, audited access, and legacy evidence requiring re-upload. Implementation remains pending. Do not enable evidence-dependent inventory writes in the provider UI until the private evidence service is implemented.
+Provider application evidence no longer accepts arbitrary storageReference strings. It is bound to verified private media assets, and the review queue does not return legacy references or Cloudinary identifiers. The private upload, ClamAV fail-closed scan, organization ownership checks, API-proxied applicant/reviewer downloads and access audit are implemented in [PR #85](https://github.com/Olexxee/Events/pull/85), as specified in [docs/VYBE_PRIVATE_EVIDENCE_DESIGN.md](VYBE_PRIVATE_EVIDENCE_DESIGN.md). Production enablement still requires ClamAV private-network provisioning, rate limits and retention policy. Inventory-operation evidence remains a separate migration: its existing free-form references must be replaced with explicit private media relations before evidence-dependent inventory writes are exposed in the provider UI.
 
 ## Publication readiness gap
 
@@ -75,7 +75,7 @@ For the first content editor slice:
 
 ## Recommended API and implementation sequence
 
-1. **Implement the private evidence contract.** Architecture is defined in [docs/VYBE_PRIVATE_EVIDENCE_DESIGN.md](VYBE_PRIVATE_EVIDENCE_DESIGN.md). Implement the private upload policy, verified MediaAsset relation, legacy evidence migration, authorized server-side download streaming and access audit before provider inventory UI.
+1. **Complete private evidence production readiness.** Backend implementation is merged in [PR #85](https://github.com/Olexxee/Events/pull/85). Provision ClamAV on the private network, configure production environment variables, add upload/download rate limits and approve retention/deletion policy. Then migrate inventory-operation evidence references separately.
 2. **Add organization-scoped inventory reads.** Food/beverage locations, variants, balances and stock movement history are implemented in backend PR #82. Remaining reads include legacy quantity-pool state/history, time-slot occurrence/resource groups/resources, and accommodation property/room-category/allocation/per-night state. Never return private evidence storage references to ordinary provider workspace responses.
 3. **Add lifecycle operations.** Food/beverage locations and variants now support audited, version-checked pause/resume controls in backend [PR #83](https://github.com/Olexxee/Events/pull/83). Remaining lifecycle work includes safe time-slot occurrence/resource update/cancel/deactivate semantics, auditable legacy allocation history, and accommodation supply update/release views.
 4. **Add an offering readiness endpoint/service.** It must validate category activation, provider approval/location and required inventory before publish. The publish transaction must re-check readiness to avoid stale frontend decisions.
