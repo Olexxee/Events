@@ -427,10 +427,7 @@ export async function updateProviderTimeSlotOccurrence(input: {
       );
     }
     if (current.status !== "ACTIVE" && current.status !== "PAUSED") {
-      fail(
-        "VYBE_TIME_SLOT_STATE_INVALID",
-        "The time slot cannot be changed"
-      );
+      fail("VYBE_TIME_SLOT_STATE_INVALID", "The time slot cannot be changed");
     }
 
     const now = new Date();
@@ -496,8 +493,7 @@ export async function updateProviderTimeSlotOccurrence(input: {
         400
       );
     }
-    const preBufferSeconds =
-      input.preBufferSeconds ?? current.preBufferSeconds;
+    const preBufferSeconds = input.preBufferSeconds ?? current.preBufferSeconds;
     const postBufferSeconds =
       input.postBufferSeconds ?? current.postBufferSeconds;
     const blockedStartsAt = new Date(
@@ -520,16 +516,10 @@ export async function updateProviderTimeSlotOccurrence(input: {
           isActive: true,
           AND: [
             {
-              OR: [
-                { validFrom: null },
-                { validFrom: { lte: blockedStartsAt } }
-              ]
+              OR: [{ validFrom: null }, { validFrom: { lte: blockedStartsAt } }]
             },
             {
-              OR: [
-                { validUntil: null },
-                { validUntil: { gte: blockedEndsAt } }
-              ]
+              OR: [{ validUntil: null }, { validUntil: { gte: blockedEndsAt } }]
             }
           ]
         },
