@@ -1262,7 +1262,7 @@ model VybeAccommodationAllocation {
   releaseCutoffTimezone String                             @map("release_cutoff_timezone") @db.VarChar(80)
   agreementReference    String                             @map("agreement_reference") @db.VarChar(500)
   termsVersion          String                             @map("terms_version") @db.VarChar(80)
-  evidenceReference     String                             @map("evidence_reference") @db.VarChar(1000)
+  evidenceReference     String?                            @map("evidence_reference") @db.VarChar(1000)
   status                VybeAccommodationAllocationStatus  @default(ACTIVE)
   createdByUserId       String                             @map("created_by_user_id") @db.Uuid
   createdAt             DateTime                           @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -1314,7 +1314,7 @@ model VybeAccommodationAllocationAdjustment {
   actorUserId       String                           @map("actor_user_id") @db.Uuid
   quantityDelta     Int                              @map("quantity_delta")
   reason            String                           @db.VarChar(1000)
-  evidenceReference String                           @map("evidence_reference") @db.VarChar(1000)
+  evidenceReference String?                          @map("evidence_reference") @db.VarChar(1000)
   createdAt         DateTime                         @default(now()) @map("created_at") @db.Timestamptz(6)
   allocationNight   VybeAccommodationAllocationNight @relation(fields: [allocationNightId], references: [id], onDelete: Restrict, map: "vybe_accommodation_allocation_adjustments_night_fkey")
   actor             User                             @relation(fields: [actorUserId], references: [id], onDelete: Restrict, map: "vybe_accommodation_allocation_adjustments_actor_fkey")
