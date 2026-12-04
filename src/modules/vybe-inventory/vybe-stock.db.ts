@@ -961,7 +961,14 @@ export async function setVybeSellableVariantStatus(input: {
     if (current.status === "ARCHIVED") {
       fail("VYBE_VARIANT_ARCHIVED", "Archived variants cannot be resumed or paused", 409);
     }
-    if (current.status === input.status) return current;
+    if (current.status === input.status) {
+      return {
+        id: current.id,
+        status: current.status,
+        lifecycleVersion: current.lifecycleVersion,
+        updatedAt: current.updatedAt
+      };
+    }
     if (current.lifecycleVersion !== input.expectedLifecycleVersion) {
       fail("VYBE_STOCK_LIFECYCLE_CONFLICT", "The variant changed; refresh and retry", 409);
     }
