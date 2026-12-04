@@ -354,7 +354,8 @@ export async function createVybeStockQuote(input: {
       if (
         lockedVariant.status !== "ACTIVE" ||
         lockedLocation.status !== "ACTIVE" ||
-        lockedVariant.offering.providerProfileId !== lockedLocation.providerProfileId
+        lockedVariant.offering.providerProfileId !==
+          lockedLocation.providerProfileId
       ) {
         fail(
           "VYBE_STOCK_RESOURCE_UNAVAILABLE",
@@ -362,7 +363,10 @@ export async function createVybeStockQuote(input: {
         );
       }
 
-      const offering = await assertOfferingCanTrade(tx, lockedVariant.offeringId);
+      const offering = await assertOfferingCanTrade(
+        tx,
+        lockedVariant.offeringId
+      );
       assertNonAgeRestrictedDrinks(offering);
       assertLocationMatchesOffering(offering, lockedLocation);
 
