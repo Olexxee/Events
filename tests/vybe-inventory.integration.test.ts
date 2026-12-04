@@ -191,6 +191,8 @@ describe.skipIf(!enabled)(
     it(
       "rolls back initial allocation when evidence has the wrong purpose",
       async () => {
+        const allocationCountBefore =
+          await prisma.vybeInventoryAllocation.count();
         const mediaAssetId = await createInventoryEvidenceAsset(
           "VYBE_PROVIDER_EVIDENCE"
         );
