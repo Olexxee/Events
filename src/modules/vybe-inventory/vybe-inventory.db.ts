@@ -267,7 +267,7 @@ export async function adjustInventoryAllocation(input: {
   actorUserId: string;
   quantityDelta: number;
   reason: string;
-  evidenceReference: string;
+  mediaAssetId: string;
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
