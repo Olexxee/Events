@@ -81,8 +81,8 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Persist immutable quote/price snapshots; reject client-supplied prices. See the variant pricing and quote implementation PR for this phase.
 - [x] Add the typed Vybe inventory evidence ledger, one-file/one-evidence constraints and shared private-asset validator in backend PR #89.
 - [x] Migrate food/beverage stock movement evidence to verified private media assets; preserve legacy references as `LEGACY_UNVERIFIED`, remove the raw reference column, and cover valid/invalid evidence and idempotent replay in PostgreSQL tests (this PR).
-- [x] Migrate quantity-pool allocations and accommodation capacity/allocations/adjustments to the private media contract using [docs/VYBE_INVENTORY_EVIDENCE_MIGRATION_DESIGN.md](VYBE_INVENTORY_EVIDENCE_MIGRATION_DESIGN.md); see backend PRs #91 and the current accommodation migration PR.
-- [ ] Migrate time-slot occurrence, resource-group, resource and membership supply evidence to the private media contract.
+- [x] Migrate quantity-pool allocations and accommodation capacity/allocations/adjustments to the private media contract using [docs/VYBE_INVENTORY_EVIDENCE_MIGRATION_DESIGN.md](VYBE_INVENTORY_EVIDENCE_MIGRATION_DESIGN.md); see backend PRs [#91](https://github.com/Olexxee/Events/pull/91) and [#92](https://github.com/Olexxee/Events/pull/92) (both merged).
+- [x] Migrate time-slot occurrence, resource-group, resource and membership supply evidence to the private media contract in [PR #93](https://github.com/Olexxee/Events/pull/93) (implementation complete; exact-head CI/review pending).
 - [ ] Complete remaining organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history.
 - [ ] Add category-specific publish-readiness checks that verify actual inventory/supply and recheck readiness during publish; distinguish PUBLISHED from BOOKABLE.
 - [ ] Define event-association visibility and discovery rules before exposing EVENT_SPECIFIC or EVENT_ASSOCIATED provider controls.
