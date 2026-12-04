@@ -166,12 +166,22 @@ describe.skipIf(!enabled)(
       expect(occurrence.blockedEndsAt.toISOString()).toBe(
         "2027-01-15T18:10:00.000Z"
       );
+      const evidence = await prisma.vybeInventoryEvidence.findFirst({
+        where: {
+          resourceType: "TIME_SLOT_OCCURRENCE",
+          resourceId: occurrence.id,
+          evidencePurpose: "TIME_SLOT_SUPPLY",
+          status: "ACTIVE",
+          mediaAssetId: { not: null }
+        }
+      });
+      expect(evidence).not.toBeNull();
       expect(
         await prisma.auditLog.findFirst({
           where: {
             resourceId: occurrence.id,
             action: "vybe.time_slot_occurrence.created",
-            metadata: { path: ["inventoryEvidenceId"], string_contains: "" }
+            metadata: { path: ["inventoryEvidenceId"], equals: evidence?.id }
           }
         })
       ).not.toBeNull();
