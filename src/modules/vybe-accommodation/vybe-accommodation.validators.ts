@@ -196,12 +196,13 @@ export const discoverAccommodationRoomCategorySchema = z.object({
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
 
-
-const providerReadQuery = z.object({
-  organizationId: uuid,
-  cursor: uuid.optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50)
-}).strict();
+const providerReadQuery = z
+  .object({
+    organizationId: uuid,
+    cursor: uuid.optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50)
+  })
+  .strict();
 
 export const listProviderAccommodationPropertiesSchema = z.object({
   params: z.object({}).strict(),
