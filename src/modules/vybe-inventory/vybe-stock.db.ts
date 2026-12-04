@@ -841,7 +841,6 @@ export async function listVybeStockMovements(input: {
   });
 }
 
-
 export async function setVybeFulfilmentLocationStatus(input: {
   organizationId: string;
   actorUserId: string;
@@ -857,7 +856,11 @@ export async function setVybeFulfilmentLocationStatus(input: {
       include: { providerProfile: { select: { organizationId: true } } }
     });
     if (!location) {
-      fail("VYBE_STOCK_LOCATION_NOT_FOUND", "The fulfilment location was not found", 404);
+      fail(
+        "VYBE_STOCK_LOCATION_NOT_FOUND",
+        "The fulfilment location was not found",
+        404
+      );
     }
     await assertOrganizationAuthority(tx, {
       organizationId: input.organizationId,
@@ -865,7 +868,11 @@ export async function setVybeFulfilmentLocationStatus(input: {
       allowedRoles: ["OWNER", "ADMIN"]
     });
     if (location.providerProfile.organizationId !== input.organizationId) {
-      fail("VYBE_STOCK_LOCATION_NOT_FOUND", "The fulfilment location was not found", 404);
+      fail(
+        "VYBE_STOCK_LOCATION_NOT_FOUND",
+        "The fulfilment location was not found",
+        404
+      );
     }
 
     await tx.$queryRaw<Array<{ id: string }>>(
@@ -876,7 +883,11 @@ export async function setVybeFulfilmentLocationStatus(input: {
       include: { providerProfile: { select: { organizationId: true } } }
     });
     if (current.providerProfile.organizationId !== input.organizationId) {
-      fail("VYBE_STOCK_LOCATION_NOT_FOUND", "The fulfilment location was not found", 404);
+      fail(
+        "VYBE_STOCK_LOCATION_NOT_FOUND",
+        "The fulfilment location was not found",
+        404
+      );
     }
     if (current.status === input.status) {
       return {
@@ -887,7 +898,11 @@ export async function setVybeFulfilmentLocationStatus(input: {
       };
     }
     if (current.lifecycleVersion !== input.expectedLifecycleVersion) {
-      fail("VYBE_STOCK_LIFECYCLE_CONFLICT", "The location changed; refresh and retry", 409);
+      fail(
+        "VYBE_STOCK_LIFECYCLE_CONFLICT",
+        "The location changed; refresh and retry",
+        409
+      );
     }
 
     const updated = await tx.vybeFulfilmentLocation.update({
@@ -937,18 +952,32 @@ export async function setVybeSellableVariantStatus(input: {
   return prisma.$transaction(async (tx) => {
     const variant = await tx.vybeSellableVariant.findUnique({
       where: { id: input.variantId },
-      include: { offering: { include: { providerProfile: { select: { organizationId: true } } } } }
+      include: {
+        offering: {
+          include: { providerProfile: { select: { organizationId: true } } }
+        }
+      }
     });
     if (!variant) {
-      fail("VYBE_STOCK_VARIANT_NOT_FOUND", "The sellable variant was not found", 404);
+      fail(
+        "VYBE_STOCK_VARIANT_NOT_FOUND",
+        "The sellable variant was not found",
+        404
+      );
     }
     await assertOrganizationAuthority(tx, {
       organizationId: input.organizationId,
       userId: input.actorUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
-    if (variant.offering.providerProfile.organizationId !== input.organizationId) {
-      fail("VYBE_STOCK_VARIANT_NOT_FOUND", "The sellable variant was not found", 404);
+    if (
+      variant.offering.providerProfile.organizationId !== input.organizationId
+    ) {
+      fail(
+        "VYBE_STOCK_VARIANT_NOT_FOUND",
+        "The sellable variant was not found",
+        404
+      );
     }
 
     await tx.$queryRaw<Array<{ id: string }>>(
@@ -956,13 +985,27 @@ export async function setVybeSellableVariantStatus(input: {
     );
     const current = await tx.vybeSellableVariant.findUniqueOrThrow({
       where: { id: input.variantId },
-      include: { offering: { include: { providerProfile: { select: { organizationId: true } } } } }
+      include: {
+        offering: {
+          include: { providerProfile: { select: { organizationId: true } } }
+        }
+      }
     });
-    if (current.offering.providerProfile.organizationId !== input.organizationId) {
-      fail("VYBE_STOCK_VARIANT_NOT_FOUND", "The sellable variant was not found", 404);
+    if (
+      current.offering.providerProfile.organizationId !== input.organizationId
+    ) {
+      fail(
+        "VYBE_STOCK_VARIANT_NOT_FOUND",
+        "The sellable variant was not found",
+        404
+      );
     }
     if (current.status === "ARCHIVED") {
-      fail("VYBE_VARIANT_ARCHIVED", "Archived variants cannot be resumed or paused", 409);
+      fail(
+        "VYBE_VARIANT_ARCHIVED",
+        "Archived variants cannot be resumed or paused",
+        409
+      );
     }
     if (current.status === input.status) {
       return {
@@ -973,7 +1016,11 @@ export async function setVybeSellableVariantStatus(input: {
       };
     }
     if (current.lifecycleVersion !== input.expectedLifecycleVersion) {
-      fail("VYBE_STOCK_LIFECYCLE_CONFLICT", "The variant changed; refresh and retry", 409);
+      fail(
+        "VYBE_STOCK_LIFECYCLE_CONFLICT",
+        "The variant changed; refresh and retry",
+        409
+      );
     }
 
     const updated = await tx.vybeSellableVariant.update({
