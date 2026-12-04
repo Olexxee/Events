@@ -44,10 +44,10 @@ jobs:
         run: npm run prisma:migrate:deploy
       - run: npm run typecheck
       - run: npm run lint
-      - name: Temporary formatting diagnostics (do not merge)
+      - name: Temporary accommodation formatting diagnostics (do not merge)
         run: |
-          npx prettier --write src/modules/vybe-time-slots/vybe-time-slots.controller.ts src/modules/vybe-time-slots/vybe-time-slots.db.ts src/modules/vybe-time-slots/vybe-time-slots.routes.ts src/modules/vybe-time-slots/vybe-time-slots.service.ts src/modules/vybe-time-slots/vybe-time-slots.validators.ts tests/vybe-time-slots-provider.integration.test.ts
-          git diff -- src/modules/vybe-time-slots/vybe-time-slots.controller.ts src/modules/vybe-time-slots/vybe-time-slots.db.ts src/modules/vybe-time-slots/vybe-time-slots.routes.ts src/modules/vybe-time-slots/vybe-time-slots.service.ts src/modules/vybe-time-slots/vybe-time-slots.validators.ts tests/vybe-time-slots-provider.integration.test.ts
+          npx prettier --write src/modules/vybe-accommodation/vybe-accommodation.controller.ts src/modules/vybe-accommodation/vybe-accommodation.db.ts src/modules/vybe-accommodation/vybe-accommodation.routes.ts src/modules/vybe-accommodation/vybe-accommodation.service.ts src/modules/vybe-accommodation/vybe-accommodation.validators.ts tests/vybe-accommodation-supply.integration.test.ts docs/WORK_TO_DO.md
+          git diff -- src/modules/vybe-accommodation/vybe-accommodation.controller.ts src/modules/vybe-accommodation/vybe-accommodation.db.ts src/modules/vybe-accommodation/vybe-accommodation.routes.ts src/modules/vybe-accommodation/vybe-accommodation.service.ts src/modules/vybe-accommodation/vybe-accommodation.validators.ts tests/vybe-accommodation-supply.integration.test.ts docs/WORK_TO_DO.md
       - run: npm run format:check
       - run: npm test
       - run: npm run build
