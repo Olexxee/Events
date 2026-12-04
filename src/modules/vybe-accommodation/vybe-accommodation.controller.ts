@@ -14,7 +14,11 @@ import {
   createVybeAccommodationRoomCategory,
   listMyVybeAccommodationProperties,
   releaseVybeAccommodationAllocation,
-  updateVybeAccommodationPhysicalCapacity
+  updateVybeAccommodationPhysicalCapacity,
+  listVybeProviderAccommodationProperties,
+  listVybeProviderAccommodationRoomCategories,
+  listVybeProviderAccommodationAllocations,
+  listVybeProviderAccommodationAllocationAdjustments
 } from "./vybe-accommodation.service.js";
 import type {
   AdjustAccommodationAllocationNightBody,
@@ -24,7 +28,8 @@ import type {
   CreateAccommodationHoldBody,
   GetAccommodationAvailabilityQuery,
   ReleaseAccommodationAllocationBody,
-  UpdateAccommodationCapacityBody
+  UpdateAccommodationCapacityBody,
+  AccommodationProviderReadQuery
 } from "./vybe-accommodation.validators.js";
 
 function requireAuth(req: Parameters<RequestHandler>[0]) {
@@ -268,3 +273,83 @@ export const releaseMyVybeAccommodationHoldController: RequestHandler = async (
     return next(error);
   }
 };
+
+export const listVybeProviderAccommodationPropertiesController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const query = getValidatedRequest<{
+        query: AccommodationProviderReadQuery;
+      }>(res).query;
+      const result = await listVybeProviderAccommodationProperties({
+        ...query,
+        actorUserId: auth.subjectId
+      });
+      return successResponse(res, result);
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+export const listVybeProviderAccommodationRoomCategoriesController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { propertyId } = getValidatedRequest<{
+        params: { propertyId: string };
+      }>(res).params;
+      const query = getValidatedRequest<{
+        query: AccommodationProviderReadQuery;
+      }>(res).query;
+      const result = await listVybeProviderAccommodationRoomCategories({
+        ...query,
+        propertyId,
+        actorUserId: auth.subjectId
+      });
+      return successResponse(res, result);
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+export const listVybeProviderAccommodationAllocationsController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { roomCategoryId } = getValidatedRequest<{
+        params: { roomCategoryId: string };
+      }>(res).params;
+      const query = getValidatedRequest<{
+        query: AccommodationProviderReadQuery;
+      }>(res).query;
+      const result = await listVybeProviderAccommodationAllocations({
+        ...query,
+        roomCategoryId,
+        actorUserId: auth.subjectId
+      });
+      return successResponse(res, result);
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+export const listVybeProviderAccommodationAllocationAdjustmentsController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { allocationId } = getValidatedRequest<{
+        params: { allocationId: string };
+      }>(res).params;
+      const query = getValidatedRequest<{
+        query: AccommodationProviderReadQuery;
+      }>(res).query;
+      const result = await listVybeProviderAccommodationAllocationAdjustments({
+        ...query,
+        allocationId,
+        actorUserId: auth.subjectId
+      });
+      return successResponse(res, result);
+    } catch (error) {
+      return next(error);
+    }
+  };

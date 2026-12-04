@@ -1054,3 +1054,393 @@ export async function releaseAccommodationAllocation(input: {
     return updated;
   });
 }
+
+type AccommodationProviderReadInput = {
+  organizationId: string;
+  actorUserId: string;
+  cursor?: string | undefined;
+  limit: number;
+};
+
+async function assertAccommodationProviderReadAccess(
+  tx: PrismaClientTypes.TransactionClient,
+  input: Pick<AccommodationProviderReadInput, "organizationId" | "actorUserId">
+) {
+  return assertProviderAuthority(tx, {
+    organizationId: input.organizationId,
+    actorUserId: input.actorUserId,
+    requireActiveAccommodationApproval: false
+  });
+}
+
+async function getAccommodationEvidenceByResource(
+  tx: PrismaClientTypes.TransactionClient,
+  input: {
+    organizationId: string;
+    resourceType:
+      | "ACCOMMODATION_ROOM_CATEGORY"
+      | "ACCOMMODATION_ALLOCATION"
+      | "ACCOMMODATION_ADJUSTMENT";
+    resourceIds: string[];
+    evidencePurpose:
+      | "ACCOMMODATION_ROOM_CAPACITY"
+      | "ACCOMMODATION_ALLOCATION"
+      | "ACCOMMODATION_ADJUSTMENT";
+  }
+) {
+  if (input.resourceIds.length === 0)
+    return new Map<
+      string,
+      {
+        id: string;
+        purpose: string;
+        status: string;
+        createdAt: Date;
+        createdByUserId: string | null;
+      }
+    >();
+  const rows = await tx.vybeInventoryEvidence.findMany({
+    where: {
+      organizationId: input.organizationId,
+      resourceType: input.resourceType,
+      resourceId: { in: input.resourceIds },
+      evidencePurpose: input.evidencePurpose
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: {
+      id: true,
+      resourceId: true,
+      evidencePurpose: true,
+      status: true,
+      createdAt: true,
+      createdByUserId: true
+    }
+  });
+  const evidence = new Map<
+    string,
+    {
+      id: string;
+      purpose: string;
+      status: string;
+      createdAt: Date;
+      createdByUserId: string | null;
+    }
+  >();
+  for (const row of rows) {
+    if (!evidence.has(row.resourceId)) {
+      evidence.set(row.resourceId, {
+        id: row.id,
+        purpose: row.evidencePurpose,
+        status: row.status,
+        createdAt: row.createdAt,
+        createdByUserId: row.createdByUserId
+      });
+    }
+  }
+  return evidence;
+}
+
+function providerPage<T extends { id: string }>(rows: T[], limit: number) {
+  const hasMore = rows.length > limit;
+  const items = hasMore ? rows.slice(0, limit) : rows;
+  return {
+    items,
+    nextCursor: hasMore ? (items[items.length - 1]?.id ?? null) : null
+  };
+}
+
+export async function listProviderAccommodationProperties(
+  input: AccommodationProviderReadInput
+) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const providerProfileId = await assertAccommodationProviderReadAccess(
+      tx,
+      input
+    );
+    if (input.cursor) {
+      const cursor = await tx.vybeAccommodationProperty.findFirst({
+        where: { id: input.cursor, providerProfileId },
+        select: { id: true }
+      });
+      if (!cursor)
+        fail(
+          "INVALID_CURSOR",
+          "The property cursor is outside this organization",
+          400
+        );
+    }
+    const rows = await tx.vybeAccommodationProperty.findMany({
+      where: { providerProfileId },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1,
+      select: {
+        id: true,
+        providerPropertyKey: true,
+        name: true,
+        addressLine: true,
+        city: true,
+        state: true,
+        country: true,
+        postalCode: true,
+        timezone: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: { select: { roomCategories: true } }
+      }
+    });
+    return providerPage(rows, input.limit);
+  });
+}
+
+export async function listProviderAccommodationRoomCategories(
+  input: AccommodationProviderReadInput & { propertyId: string }
+) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const providerProfileId = await assertAccommodationProviderReadAccess(
+      tx,
+      input
+    );
+    const property = await tx.vybeAccommodationProperty.findFirst({
+      where: { id: input.propertyId, providerProfileId },
+      select: { id: true }
+    });
+    if (!property) {
+      fail(
+        "VYBE_ACCOMMODATION_PROPERTY_NOT_FOUND",
+        "Accommodation property was not found",
+        404
+      );
+    }
+    if (input.cursor) {
+      const cursor = await tx.vybeAccommodationRoomCategory.findFirst({
+        where: { id: input.cursor, propertyId: property.id, providerProfileId },
+        select: { id: true }
+      });
+      if (!cursor)
+        fail(
+          "INVALID_CURSOR",
+          "The room-category cursor is outside this property",
+          400
+        );
+    }
+    const rows = await tx.vybeAccommodationRoomCategory.findMany({
+      where: { propertyId: property.id, providerProfileId },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1,
+      select: {
+        id: true,
+        providerCategoryKey: true,
+        name: true,
+        description: true,
+        maxOccupancy: true,
+        physicalUnitCount: true,
+        specifications: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        offering: {
+          select: { id: true, status: true, currentPublishedVersion: true }
+        }
+      }
+    });
+    const evidence = await getAccommodationEvidenceByResource(tx, {
+      organizationId: input.organizationId,
+      resourceType: "ACCOMMODATION_ROOM_CATEGORY",
+      resourceIds: rows.map((row) => row.id),
+      evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY"
+    });
+    const items = rows.map((row) => ({
+      ...row,
+      evidence: evidence.get(row.id) ?? null
+    }));
+    return providerPage(items, input.limit);
+  });
+}
+
+export async function listProviderAccommodationAllocations(
+  input: AccommodationProviderReadInput & { roomCategoryId: string }
+) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const providerProfileId = await assertAccommodationProviderReadAccess(
+      tx,
+      input
+    );
+    const category = await tx.vybeAccommodationRoomCategory.findFirst({
+      where: { id: input.roomCategoryId, providerProfileId },
+      select: { id: true }
+    });
+    if (!category) {
+      fail(
+        "VYBE_ACCOMMODATION_ROOM_CATEGORY_NOT_FOUND",
+        "Room category was not found",
+        404
+      );
+    }
+    if (input.cursor) {
+      const cursor = await tx.vybeAccommodationAllocation.findFirst({
+        where: { id: input.cursor, roomCategoryId: category.id },
+        select: { id: true }
+      });
+      if (!cursor)
+        fail(
+          "INVALID_CURSOR",
+          "The allocation cursor is outside this room category",
+          400
+        );
+    }
+    const rows = await tx.vybeAccommodationAllocation.findMany({
+      where: { roomCategoryId: category.id },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1,
+      select: {
+        id: true,
+        startDate: true,
+        endDate: true,
+        releaseCutoffAt: true,
+        releaseCutoffLocal: true,
+        releaseCutoffTimezone: true,
+        agreementReference: true,
+        termsVersion: true,
+        status: true,
+        createdByUserId: true,
+        createdAt: true,
+        updatedAt: true,
+        nights: {
+          orderBy: [{ stayDate: "asc" }, { id: "asc" }],
+          select: {
+            id: true,
+            stayDate: true,
+            allocatedQuantity: true,
+            committedQuantity: true,
+            createdAt: true,
+            updatedAt: true
+          }
+        }
+      }
+    });
+    const evidence = await getAccommodationEvidenceByResource(tx, {
+      organizationId: input.organizationId,
+      resourceType: "ACCOMMODATION_ALLOCATION",
+      resourceIds: rows.map((row) => row.id),
+      evidencePurpose: "ACCOMMODATION_ALLOCATION"
+    });
+    const allocationNightIds = rows.flatMap((row) =>
+      row.nights.map((night) => night.id)
+    );
+    const activeHoldNights = await tx.vybeAccommodationHoldNight.findMany({
+      where: {
+        allocationNightId: { in: allocationNightIds },
+        hold: {
+          is: {
+            status: "ACTIVE",
+            expiresAt: { gt: new Date() }
+          }
+        }
+      },
+      select: { allocationNightId: true, quantity: true }
+    });
+    const heldByNight = new Map<string, number>();
+    for (const holdNight of activeHoldNights) {
+      heldByNight.set(
+        holdNight.allocationNightId,
+        (heldByNight.get(holdNight.allocationNightId) ?? 0) + holdNight.quantity
+      );
+    }
+    const items = rows.map((row) => ({
+      ...row,
+      evidence: evidence.get(row.id) ?? null,
+      nights: row.nights.map((night) => {
+        const heldQuantity = heldByNight.get(night.id) ?? 0;
+        return {
+          ...night,
+          heldQuantity,
+          remainingQuantity: Math.max(
+            0,
+            night.allocatedQuantity - night.committedQuantity - heldQuantity
+          )
+        };
+      })
+    }));
+    return providerPage(items, input.limit);
+  });
+}
+
+export async function listProviderAccommodationAllocationAdjustments(
+  input: AccommodationProviderReadInput & { allocationId: string }
+) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const providerProfileId = await assertAccommodationProviderReadAccess(
+      tx,
+      input
+    );
+    const allocation = await tx.vybeAccommodationAllocation.findFirst({
+      where: {
+        id: input.allocationId,
+        roomCategory: { providerProfileId }
+      },
+      select: { id: true }
+    });
+    if (!allocation) {
+      fail(
+        "VYBE_ACCOMMODATION_ALLOCATION_NOT_FOUND",
+        "Accommodation allocation was not found",
+        404
+      );
+    }
+    if (input.cursor) {
+      const cursor = await tx.vybeAccommodationAllocationAdjustment.findFirst({
+        where: {
+          id: input.cursor,
+          allocationNight: { allocationId: allocation.id }
+        },
+        select: { id: true }
+      });
+      if (!cursor)
+        fail(
+          "INVALID_CURSOR",
+          "The adjustment cursor is outside this allocation",
+          400
+        );
+    }
+    const rows = await tx.vybeAccommodationAllocationAdjustment.findMany({
+      where: { allocationNight: { allocationId: allocation.id } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+      take: input.limit + 1,
+      select: {
+        id: true,
+        actorUserId: true,
+        quantityDelta: true,
+        reason: true,
+        createdAt: true,
+        allocationNight: {
+          select: {
+            id: true,
+            stayDate: true,
+            allocationId: true,
+            roomCategoryId: true
+          }
+        }
+      }
+    });
+    const evidence = await getAccommodationEvidenceByResource(tx, {
+      organizationId: input.organizationId,
+      resourceType: "ACCOMMODATION_ADJUSTMENT",
+      resourceIds: rows.map((row) => row.id),
+      evidencePurpose: "ACCOMMODATION_ADJUSTMENT"
+    });
+    const items = rows.map((row) => ({
+      ...row,
+      evidence: evidence.get(row.id) ?? null
+    }));
+    return providerPage(items, input.limit);
+  });
+}

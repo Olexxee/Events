@@ -410,47 +410,111 @@ describe.skipIf(!enabled)(
     it("returns provider-scoped time-slot collections with private evidence projected to safe metadata", async () => {
       const provider = await createProviderFixture("provider-reads");
       const group = await createTimeSlotResourceGroup({
-        offeringId: provider.offeringId, actorUserId: provider.userId, name: "Read group",
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        offeringId: provider.offeringId,
+        actorUserId: provider.userId,
+        name: "Read group",
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const resource = await createTimeSlotResource({
-        offeringId: provider.offeringId, actorUserId: provider.userId,
-        providerResourceKey: `read-${crypto.randomUUID()}`, name: "Read resource",
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        offeringId: provider.offeringId,
+        actorUserId: provider.userId,
+        providerResourceKey: `read-${crypto.randomUUID()}`,
+        name: "Read resource",
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const member = await addTimeSlotResourceGroupMember({
-        groupId: group.id, resourceId: resource.id, actorUserId: provider.userId,
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        groupId: group.id,
+        resourceId: resource.id,
+        actorUserId: provider.userId,
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
       const occurrence = await createTimeSlotOccurrence({
-        offeringId: provider.offeringId, actorUserId: provider.userId, inventoryMode: "CAPACITY",
-        timezone: "Africa/Lagos", serviceStartsAt: "2027-04-15T18:00:00+01:00",
-        serviceEndsAt: "2027-04-15T19:00:00+01:00", preBufferSeconds: 0,
-        postBufferSeconds: 0, capacity: 8,
-        mediaAssetId: await createPrivateEvidenceAsset(provider.organizationId, provider.userId)
+        offeringId: provider.offeringId,
+        actorUserId: provider.userId,
+        inventoryMode: "CAPACITY",
+        timezone: "Africa/Lagos",
+        serviceStartsAt: "2027-04-15T18:00:00+01:00",
+        serviceEndsAt: "2027-04-15T19:00:00+01:00",
+        preBufferSeconds: 0,
+        postBufferSeconds: 0,
+        capacity: 8,
+        mediaAssetId: await createPrivateEvidenceAsset(
+          provider.organizationId,
+          provider.userId
+        )
       });
-      const query = { organizationId: provider.organizationId, actorUserId: provider.userId, limit: 10 };
+      const query = {
+        organizationId: provider.organizationId,
+        actorUserId: provider.userId,
+        limit: 10
+      };
       const [occurrences, groups, resources, members] = await Promise.all([
         listProviderTimeSlotOccurrences(query),
         listProviderTimeSlotResourceGroups(query),
         listProviderTimeSlotResources(query),
-        listProviderTimeSlotResourceGroupMembers({ ...query, groupId: group.id })
+        listProviderTimeSlotResourceGroupMembers({
+          ...query,
+          groupId: group.id
+        })
       ]);
-      expect(occurrences.items).toEqual(expect.arrayContaining([
-        expect.objectContaining({ id: occurrence.id, heldQuantity: 0, availableQuantity: 8,
-          evidence: expect.objectContaining({ purpose: "TIME_SLOT_SUPPLY", status: "ACTIVE" }) })
-      ]));
-      expect(groups.items).toEqual(expect.arrayContaining([
-        expect.objectContaining({ id: group.id, evidence: expect.objectContaining({ purpose: "TIME_SLOT_SUPPLY" }) })
-      ]));
-      expect(resources.items).toEqual(expect.arrayContaining([
-        expect.objectContaining({ id: resource.id, evidence: expect.objectContaining({ purpose: "TIME_SLOT_SUPPLY" }) })
-      ]));
-      expect(members.items).toEqual(expect.arrayContaining([
-        expect.objectContaining({ id: member.id, evidence: expect.objectContaining({ purpose: "TIME_SLOT_SUPPLY" }) })
-      ]));
-      const payload = JSON.stringify({ occurrences, groups, resources, members });
-      for (const forbidden of ["cloudinaryAssetId", "secureUrl", "mediaAssetId", "publicId"]) {
+      expect(occurrences.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: occurrence.id,
+            heldQuantity: 0,
+            availableQuantity: 8,
+            evidence: expect.objectContaining({
+              purpose: "TIME_SLOT_SUPPLY",
+              status: "ACTIVE"
+            })
+          })
+        ])
+      );
+      expect(groups.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: group.id,
+            evidence: expect.objectContaining({ purpose: "TIME_SLOT_SUPPLY" })
+          })
+        ])
+      );
+      expect(resources.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: resource.id,
+            evidence: expect.objectContaining({ purpose: "TIME_SLOT_SUPPLY" })
+          })
+        ])
+      );
+      expect(members.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: member.id,
+            evidence: expect.objectContaining({ purpose: "TIME_SLOT_SUPPLY" })
+          })
+        ])
+      );
+      const payload = JSON.stringify({
+        occurrences,
+        groups,
+        resources,
+        members
+      });
+      for (const forbidden of [
+        "cloudinaryAssetId",
+        "secureUrl",
+        "mediaAssetId",
+        "publicId"
+      ]) {
         expect(payload).not.toContain(forbidden);
       }
     });
@@ -459,16 +523,32 @@ describe.skipIf(!enabled)(
       const first = await createProviderFixture("read-scope-a");
       const second = await createProviderFixture("read-scope-b");
       const foreignGroup = await createTimeSlotResourceGroup({
-        offeringId: second.offeringId, actorUserId: second.userId, name: "Foreign group",
-        mediaAssetId: await createPrivateEvidenceAsset(second.organizationId, second.userId)
+        offeringId: second.offeringId,
+        actorUserId: second.userId,
+        name: "Foreign group",
+        mediaAssetId: await createPrivateEvidenceAsset(
+          second.organizationId,
+          second.userId
+        )
       });
-      await expect(listProviderTimeSlotResourceGroupMembers({
-        organizationId: first.organizationId, actorUserId: first.userId, groupId: foreignGroup.id, limit: 10
-      })).rejects.toMatchObject({ code: "VYBE_TIME_SLOT_RESOURCE_GROUP_NOT_FOUND" });
-      await expect(listProviderTimeSlotResourceGroups({
-        organizationId: first.organizationId, actorUserId: first.userId, cursor: foreignGroup.id, limit: 10
-      })).rejects.toMatchObject({ code: "INVALID_CURSOR" });
+      await expect(
+        listProviderTimeSlotResourceGroupMembers({
+          organizationId: first.organizationId,
+          actorUserId: first.userId,
+          groupId: foreignGroup.id,
+          limit: 10
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_TIME_SLOT_RESOURCE_GROUP_NOT_FOUND"
+      });
+      await expect(
+        listProviderTimeSlotResourceGroups({
+          organizationId: first.organizationId,
+          actorUserId: first.userId,
+          cursor: foreignGroup.id,
+          limit: 10
+        })
+      ).rejects.toMatchObject({ code: "INVALID_CURSOR" });
     });
-
   }
 );

@@ -11,12 +11,24 @@ import {
   createAccommodationProperty as createProperty,
   createAccommodationRoomCategory as createRoomCategory,
   listMyAccommodationProperties,
+  listProviderAccommodationProperties,
+  listProviderAccommodationRoomCategories,
+  listProviderAccommodationAllocations,
+  listProviderAccommodationAllocationAdjustments,
   releaseAccommodationAllocation as releaseAllocation,
   updateAccommodationPhysicalCapacity
 } from "./vybe-accommodation.db.js";
 
 export const createVybeAccommodationProperty = createProperty;
 export const listMyVybeAccommodationProperties = listMyAccommodationProperties;
+export const listVybeProviderAccommodationProperties =
+  listProviderAccommodationProperties;
+export const listVybeProviderAccommodationRoomCategories =
+  listProviderAccommodationRoomCategories;
+export const listVybeProviderAccommodationAllocations =
+  listProviderAccommodationAllocations;
+export const listVybeProviderAccommodationAllocationAdjustments =
+  listProviderAccommodationAllocationAdjustments;
 export const createVybeAccommodationRoomCategory = createRoomCategory;
 export const updateVybeAccommodationPhysicalCapacity =
   updateAccommodationPhysicalCapacity;

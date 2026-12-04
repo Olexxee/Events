@@ -195,3 +195,37 @@ export const discoverAccommodationRoomCategorySchema = z.object({
   query: z.object({}).strict(),
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
+
+const providerReadQuery = z
+  .object({
+    organizationId: uuid,
+    cursor: uuid.optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50)
+  })
+  .strict();
+
+export const listProviderAccommodationPropertiesSchema = z.object({
+  params: z.object({}).strict(),
+  query: providerReadQuery,
+  body: z.object({})
+});
+
+export const listProviderAccommodationRoomCategoriesSchema = z.object({
+  params: z.object({ propertyId: uuid }),
+  query: providerReadQuery,
+  body: z.object({})
+});
+
+export const listProviderAccommodationAllocationsSchema = z.object({
+  params: z.object({ roomCategoryId: uuid }),
+  query: providerReadQuery,
+  body: z.object({})
+});
+
+export const listProviderAccommodationAllocationAdjustmentsSchema = z.object({
+  params: z.object({ allocationId: uuid }),
+  query: providerReadQuery,
+  body: z.object({})
+});
+
+export type AccommodationProviderReadQuery = z.infer<typeof providerReadQuery>;

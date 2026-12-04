@@ -18,7 +18,11 @@ import {
   createAccommodationProperty,
   createAccommodationRoomCategory,
   releaseAccommodationAllocation,
-  updateAccommodationPhysicalCapacity
+  updateAccommodationPhysicalCapacity,
+  listProviderAccommodationProperties,
+  listProviderAccommodationRoomCategories,
+  listProviderAccommodationAllocations,
+  listProviderAccommodationAllocationAdjustments
 } from "../src/modules/vybe-accommodation/vybe-accommodation.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -928,6 +932,180 @@ describe.skipIf(!enabled)(
         mediaAssetId: await createEvidenceAsset(fixture)
       });
       expect(released.status).toBe("RELEASED");
+    });
+    it("provides organization-scoped accommodation reads to any active OWNER or ADMIN with safe evidence metadata", async () => {
+      const fixture = await createFixture();
+      const { property, roomCategory } =
+        await createPropertyAndCategory(fixture);
+      const allocation = await createAllocation(
+        fixture,
+        roomCategory.id,
+        [8, 7]
+      );
+      const firstNight = allocation.nights[0];
+      if (!firstNight) throw new Error("Expected an allocation night");
+
+      const admin = await prisma.user.create({
+        data: {
+          email: `vybe-accommodation-admin-${crypto.randomUUID()}@events.test`,
+          emailVerifiedAt: new Date()
+        }
+      });
+      await prisma.organization.update({
+        where: { id: fixture.organization.id },
+        data: {
+          memberships: {
+            create: { userId: admin.id, role: "ADMIN", status: "ACTIVE" }
+          }
+        }
+      });
+
+      await adjustAccommodationAllocationNight({
+        allocationNightId: firstNight.id,
+        actorUserId: admin.id,
+        quantityDelta: 1,
+        reason: "Provider reconciled one additional available room.",
+        mediaAssetId: await createEvidenceAsset(fixture)
+      });
+      await withAccommodationActivation(fixture.user.id, async () => {
+        await createAccommodationHold({
+          roomCategoryId: roomCategory.id,
+          userId: fixture.user.id,
+          checkInDate: "2027-06-10",
+          checkOutDate: "2027-06-11",
+          roomQuantity: 2,
+          idempotencyKey: `provider-read-hold-${crypto.randomUUID()}`
+        });
+      });
+
+      const query = {
+        organizationId: fixture.organization.id,
+        actorUserId: admin.id,
+        limit: 10
+      };
+      const [properties, categories, allocations, adjustments] =
+        await Promise.all([
+          listProviderAccommodationProperties(query),
+          listProviderAccommodationRoomCategories({
+            ...query,
+            propertyId: property.id
+          }),
+          listProviderAccommodationAllocations({
+            ...query,
+            roomCategoryId: roomCategory.id
+          }),
+          listProviderAccommodationAllocationAdjustments({
+            ...query,
+            allocationId: allocation.id
+          })
+        ]);
+
+      expect(properties.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: property.id, name: property.name })
+        ])
+      );
+      expect(categories.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: roomCategory.id,
+            evidence: expect.objectContaining({
+              purpose: "ACCOMMODATION_ROOM_CAPACITY",
+              status: "ACTIVE"
+            })
+          })
+        ])
+      );
+      expect(allocations.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: allocation.id,
+            nights: expect.arrayContaining([
+              expect.objectContaining({
+                stayDate: firstNight.stayDate,
+                allocatedQuantity: 9,
+                committedQuantity: 0,
+                heldQuantity: 2,
+                remainingQuantity: 7
+              })
+            ]),
+            evidence: expect.objectContaining({
+              purpose: "ACCOMMODATION_ALLOCATION",
+              status: "ACTIVE"
+            })
+          })
+        ])
+      );
+      expect(adjustments.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            actorUserId: admin.id,
+            quantityDelta: 1,
+            reason: "Provider reconciled one additional available room.",
+            evidence: expect.objectContaining({
+              purpose: "ACCOMMODATION_ADJUSTMENT",
+              status: "ACTIVE"
+            })
+          })
+        ])
+      );
+
+      const serialized = JSON.stringify({
+        properties,
+        categories,
+        allocations,
+        adjustments
+      });
+      for (const forbidden of [
+        "mediaAssetId",
+        "legacyReference",
+        "evidenceReference",
+        "cloudinaryAssetId",
+        "secureUrl",
+        "publicId"
+      ]) {
+        expect(serialized).not.toContain(forbidden);
+      }
+    });
+
+    it("rejects accommodation provider reads and cursors from another organization", async () => {
+      const first = await createFixture();
+      const second = await createFixture();
+      const firstProperty = await createPropertyAndCategory(first);
+      const secondProperty = await createPropertyAndCategory(second);
+
+      await expect(
+        listProviderAccommodationRoomCategories({
+          organizationId: first.organization.id,
+          actorUserId: first.user.id,
+          propertyId: secondProperty.property.id,
+          limit: 10
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_ACCOMMODATION_PROPERTY_NOT_FOUND"
+      });
+
+      await expect(
+        listProviderAccommodationProperties({
+          organizationId: first.organization.id,
+          actorUserId: first.user.id,
+          cursor: secondProperty.property.id,
+          limit: 10
+        })
+      ).rejects.toMatchObject({ code: "INVALID_CURSOR" });
+
+      await expect(
+        listProviderAccommodationAllocations({
+          organizationId: first.organization.id,
+          actorUserId: first.user.id,
+          roomCategoryId: secondProperty.roomCategory.id,
+          limit: 10
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_ACCOMMODATION_ROOM_CATEGORY_NOT_FOUND"
+      });
+
+      expect(firstProperty.property.id).not.toBe(secondProperty.property.id);
     });
   }
 );
