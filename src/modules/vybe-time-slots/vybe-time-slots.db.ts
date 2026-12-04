@@ -396,8 +396,11 @@ export async function updateProviderTimeSlotOccurrence(input: {
     });
     if (!initial)
       fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
-    if (initial.offering.providerProfile.organizationId !== input.organizationId)
+    if (
+      initial.offering.providerProfile.organizationId !== input.organizationId
+    ) {
       fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
+    }
     await assertOrganizationAuthority(tx, {
       organizationId: input.organizationId,
       userId: input.actorUserId,
@@ -414,43 +417,97 @@ export async function updateProviderTimeSlotOccurrence(input: {
     });
     if (!current)
       fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
-    if (current.version !== input.expectedVersion)
-      fail("VYBE_TIME_SLOT_VERSION_CONFLICT", "The time slot changed since it was loaded; refresh before retrying");
-    if (current.status !== "ACTIVE" && current.status !== "PAUSED")
-      fail("VYBE_TIME_SLOT_STATE_INVALID", "The time slot cannot be changed");
+    if (current.version !== input.expectedVersion) {
+      fail(
+        "VYBE_TIME_SLOT_VERSION_CONFLICT",
+        "The time slot changed since it was loaded; refresh before retrying"
+      );
+    }
+    if (current.status !== "ACTIVE" && current.status !== "PAUSED") {
+      fail(
+        "VYBE_TIME_SLOT_STATE_INVALID",
+        "The time slot cannot be changed"
+      );
+    }
 
     const now = new Date();
-    const [activeHolds, confirmedBookings, committedOccupancies] = await Promise.all([
-      tx.vybeTimeSlotHold.count({
-        where: { occurrenceId: current.id, status: "ACTIVE", expiresAt: { gt: now } }
-      }),
-      tx.vybeBooking.count({
-        where: { status: "CONFIRMED", timeSlotHold: { is: { occurrenceId: current.id } } }
-      }),
-      tx.vybeTimeSlotResourceOccupancy.count({
-        where: { occurrenceId: current.id, status: "COMMITTED" }
-      })
-    ]);
-    if (activeHolds > 0)
-      fail("VYBE_TIME_SLOT_ACTIVE_HOLDS", "Release or allow active customer holds to expire before changing this time slot");
-    if (confirmedBookings > 0 || committedOccupancies > 0)
-      fail("VYBE_TIME_SLOT_COMMITTED_OCCUPANCY", "This time slot has confirmed bookings or committed resource occupancy; use the provider-cancellation workflow instead");
+    const [activeHolds, confirmedBookings, committedOccupancies] =
+      await Promise.all([
+        tx.vybeTimeSlotHold.count({
+          where: {
+            occurrenceId: current.id,
+            status: "ACTIVE",
+            expiresAt: { gt: now }
+          }
+        }),
+        tx.vybeBooking.count({
+          where: {
+            status: "CONFIRMED",
+            timeSlotHold: { is: { occurrenceId: current.id } }
+          }
+        }),
+        tx.vybeTimeSlotResourceOccupancy.count({
+          where: { occurrenceId: current.id, status: "COMMITTED" }
+        })
+      ]);
+    if (activeHolds > 0) {
+      fail(
+        "VYBE_TIME_SLOT_ACTIVE_HOLDS",
+        "Release or allow active customer holds to expire before changing this time slot"
+      );
+    }
+    if (confirmedBookings > 0 || committedOccupancies > 0) {
+      fail(
+        "VYBE_TIME_SLOT_COMMITTED_OCCUPANCY",
+        "This time slot has confirmed bookings or committed resource occupancy; use the provider-cancellation workflow instead"
+      );
+    }
 
     const nextTimezone = input.timezone ?? current.timezone;
-    const hasIntervalChange = input.serviceStartsAt !== undefined || input.serviceEndsAt !== undefined || input.timezone !== undefined;
-    if (hasIntervalChange && (input.serviceStartsAt === undefined || input.serviceEndsAt === undefined || input.timezone === undefined))
-      fail("VYBE_TIME_SLOT_INTERVAL_UPDATE_INCOMPLETE", "Changing the service interval requires timezone, serviceStartsAt and serviceEndsAt together", 400);
-    const serviceStartsAt = hasIntervalChange ? parseInstant(input.serviceStartsAt as string, nextTimezone) : current.serviceStartsAt;
-    const serviceEndsAt = hasIntervalChange ? parseInstant(input.serviceEndsAt as string, nextTimezone) : current.serviceEndsAt;
-    if (serviceStartsAt >= serviceEndsAt)
-      fail("VYBE_TIME_SLOT_INVALID_INTERVAL", "Service end must be after service start", 400);
+    const hasIntervalChange =
+      input.serviceStartsAt !== undefined ||
+      input.serviceEndsAt !== undefined ||
+      input.timezone !== undefined;
+    if (
+      hasIntervalChange &&
+      (input.serviceStartsAt === undefined ||
+        input.serviceEndsAt === undefined ||
+        input.timezone === undefined)
+    ) {
+      fail(
+        "VYBE_TIME_SLOT_INTERVAL_UPDATE_INCOMPLETE",
+        "Changing the service interval requires timezone, serviceStartsAt and serviceEndsAt together",
+        400
+      );
+    }
+    const serviceStartsAt = hasIntervalChange
+      ? parseInstant(input.serviceStartsAt as string, nextTimezone)
+      : current.serviceStartsAt;
+    const serviceEndsAt = hasIntervalChange
+      ? parseInstant(input.serviceEndsAt as string, nextTimezone)
+      : current.serviceEndsAt;
+    if (serviceStartsAt >= serviceEndsAt) {
+      fail(
+        "VYBE_TIME_SLOT_INVALID_INTERVAL",
+        "Service end must be after service start",
+        400
+      );
+    }
     const preBufferSeconds = input.preBufferSeconds ?? current.preBufferSeconds;
     const postBufferSeconds = input.postBufferSeconds ?? current.postBufferSeconds;
-    const blockedStartsAt = new Date(serviceStartsAt.getTime() - preBufferSeconds * 1000);
-    const blockedEndsAt = new Date(serviceEndsAt.getTime() + postBufferSeconds * 1000);
+    const blockedStartsAt = new Date(
+      serviceStartsAt.getTime() - preBufferSeconds * 1000
+    );
+    const blockedEndsAt = new Date(
+      serviceEndsAt.getTime() + postBufferSeconds * 1000
+    );
     if (current.inventoryMode === "EXCLUSIVE") {
-      if (!current.resourceGroupId || !current.resourceGroup?.isActive)
-        fail("VYBE_TIME_SLOT_RESOURCE_GROUP_INVALID", "An active resource group is required for exclusive inventory");
+      if (!current.resourceGroupId || !current.resourceGroup?.isActive) {
+        fail(
+          "VYBE_TIME_SLOT_RESOURCE_GROUP_INVALID",
+          "An active resource group is required for exclusive inventory"
+        );
+      }
       const group = await tx.vybeTimeSlotResourceGroup.findFirst({
         where: {
           id: current.resourceGroupId,
@@ -463,26 +520,43 @@ export async function updateProviderTimeSlotOccurrence(input: {
         },
         select: { id: true }
       });
-      if (!group)
-        fail("VYBE_TIME_SLOT_RESOURCE_GROUP_INVALID", "The active resource group must cover the full blocked interval");
+      if (!group) {
+        fail(
+          "VYBE_TIME_SLOT_RESOURCE_GROUP_INVALID",
+          "The active resource group must cover the full blocked interval"
+        );
+      }
     }
     if (input.capacity !== undefined) {
-      if (current.inventoryMode !== "CAPACITY" || !current.capacity)
-        fail("VYBE_TIME_SLOT_CAPACITY_NOT_APPLICABLE", "Capacity can only be changed for CAPACITY occurrences", 400);
-      if (input.capacity < current.capacity.committedQuantity)
-        fail("VYBE_TIME_SLOT_CAPACITY_BELOW_COMMITTED", "Capacity cannot be reduced below committed quantity");
+      if (current.inventoryMode !== "CAPACITY" || !current.capacity) {
+        fail(
+          "VYBE_TIME_SLOT_CAPACITY_NOT_APPLICABLE",
+          "Capacity can only be changed for CAPACITY occurrences",
+          400
+        );
+      }
+      if (input.capacity < current.capacity.committedQuantity) {
+        fail(
+          "VYBE_TIME_SLOT_CAPACITY_BELOW_COMMITTED",
+          "Capacity cannot be reduced below committed quantity"
+        );
+      }
     }
     const updated = await tx.vybeTimeSlotOccurrence.update({
       where: { id: current.id },
       data: {
         ...(input.status !== undefined ? { status: input.status } : {}),
-        ...(hasIntervalChange ? { timezone: nextTimezone, serviceStartsAt, serviceEndsAt } : {}),
+        ...(hasIntervalChange
+          ? { timezone: nextTimezone, serviceStartsAt, serviceEndsAt }
+          : {}),
         preBufferSeconds,
         postBufferSeconds,
         blockedStartsAt,
         blockedEndsAt,
         version: { increment: 1 },
-        ...(input.capacity !== undefined && current.capacity ? { capacity: { update: { capacity: input.capacity } } } : {})
+        ...(input.capacity !== undefined && current.capacity
+          ? { capacity: { update: { capacity: input.capacity } } }
+          : {})
       },
       include: { capacity: true, resourceGroup: true }
     });
@@ -1410,7 +1484,6 @@ export async function getTimeSlotResourceAvailability(occurrenceId: string) {
         offeringId: true,
         inventoryMode: true,
         status: true,
-        version: true,
         resourceGroupId: true,
         blockedStartsAt: true,
         blockedEndsAt: true
