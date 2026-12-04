@@ -1059,7 +1059,7 @@ export async function releaseAccommodationAllocation(input: {
 type AccommodationProviderReadInput = {
   organizationId: string;
   actorUserId: string;
-  cursor?: string;
+  cursor?: string | undefined;
   limit: number;
 };
 
@@ -1290,13 +1290,42 @@ export async function listProviderAccommodationAllocations(
       resourceIds: rows.map((row) => row.id),
       evidencePurpose: "ACCOMMODATION_ALLOCATION"
     });
+    const allocationNightIds = rows.flatMap((row) =>
+      row.nights.map((night) => night.id)
+    );
+    const activeHoldNights = await tx.vybeAccommodationHoldNight.findMany({
+      where: {
+        allocationNightId: { in: allocationNightIds },
+        hold: {
+          is: {
+            status: "ACTIVE",
+            expiresAt: { gt: new Date() }
+          }
+        }
+      },
+      select: { allocationNightId: true, quantity: true }
+    });
+    const heldByNight = new Map<string, number>();
+    for (const holdNight of activeHoldNights) {
+      heldByNight.set(
+        holdNight.allocationNightId,
+        (heldByNight.get(holdNight.allocationNightId) ?? 0) + holdNight.quantity
+      );
+    }
     const items = rows.map((row) => ({
       ...row,
       evidence: evidence.get(row.id) ?? null,
-      nights: row.nights.map((night) => ({
-        ...night,
-        availableQuantity: Math.max(0, night.allocatedQuantity - night.committedQuantity)
-      }))
+      nights: row.nights.map((night) => {
+        const heldQuantity = heldByNight.get(night.id) ?? 0;
+        return {
+          ...night,
+          heldQuantity,
+          availableQuantity: Math.max(
+            0,
+            night.allocatedQuantity - night.committedQuantity - heldQuantity
+          )
+        };
+      })
     }));
     return providerPage(items, input.limit);
   });
