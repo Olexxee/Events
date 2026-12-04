@@ -3,7 +3,7 @@ import { z } from "zod";
 const uuid = z.string().uuid();
 const mediaAssetId = uuid;
 const isoWithOffset = z.string().regex(
-  /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/,
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/,
   "A full ISO-8601 timestamp with an explicit UTC offset is required"
 );
 const validityWindow = { validFrom: isoWithOffset.optional(), validUntil: isoWithOffset.optional() };
