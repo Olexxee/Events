@@ -1,16 +1,16 @@
 # Vybe Inventory Evidence — Domain Contract and Migration Plan
 
-**Status:** Shared evidence-ledger foundation implemented in [PR #89](https://github.com/Olexxee/Events/pull/89); stock-movement and quantity-pool allocation migrations merged in [PR #90](https://github.com/Olexxee/Events/pull/90) and [PR #91](https://github.com/Olexxee/Events/pull/91); accommodation migration implemented in this PR; time-slot supply remains outstanding  
+**Status:** Complete. Shared evidence-ledger foundation and all four domain migrations merged in [PR #89](https://github.com/Olexxee/Events/pull/89), [PR #90](https://github.com/Olexxee/Events/pull/90), [PR #91](https://github.com/Olexxee/Events/pull/91), [PR #92](https://github.com/Olexxee/Events/pull/92) and [PR #93](https://github.com/Olexxee/Events/pull/93). Main CI passed on merge commit `feee189` in [run #47333460928](https://github.com/Olexxee/Events/actions/runs/47333460928).  
 **Scope:** Provider stock, accommodation, time-slot and inventory-allocation evidence  
 **Prerequisite:** Private evidence backend in [PR #85](https://github.com/Olexxee/Events/pull/85) and upload/download rate limits in [PR #87](https://github.com/Olexxee/Events/pull/87)
 
 ## Executive finding
 
-Provider-application evidence is now stored as verified private media. Inventory-operation evidence is not.
+Provider-application and inventory-operation evidence now use the verified private media boundary. New stock movement, quantity-pool, accommodation and time-slot supply writes attach typed ledger evidence transactionally.
 
-The inventory domain still accepts caller-supplied strings that look like storage references. Some are persisted directly on inventory rows; others are written only into audit/outbox metadata. These strings do not prove that a file exists, belongs to the provider organization, was uploaded by an authorized member, or is safe to retrieve.
+Legacy values are retained only as `LEGACY_UNVERIFIED` ledger history where source columns existed. Historical time-slot references remain in old audit/outbox metadata and were not synthetically backfilled. They must never be exposed as downloadable evidence or returned in provider DTOs.
 
-Do not expose the provider inventory workspace or evidence-dependent inventory writes until the inventory domain uses the same private asset boundary.
+The evidence migration is complete; provider inventory reads, lifecycle controls and category-specific publish readiness remain separate unfinished work.
 
 ## Implementation progress
 
@@ -23,7 +23,7 @@ Do not expose the provider inventory workspace or evidence-dependent inventory w
 - Time-slot occurrences, resource groups, resources and resource-group memberships now require private `mediaAssetId` uploads and attach `TIME_SLOT_SUPPLY` evidence atomically. Event metadata records only the evidence row ID; historical raw references remain in historical audit records and are not backfilled.
 - Historical accommodation references are preserved as `LEGACY_UNVERIFIED` ledger rows; compatibility columns are nullable and cleared by migration. New API contracts accept only `mediaAssetId`.
 - Room-night allocation readiness now requires an active ledger attachment with a verified media asset; legacy capacity references do not qualify.
-- Time-slot supply evidence remains outstanding.
+- Time-slot occurrence, resource-group, resource and group-membership evidence migration is complete in PR #93.
 
 ## Current evidence-bearing operations
 
