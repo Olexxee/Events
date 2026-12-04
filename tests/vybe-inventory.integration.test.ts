@@ -1284,17 +1284,26 @@ describe.skipIf(!enabled)(
         })
       ).rejects.toMatchObject({ code: "INVALID_CURSOR" });
 
+      const otherOwner = await prisma.user.create({
+        data: { email: `other-vybe-owner-${crypto.randomUUID()}@events.test` }
+      });
       const otherOrganization = await prisma.organization.create({
         data: {
           name: "Other Vybe Organization",
           slug: `other-vybe-${crypto.randomUUID()}`,
-          createdById: ownerId
+          createdById: otherOwner.id,
+          memberships: {
+            create: { userId: otherOwner.id, role: "OWNER", status: "ACTIVE" }
+          }
         }
+      });
+      await prisma.vybeProviderProfile.create({
+        data: { organizationId: otherOrganization.id }
       });
       await expect(
         listProviderInventoryPoolAllocations({
           organizationId: otherOrganization.id,
-          actorUserId: ownerId,
+          actorUserId: otherOwner.id,
           poolId: pool.id,
           limit: 10
         })
