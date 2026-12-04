@@ -1,14 +1,14 @@
 # Vybe Provider Inventory Management Audit
 
-**Status:** Audit complete; provider-side inventory management is not yet production-ready  
-**Verified:** 2026-12-01  
+**Status:** Audit updated after provider stock read APIs and pause/resume lifecycle controls; provider-side inventory management remains incomplete  
+**Verified:** 2026-12-03  
 **Scope:** Provider configuration and lifecycle for quantity pools, scheduled occurrences/resources and accommodation supply
 
 ## Executive finding
 
 The backend has customer-facing availability reads and provider-side inventory creation/adjustment writes, but it does not yet provide a complete organization-scoped management experience. The frontend must not present inventory as fully manageable or enable publish solely because a provider approval and category activation are active.
 
-The safe next slice is a content-only offering draft editor. Inventory setup and publication remain gated until the management read/lifecycle and evidence contracts are closed.
+The safe next slice is to close private provider evidence storage/access before exposing evidence-dependent stock mutations in the UI. Food/beverage location and variant pause/resume APIs are now available; the full provider inventory UI and category-specific publish readiness remain gated.
 
 ## Existing provider write operations
 
@@ -17,7 +17,7 @@ The safe next slice is a content-only offering draft editor. Inventory setup and
 - POST /api/v1/vybe/inventory/pools
 - PATCH /api/v1/vybe/inventory/pools/:poolId/allocation
 
-Creation and allocation adjustment require a reason and evidenceReference. There is no organization-scoped read of the pool configuration or allocation history. The public offering availability endpoint is not a provider management DTO.
+Creation and allocation adjustment require a reason and evidenceReference. Organization-scoped reads for food/beverage locations, variants, balances and stock movement history are now available through backend PR #82. The legacy quantity-pool configuration and allocation history still lack a dedicated organization-scoped management read. The public offering availability endpoint is not a provider management DTO.
 
 ### Scheduled occurrences and exclusive resources
 
@@ -76,8 +76,8 @@ For the first content editor slice:
 ## Recommended API and implementation sequence
 
 1. **Define private evidence references.** Decide whether the system stores private evidence itself or verifies references to a trusted external evidence system. Establish access control, expiry, review, audit and deletion/retention rules.
-2. **Add organization-scoped inventory reads.** Return managed quantity pool state, time-slot occurrence/resource-group/resource state, and accommodation property/room-category/allocation/per-night state. Never return private evidence storage references to ordinary provider workspace responses.
-3. **Add lifecycle operations.** Time-slot occurrences and resources need safe update/cancel/deactivate semantics; inventory allocations need an auditable adjustment history; accommodation supply needs organization-scoped update and release views.
+2. **Add organization-scoped inventory reads.** Food/beverage locations, variants, balances and stock movement history are implemented in backend PR #82. Remaining reads include legacy quantity-pool state/history, time-slot occurrence/resource groups/resources, and accommodation property/room-category/allocation/per-night state. Never return private evidence storage references to ordinary provider workspace responses.
+3. **Add lifecycle operations.** Food/beverage locations and variants now support audited, version-checked pause/resume controls. Remaining lifecycle work includes safe time-slot occurrence/resource update/cancel/deactivate semantics, auditable legacy allocation history, and accommodation supply update/release views.
 4. **Add an offering readiness endpoint/service.** It must validate category activation, provider approval/location and required inventory before publish. The publish transaction must re-check readiness to avoid stale frontend decisions.
 5. **Build the category-specific inventory manager.** Only expose controls supported by the read/write lifecycle.
 6. **Enable publication only after readiness passes.** A published listing must have a clear, truthful availability state.

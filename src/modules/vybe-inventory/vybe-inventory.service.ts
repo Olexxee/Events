@@ -16,6 +16,8 @@ import {
 import {
   createVybeFulfilmentLocation as createFulfilmentLocation,
   createVybeSellableVariant as createSellableVariant,
+  setVybeFulfilmentLocationStatus,
+  setVybeSellableVariantStatus,
   listVybeProviderLocations,
   listVybeProviderVariants,
   listVybeStockMovements,
@@ -33,6 +35,8 @@ export const createVybeSellableVariant = createSellableVariant;
 export const recordVybeStockMovement = recordStockMovement;
 export const listVybeProviderStock = listProviderStock;
 export {
+  setVybeFulfilmentLocationStatus,
+  setVybeSellableVariantStatus,
   listVybeProviderLocations,
   listVybeProviderVariants,
   listVybeStockMovements

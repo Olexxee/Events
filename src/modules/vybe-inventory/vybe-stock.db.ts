@@ -354,14 +354,10 @@ export async function recordVybeStockMovement(input: {
       });
       await assertOfferingCanTrade(tx, variant.offeringId);
 
-      if (
-        location.providerProfileId !== variant.offering.providerProfileId ||
-        location.status !== "ACTIVE" ||
-        variant.status !== "ACTIVE"
-      ) {
+      if (location.providerProfileId !== variant.offering.providerProfileId) {
         fail(
           "VYBE_STOCK_RESOURCE_UNAVAILABLE",
-          "The variant and active fulfilment location must belong to the same provider",
+          "The variant and fulfilment location must belong to the same provider",
           409
         );
       }
@@ -661,6 +657,7 @@ export async function listVybeProviderLocations(input: {
         timezone: true,
         fulfilmentMode: true,
         status: true,
+        lifecycleVersion: true,
         createdAt: true,
         updatedAt: true
       }
@@ -716,6 +713,7 @@ export async function listVybeProviderVariants(input: {
         unitsPerSellable: true,
         currentVersion: true,
         status: true,
+        lifecycleVersion: true,
         createdAt: true,
         updatedAt: true,
         offering: {
@@ -839,6 +837,224 @@ export async function listVybeStockMovements(input: {
       items,
       nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null,
       hasMore
+    };
+  });
+}
+
+export async function setVybeFulfilmentLocationStatus(input: {
+  organizationId: string;
+  actorUserId: string;
+  locationId: string;
+  status: "ACTIVE" | "PAUSED";
+  expectedLifecycleVersion: number;
+  reason: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const location = await tx.vybeFulfilmentLocation.findUnique({
+      where: { id: input.locationId },
+      include: { providerProfile: { select: { organizationId: true } } }
+    });
+    if (!location) {
+      fail(
+        "VYBE_STOCK_LOCATION_NOT_FOUND",
+        "The fulfilment location was not found",
+        404
+      );
+    }
+    await assertOrganizationAuthority(tx, {
+      organizationId: input.organizationId,
+      userId: input.actorUserId,
+      allowedRoles: ["OWNER", "ADMIN"]
+    });
+    if (location.providerProfile.organizationId !== input.organizationId) {
+      fail(
+        "VYBE_STOCK_LOCATION_NOT_FOUND",
+        "The fulfilment location was not found",
+        404
+      );
+    }
+
+    await tx.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`SELECT id FROM vybe_fulfilment_locations WHERE id = ${input.locationId}::uuid FOR UPDATE`
+    );
+    const current = await tx.vybeFulfilmentLocation.findUniqueOrThrow({
+      where: { id: input.locationId },
+      include: { providerProfile: { select: { organizationId: true } } }
+    });
+    if (current.providerProfile.organizationId !== input.organizationId) {
+      fail(
+        "VYBE_STOCK_LOCATION_NOT_FOUND",
+        "The fulfilment location was not found",
+        404
+      );
+    }
+    if (current.status === input.status) {
+      return {
+        id: current.id,
+        status: current.status,
+        lifecycleVersion: current.lifecycleVersion,
+        updatedAt: current.updatedAt
+      };
+    }
+    if (current.lifecycleVersion !== input.expectedLifecycleVersion) {
+      fail(
+        "VYBE_STOCK_LIFECYCLE_CONFLICT",
+        "The location changed; refresh and retry",
+        409
+      );
+    }
+
+    const updated = await tx.vybeFulfilmentLocation.update({
+      where: { id: current.id },
+      data: {
+        status: input.status,
+        lifecycleVersion: { increment: 1 }
+      }
+    });
+    const action = input.status === "PAUSED" ? "paused" : "resumed";
+    await recordStockEvent(tx, {
+      actorUserId: input.actorUserId,
+      action: `vybe.stock.location_${action}`,
+      resourceType: "vybe_fulfilment_location",
+      resourceId: updated.id,
+      aggregateType: "vybe_fulfilment_location",
+      aggregateId: updated.id,
+      eventType: `vybe.stock.location_${action}.v1`,
+      key: `vybe.stock.location:${updated.id}:lifecycle:${updated.lifecycleVersion}`,
+      payload: {
+        organizationId: input.organizationId,
+        locationId: updated.id,
+        previousStatus: current.status,
+        status: updated.status,
+        lifecycleVersion: updated.lifecycleVersion,
+        reason: normalized(input.reason)
+      }
+    });
+    return {
+      id: updated.id,
+      status: updated.status,
+      lifecycleVersion: updated.lifecycleVersion,
+      updatedAt: updated.updatedAt
+    };
+  });
+}
+
+export async function setVybeSellableVariantStatus(input: {
+  organizationId: string;
+  actorUserId: string;
+  variantId: string;
+  status: "ACTIVE" | "PAUSED";
+  expectedLifecycleVersion: number;
+  reason: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const variant = await tx.vybeSellableVariant.findUnique({
+      where: { id: input.variantId },
+      include: {
+        offering: {
+          include: { providerProfile: { select: { organizationId: true } } }
+        }
+      }
+    });
+    if (!variant) {
+      fail(
+        "VYBE_STOCK_VARIANT_NOT_FOUND",
+        "The sellable variant was not found",
+        404
+      );
+    }
+    await assertOrganizationAuthority(tx, {
+      organizationId: input.organizationId,
+      userId: input.actorUserId,
+      allowedRoles: ["OWNER", "ADMIN"]
+    });
+    if (
+      variant.offering.providerProfile.organizationId !== input.organizationId
+    ) {
+      fail(
+        "VYBE_STOCK_VARIANT_NOT_FOUND",
+        "The sellable variant was not found",
+        404
+      );
+    }
+
+    await tx.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`SELECT id FROM vybe_sellable_variants WHERE id = ${input.variantId}::uuid FOR UPDATE`
+    );
+    const current = await tx.vybeSellableVariant.findUniqueOrThrow({
+      where: { id: input.variantId },
+      include: {
+        offering: {
+          include: { providerProfile: { select: { organizationId: true } } }
+        }
+      }
+    });
+    if (
+      current.offering.providerProfile.organizationId !== input.organizationId
+    ) {
+      fail(
+        "VYBE_STOCK_VARIANT_NOT_FOUND",
+        "The sellable variant was not found",
+        404
+      );
+    }
+    if (current.status === "ARCHIVED") {
+      fail(
+        "VYBE_VARIANT_ARCHIVED",
+        "Archived variants cannot be resumed or paused",
+        409
+      );
+    }
+    if (current.status === input.status) {
+      return {
+        id: current.id,
+        status: current.status,
+        lifecycleVersion: current.lifecycleVersion,
+        updatedAt: current.updatedAt
+      };
+    }
+    if (current.lifecycleVersion !== input.expectedLifecycleVersion) {
+      fail(
+        "VYBE_STOCK_LIFECYCLE_CONFLICT",
+        "The variant changed; refresh and retry",
+        409
+      );
+    }
+
+    const updated = await tx.vybeSellableVariant.update({
+      where: { id: current.id },
+      data: {
+        status: input.status,
+        lifecycleVersion: { increment: 1 }
+      }
+    });
+    const action = input.status === "PAUSED" ? "paused" : "resumed";
+    await recordStockEvent(tx, {
+      actorUserId: input.actorUserId,
+      action: `vybe.stock.variant_${action}`,
+      resourceType: "vybe_sellable_variant",
+      resourceId: updated.id,
+      aggregateType: "vybe_sellable_variant",
+      aggregateId: updated.id,
+      eventType: `vybe.stock.variant_${action}.v1`,
+      key: `vybe.stock.variant:${updated.id}:lifecycle:${updated.lifecycleVersion}`,
+      payload: {
+        organizationId: input.organizationId,
+        variantId: updated.id,
+        offeringId: updated.offeringId,
+        previousStatus: current.status,
+        status: updated.status,
+        lifecycleVersion: updated.lifecycleVersion,
+        reason: normalized(input.reason)
+      }
+    });
+    return {
+      id: updated.id,
+      status: updated.status,
+      lifecycleVersion: updated.lifecycleVersion,
+      updatedAt: updated.updatedAt
     };
   });
 }
