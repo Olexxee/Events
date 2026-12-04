@@ -864,7 +864,7 @@ export async function setVybeFulfilmentLocationStatus(input: {
       allowedRoles: ["OWNER", "ADMIN"]
     });
     if (location.providerProfile.organizationId !== input.organizationId) {
-      fail("VYBE_INVENTORY_FORBIDDEN", "Only the provider organization may manage this location", 403);
+      fail("VYBE_STOCK_LOCATION_NOT_FOUND", "The fulfilment location was not found", 404);
     }
 
     await tx.$queryRaw<Array<{ id: string }>>(
@@ -875,7 +875,7 @@ export async function setVybeFulfilmentLocationStatus(input: {
       include: { providerProfile: { select: { organizationId: true } } }
     });
     if (current.providerProfile.organizationId !== input.organizationId) {
-      fail("VYBE_INVENTORY_FORBIDDEN", "Only the provider organization may manage this location", 403);
+      fail("VYBE_STOCK_LOCATION_NOT_FOUND", "The fulfilment location was not found", 404);
     }
     if (current.status === input.status) {
       return {
@@ -945,7 +945,7 @@ export async function setVybeSellableVariantStatus(input: {
       allowedRoles: ["OWNER", "ADMIN"]
     });
     if (variant.offering.providerProfile.organizationId !== input.organizationId) {
-      fail("VYBE_INVENTORY_FORBIDDEN", "Only the provider organization may manage this variant", 403);
+      fail("VYBE_STOCK_VARIANT_NOT_FOUND", "The sellable variant was not found", 404);
     }
 
     await tx.$queryRaw<Array<{ id: string }>>(
@@ -956,7 +956,7 @@ export async function setVybeSellableVariantStatus(input: {
       include: { offering: { include: { providerProfile: { select: { organizationId: true } } } } }
     });
     if (current.offering.providerProfile.organizationId !== input.organizationId) {
-      fail("VYBE_INVENTORY_FORBIDDEN", "Only the provider organization may manage this variant", 403);
+      fail("VYBE_STOCK_VARIANT_NOT_FOUND", "The sellable variant was not found", 404);
     }
     if (current.status === "ARCHIVED") {
       fail("VYBE_VARIANT_ARCHIVED", "Archived variants cannot be resumed or paused", 409);
