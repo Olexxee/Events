@@ -76,7 +76,7 @@ These reads are not write permissions. Location and variant pause/resume are sep
 - PATCH /api/v1/vybe/inventory/locations/:locationId/status
 - PATCH /api/v1/vybe/inventory/variants/:variantId/status
 
-Each body requires organizationId, target status ACTIVE or PAUSED, and expectedLifecycleVersion from the latest read. A stale version is rejected with a conflict. Repeating the same target state is a no-op and does not duplicate audit/outbox events. Pausing blocks new quotes and reservations but does not cancel existing holds; existing holds may be released or expire normally. Physical stock corrections remain possible while paused. ARCHIVED variants are terminal and cannot be resumed.
+Each body requires organizationId, target status ACTIVE or PAUSED, and expectedLifecycleVersion from the latest read. Location and variant read DTOs include lifecycleVersion; clients must send that exact value. A stale version is rejected with a conflict. Repeating the same target state is a no-op and does not duplicate audit/outbox events. Pausing blocks new quotes and reservations but does not cancel existing holds; existing holds may be released or expire normally. Physical stock corrections remain possible while paused. ARCHIVED variants are terminal and cannot be resumed.
 
 The provider inventory UI, private evidence management, Commerce commitment, provider fulfilment and Payments remain separate work.
 
