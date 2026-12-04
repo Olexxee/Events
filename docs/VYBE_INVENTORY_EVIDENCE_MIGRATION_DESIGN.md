@@ -26,7 +26,7 @@ Do not expose the provider inventory workspace or evidence-dependent inventory w
 | Time-slot resource | `supplyEvidenceReference` is required in the API input and recorded in event metadata | Persist a private evidence attachment |
 | Time-slot resource-group membership | `supplyEvidenceReference` is required in the API input and recorded in event metadata | Persist a private evidence attachment |
 
-The accommodation allocation's `agreementReference` is a separate business reference, not a storage URL. Keep it as a business identifier; do not silently convert it into a media asset.
+The accommodation allocation's `agreementReference` is separate from `evidenceReference`. Its exact business semantics have not been established by this audit; keep it unchanged and do not treat it as a file URL or download target without a separate decision.
 
 ## Approved shared-media boundary
 
