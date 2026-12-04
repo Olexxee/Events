@@ -213,7 +213,7 @@ describe.skipIf(!enabled)(
         ).toBeNull();
         expect(
           await prisma.vybeInventoryAllocation.count()
-        ).toBe(0);
+        ).toBe(allocationCountBefore);
       }
     );
 
