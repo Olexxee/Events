@@ -22,8 +22,10 @@ import {
   listProviderAccommodationProperties,
   listProviderAccommodationRoomCategories,
   listProviderAccommodationAllocations,
-  listProviderAccommodationAllocationAdjustments
-} from "../src/modules/vybe-accommodation/vybe-accommodation.db.js";
+  listProviderAccommodationAllocationAdjustments,
+  updateAccommodationPropertyStatus,
+  updateAccommodationRoomCategoryStatus,
+  updateAccommodationAllocationStatus} from "../src/modules/vybe-accommodation/vybe-accommodation.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
@@ -1066,6 +1068,41 @@ describe.skipIf(!enabled)(
       ]) {
         expect(serialized).not.toContain(forbidden);
       }
+    });
+
+    it("enforces versioned property and room-category pause/resume for organization admins", async () => {
+      const fixture = await createFixture();
+      const { property, roomCategory } = await createPropertyAndCategory(fixture);
+      const pausedProperty = await updateAccommodationPropertyStatus({
+        organizationId: fixture.organization.id, propertyId: property.id,
+        actorUserId: fixture.user.id, status: "PAUSED", expectedVersion: 1,
+        reason: "Temporarily closing the property for operational maintenance."
+      });
+      expect(pausedProperty.status).toBe("PAUSED");
+      expect(pausedProperty.version).toBe(2);
+      await expect(updateAccommodationPropertyStatus({
+        organizationId: fixture.organization.id, propertyId: property.id,
+        actorUserId: fixture.user.id, status: "ACTIVE", expectedVersion: 1,
+        reason: "Attempting a stale property resume request."
+      })).rejects.toMatchObject({ code: "VYBE_ACCOMMODATION_VERSION_CONFLICT" });
+      await expect(updateAccommodationRoomCategoryStatus({
+        organizationId: fixture.organization.id, roomCategoryId: roomCategory.id,
+        actorUserId: fixture.user.id, status: "ACTIVE", expectedVersion: 1,
+        reason: "Cannot resume while the parent property is paused."
+      })).rejects.toMatchObject({ code: "VYBE_ACCOMMODATION_PROPERTY_INACTIVE" });
+      const resumedProperty = await updateAccommodationPropertyStatus({
+        organizationId: fixture.organization.id, propertyId: property.id,
+        actorUserId: fixture.user.id, status: "ACTIVE", expectedVersion: 2,
+        reason: "Property maintenance is complete and operations may resume."
+      });
+      expect(resumedProperty.version).toBe(3);
+      const pausedCategory = await updateAccommodationRoomCategoryStatus({
+        organizationId: fixture.organization.id, roomCategoryId: roomCategory.id,
+        actorUserId: fixture.user.id, status: "PAUSED", expectedVersion: 1,
+        reason: "Temporarily withdrawing this room category from new bookings."
+      });
+      expect(pausedCategory.status).toBe("PAUSED");
+      expect(pausedCategory.version).toBe(2);
     });
 
     it("rejects accommodation provider reads and cursors from another organization", async () => {
