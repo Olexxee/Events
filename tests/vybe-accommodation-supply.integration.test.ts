@@ -1105,6 +1105,55 @@ describe.skipIf(!enabled)(
       expect(pausedCategory.version).toBe(2);
     });
 
+    it("blocks allocation pause while a room-night hold is active, then versions pause and resume", async () => {
+      const fixture = await createFixture();
+      const { property, roomCategory } = await createPropertyAndCategory(fixture);
+      const allocation = await createAllocation(fixture, roomCategory.id, [4, 4]);
+      const hold = await withAccommodationActivation(fixture.user.id, async () =>
+        createAccommodationHold({
+          roomCategoryId: roomCategory.id,
+          userId: fixture.user.id,
+          checkInDate: "2027-06-10",
+          checkOutDate: "2027-06-11",
+          roomQuantity: 1,
+          idempotencyKey: `allocation-lifecycle-${crypto.randomUUID()}`
+        })
+      );
+
+      await expect(updateAccommodationAllocationStatus({
+        organizationId: fixture.organization.id,
+        allocationId: allocation.id,
+        actorUserId: fixture.user.id,
+        status: "PAUSED",
+        expectedVersion: 1,
+        reason: "Pause requested while an active customer hold exists."
+      })).rejects.toMatchObject({ code: "VYBE_ACCOMMODATION_ALLOCATION_HELD" });
+
+      await releaseMyAccommodationHold({ holdId: hold.id, userId: fixture.user.id });
+      const paused = await updateAccommodationAllocationStatus({
+        organizationId: fixture.organization.id,
+        allocationId: allocation.id,
+        actorUserId: fixture.user.id,
+        status: "PAUSED",
+        expectedVersion: 1,
+        reason: "Pause after the customer hold was explicitly released."
+      });
+      expect(paused.status).toBe("PAUSED");
+      expect(paused.version).toBe(2);
+
+      const resumed = await updateAccommodationAllocationStatus({
+        organizationId: fixture.organization.id,
+        allocationId: allocation.id,
+        actorUserId: fixture.user.id,
+        status: "ACTIVE",
+        expectedVersion: 2,
+        reason: "Resume allocation while its parent supply remains active."
+      });
+      expect(resumed.status).toBe("ACTIVE");
+      expect(resumed.version).toBe(3);
+      expect(property.status).toBe("ACTIVE");
+    });
+
     it("rejects accommodation provider reads and cursors from another organization", async () => {
       const first = await createFixture();
       const second = await createFixture();
