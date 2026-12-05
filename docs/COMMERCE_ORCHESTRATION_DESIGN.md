@@ -118,10 +118,10 @@ All transitions require an authorized server-side command, optimistic/concurrenc
 
 A mixed Ticketing + Vybe basket is not one cross-module database transaction. It is a durable saga.
 
-1. **Create order:** validate the customer and request; persist the order, immutable item snapshots, reservation groups and idempotency request hash. Set `CREATED`.
+1. **Create order:** validate the customer and selected source items; persist the order intent, item selection snapshots, reservation groups and idempotency request hash. Do not accept client prices. Ticketing's authoritative line price is copied from the created hold response; Vybe requires a validated server-issued quote snapshot. Set `CREATED`.
 2. **Start reservation:** transition to `RESERVING` and enqueue one command per reservation group.
-3. **Acquire reservations:** call each domain's service contract outside the Commerce database transaction. Persist the returned hold reference, exact expiry and source snapshot as soon as each domain confirms.
-4. **All reservations succeed:** transition the order to `RESERVED`; set order expiry to the earliest acquired hold expiry.
+3. **Acquire reservations:** call each domain's service contract outside the Commerce database transaction. Persist each returned hold reference, exact expiry and authoritative source snapshot immediately. Copy Ticketing `TicketHoldLine` amount/version/currency into its order items; bind Vybe items to their immutable quote snapshots.
+4. **All reservations succeed:** verify every item has a resolved authoritative price snapshot, compute totals with integer arithmetic, transition the order to `RESERVED`, and set order expiry to the earliest acquired hold expiry. Until then, totals are unresolved and must not be presented as final.
 5. **Any reservation fails:** transition to `COMPENSATING`; enqueue release commands for every successfully acquired reservation. Do not report success while compensation is pending.
 6. **Compensation succeeds:** mark the order `FAILED` or `CANCELLED`. If a release cannot be confirmed, keep `COMPENSATION_REQUIRED` and retry; never silently discard the source hold reference.
 7. **Order expires:** enqueue release for every still-active reservation. Domain expiry remains synchronously enforced by each inventory owner.

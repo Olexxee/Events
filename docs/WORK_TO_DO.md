@@ -51,12 +51,12 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Add the public event ticket-selection preview with local quantity selection and exact NGN subtotal; no holds or checkout. Merged in [frontend PR #48](https://github.com/Olexxee/event-frontend/pull/48), [CI run #153](https://github.com/Olexxee/event-frontend/actions/runs/46980099992).
 - [ ] Run production smoke tests after deployment; verify the actual deployed backend/frontend commits and organizer API journey before marking production verification complete.
 
-## Active phase: Commerce contract approval (implementation remains gated)
+## Active phase: Commerce schema review (implementation remains gated)
 
 - [x] Audit current Ticketing, Vybe booking, order, and outbox foundations; record the file inventory, confirmed capabilities, gaps and contract decisions in [docs/COMMERCE_CONTRACT_REVIEW.md](COMMERCE_CONTRACT_REVIEW.md).
 - [x] Document the Commerce order/reservation saga boundary in [docs/COMMERCE_ORCHESTRATION_DESIGN.md](COMMERCE_ORCHESTRATION_DESIGN.md).
-- [ ] Review and approve the Commerce order, item, reservation-group, state and adapter contracts before schema work.
-- [ ] Design Prisma models, unique constraints, indexes, migration and rollback plan as a separate review step.
+- [x] Review the Commerce order, item, reservation-group, state and adapter contracts in [PR #103](https://github.com/Olexxee/Events/pull/103).
+- [ ] Review the proposed five-table Prisma blueprint, constraints, indexes, transaction boundaries, migration and rollback plan in [docs/COMMERCE_SCHEMA_REVIEW.md](COMMERCE_SCHEMA_REVIEW.md).
 - [ ] Implement customer-scoped order idempotency and immutable order-item snapshots.
 - [ ] Implement durable reservation groups and saga orchestration for Ticketing and supported Vybe hold types.
 - [ ] Implement compensation, expiry, retry and reconciliation; never treat a cross-domain basket as one DB transaction.
