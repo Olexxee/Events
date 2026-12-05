@@ -1095,16 +1095,29 @@ describe.skipIf(!enabled)(
           reason: "Attempting a stale property resume request."
         })
       ).rejects.toMatchObject({ code: "VYBE_ACCOMMODATION_VERSION_CONFLICT" });
+
+      const pausedCategory = await updateAccommodationRoomCategoryStatus({
+        organizationId: fixture.organization.id,
+        roomCategoryId: roomCategory.id,
+        actorUserId: fixture.user.id,
+        status: "PAUSED",
+        expectedVersion: 1,
+        reason: "Pause the category before testing its resume guard."
+      });
+      expect(pausedCategory.status).toBe("PAUSED");
+      expect(pausedCategory.version).toBe(2);
+
       await expect(
         updateAccommodationRoomCategoryStatus({
           organizationId: fixture.organization.id,
           roomCategoryId: roomCategory.id,
           actorUserId: fixture.user.id,
           status: "ACTIVE",
-          expectedVersion: 1,
+          expectedVersion: 2,
           reason: "Cannot resume while the parent property is paused."
         })
       ).rejects.toMatchObject({ code: "VYBE_ACCOMMODATION_PROPERTY_INACTIVE" });
+
       const resumedProperty = await updateAccommodationPropertyStatus({
         organizationId: fixture.organization.id,
         propertyId: property.id,
@@ -1114,16 +1127,17 @@ describe.skipIf(!enabled)(
         reason: "Property maintenance is complete and operations may resume."
       });
       expect(resumedProperty.version).toBe(3);
-      const pausedCategory = await updateAccommodationRoomCategoryStatus({
+
+      const resumedCategory = await updateAccommodationRoomCategoryStatus({
         organizationId: fixture.organization.id,
         roomCategoryId: roomCategory.id,
         actorUserId: fixture.user.id,
-        status: "PAUSED",
-        expectedVersion: 1,
-        reason: "Temporarily withdrawing this room category from new bookings."
+        status: "ACTIVE",
+        expectedVersion: 2,
+        reason: "Resume the room category after the property is active."
       });
-      expect(pausedCategory.status).toBe("PAUSED");
-      expect(pausedCategory.version).toBe(2);
+      expect(resumedCategory.status).toBe("ACTIVE");
+      expect(resumedCategory.version).toBe(3);
     });
 
     it("blocks allocation pause while a room-night hold is active, then versions pause and resume", async () => {
