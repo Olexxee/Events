@@ -21,7 +21,8 @@ import {
   listVybeProviderAccommodationAllocationAdjustments,
   updateVybeAccommodationPropertyStatus,
   updateVybeAccommodationRoomCategoryStatus,
-  updateVybeAccommodationAllocationStatus} from "./vybe-accommodation.service.js";
+  updateVybeAccommodationAllocationStatus
+} from "./vybe-accommodation.service.js";
 import type {
   AdjustAccommodationAllocationNightBody,
   CreateAccommodationAllocationBody,
@@ -32,7 +33,8 @@ import type {
   ReleaseAccommodationAllocationBody,
   UpdateAccommodationCapacityBody,
   AccommodationProviderReadQuery,
-  UpdateAccommodationLifecycleBody} from "./vybe-accommodation.validators.js";
+  UpdateAccommodationLifecycleBody
+} from "./vybe-accommodation.validators.js";
 
 function requireAuth(req: Parameters<RequestHandler>[0]) {
   if (!req.auth) {
@@ -356,32 +358,65 @@ export const listVybeProviderAccommodationAllocationAdjustmentsController: Reque
     }
   };
 
-export const updateVybeAccommodationPropertyStatusController: RequestHandler = async (req, res, next) => {
-  try {
-    const auth = requireAuth(req);
-    const { propertyId } = getValidatedRequest<{ params: { propertyId: string } }>(res).params;
-    const body = getValidatedRequest<{ body: UpdateAccommodationLifecycleBody }>(res).body;
-    const property = await updateVybeAccommodationPropertyStatus({ ...body, propertyId, actorUserId: auth.subjectId });
-    return successResponse(res, { property });
-  } catch (error) { return next(error); }
-};
+export const updateVybeAccommodationPropertyStatusController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { propertyId } = getValidatedRequest<{
+        params: { propertyId: string };
+      }>(res).params;
+      const body = getValidatedRequest<{
+        body: UpdateAccommodationLifecycleBody;
+      }>(res).body;
+      const property = await updateVybeAccommodationPropertyStatus({
+        ...body,
+        propertyId,
+        actorUserId: auth.subjectId
+      });
+      return successResponse(res, { property });
+    } catch (error) {
+      return next(error);
+    }
+  };
 
-export const updateVybeAccommodationRoomCategoryStatusController: RequestHandler = async (req, res, next) => {
-  try {
-    const auth = requireAuth(req);
-    const { roomCategoryId } = getValidatedRequest<{ params: { roomCategoryId: string } }>(res).params;
-    const body = getValidatedRequest<{ body: UpdateAccommodationLifecycleBody }>(res).body;
-    const roomCategory = await updateVybeAccommodationRoomCategoryStatus({ ...body, roomCategoryId, actorUserId: auth.subjectId });
-    return successResponse(res, { roomCategory });
-  } catch (error) { return next(error); }
-};
+export const updateVybeAccommodationRoomCategoryStatusController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { roomCategoryId } = getValidatedRequest<{
+        params: { roomCategoryId: string };
+      }>(res).params;
+      const body = getValidatedRequest<{
+        body: UpdateAccommodationLifecycleBody;
+      }>(res).body;
+      const roomCategory = await updateVybeAccommodationRoomCategoryStatus({
+        ...body,
+        roomCategoryId,
+        actorUserId: auth.subjectId
+      });
+      return successResponse(res, { roomCategory });
+    } catch (error) {
+      return next(error);
+    }
+  };
 
-export const updateVybeAccommodationAllocationStatusController: RequestHandler = async (req, res, next) => {
-  try {
-    const auth = requireAuth(req);
-    const { allocationId } = getValidatedRequest<{ params: { allocationId: string } }>(res).params;
-    const body = getValidatedRequest<{ body: UpdateAccommodationLifecycleBody }>(res).body;
-    const allocation = await updateVybeAccommodationAllocationStatus({ ...body, allocationId, actorUserId: auth.subjectId });
-    return successResponse(res, { allocation });
-  } catch (error) { return next(error); }
-};
+export const updateVybeAccommodationAllocationStatusController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { allocationId } = getValidatedRequest<{
+        params: { allocationId: string };
+      }>(res).params;
+      const body = getValidatedRequest<{
+        body: UpdateAccommodationLifecycleBody;
+      }>(res).body;
+      const allocation = await updateVybeAccommodationAllocationStatus({
+        ...body,
+        allocationId,
+        actorUserId: auth.subjectId
+      });
+      return successResponse(res, { allocation });
+    } catch (error) {
+      return next(error);
+    }
+  };

@@ -21,7 +21,8 @@ import {
   listVybeProviderAccommodationAllocationAdjustmentsController,
   updateVybeAccommodationPropertyStatusController,
   updateVybeAccommodationRoomCategoryStatusController,
-  updateVybeAccommodationAllocationStatusController} from "./vybe-accommodation.controller.js";
+  updateVybeAccommodationAllocationStatusController
+} from "./vybe-accommodation.controller.js";
 import {
   adjustAccommodationAllocationNightSchema,
   createAccommodationAllocationSchema,
@@ -39,7 +40,8 @@ import {
   listProviderAccommodationAllocationAdjustmentsSchema,
   updateAccommodationPropertyStatusSchema,
   updateAccommodationRoomCategoryStatusSchema,
-  updateAccommodationAllocationStatusSchema} from "./vybe-accommodation.validators.js";
+  updateAccommodationAllocationStatusSchema
+} from "./vybe-accommodation.validators.js";
 
 export const vybeAccommodationRouter = Router();
 
@@ -166,6 +168,24 @@ vybeAccommodationRouter.delete(
   releaseMyVybeAccommodationHoldController
 );
 
-vybeAccommodationRouter.patch("/vybe/provider/accommodation/properties/:propertyId/status", authenticateRequest, requireAuthenticated, validateRequest(updateAccommodationPropertyStatusSchema), updateVybeAccommodationPropertyStatusController);
-vybeAccommodationRouter.patch("/vybe/provider/accommodation/room-categories/:roomCategoryId/status", authenticateRequest, requireAuthenticated, validateRequest(updateAccommodationRoomCategoryStatusSchema), updateVybeAccommodationRoomCategoryStatusController);
-vybeAccommodationRouter.patch("/vybe/provider/accommodation/allocations/:allocationId/status", authenticateRequest, requireAuthenticated, validateRequest(updateAccommodationAllocationStatusSchema), updateVybeAccommodationAllocationStatusController);
+vybeAccommodationRouter.patch(
+  "/vybe/provider/accommodation/properties/:propertyId/status",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(updateAccommodationPropertyStatusSchema),
+  updateVybeAccommodationPropertyStatusController
+);
+vybeAccommodationRouter.patch(
+  "/vybe/provider/accommodation/room-categories/:roomCategoryId/status",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(updateAccommodationRoomCategoryStatusSchema),
+  updateVybeAccommodationRoomCategoryStatusController
+);
+vybeAccommodationRouter.patch(
+  "/vybe/provider/accommodation/allocations/:allocationId/status",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(updateAccommodationAllocationStatusSchema),
+  updateVybeAccommodationAllocationStatusController
+);

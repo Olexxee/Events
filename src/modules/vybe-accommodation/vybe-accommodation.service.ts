@@ -19,7 +19,8 @@ import {
   updateAccommodationPhysicalCapacity,
   updateAccommodationPropertyStatus,
   updateAccommodationRoomCategoryStatus,
-  updateAccommodationAllocationStatus} from "./vybe-accommodation.db.js";
+  updateAccommodationAllocationStatus
+} from "./vybe-accommodation.db.js";
 
 export const createVybeAccommodationProperty = createProperty;
 export const listMyVybeAccommodationProperties = listMyAccommodationProperties;
@@ -45,6 +46,9 @@ export const createVybeAccommodationHold = createHold;
 export const getMyVybeAccommodationHold = getMyAccommodationHold;
 export const releaseMyVybeAccommodationHold = releaseMyAccommodationHold;
 
-export const updateVybeAccommodationPropertyStatus = updateAccommodationPropertyStatus;
-export const updateVybeAccommodationRoomCategoryStatus = updateAccommodationRoomCategoryStatus;
-export const updateVybeAccommodationAllocationStatus = updateAccommodationAllocationStatus;
+export const updateVybeAccommodationPropertyStatus =
+  updateAccommodationPropertyStatus;
+export const updateVybeAccommodationRoomCategoryStatus =
+  updateAccommodationRoomCategoryStatus;
+export const updateVybeAccommodationAllocationStatus =
+  updateAccommodationAllocationStatus;
