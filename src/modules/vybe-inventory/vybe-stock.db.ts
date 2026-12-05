@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -403,19 +404,11 @@ export async function recordVybeStockMovement(input: {
       const prior = await getIdempotentMovement(tx, input);
       if (prior) return prior;
 
-      await tx.vybeStockBalance.upsert({
-        where: {
-          variantId_locationId: {
-            variantId: input.variantId,
-            locationId: input.locationId
-          }
-        },
-        create: {
-          variantId: input.variantId,
-          locationId: input.locationId
-        },
-        update: {}
-      });
+      await tx.$executeRaw(
+        Prisma.sql`INSERT INTO vybe_stock_balances (id, variant_id, location_id, updated_at)
+          VALUES (${randomUUID()}::uuid, ${input.variantId}::uuid, ${input.locationId}::uuid, NOW())
+          ON CONFLICT (variant_id, location_id) DO NOTHING`
+      );
 
       const balances = await tx.$queryRaw<Array<{ id: string }>>(
         Prisma.sql`SELECT id
@@ -550,11 +543,13 @@ export async function recordVybeStockMovement(input: {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      throw new AppError(
-        "IDEMPOTENCY_KEY_REUSED",
-        "This idempotency key has already been used",
-        409
+      // A concurrent retry with the same idempotency key may win the insert.
+      // Only translate that collision when the matching movement now exists;
+      // unrelated unique-constraint failures must retain their real error.
+      const prior = await prisma.$transaction((tx) =>
+        getIdempotentMovement(tx, input)
       );
+      if (prior) return prior;
     }
     throw error;
   }
