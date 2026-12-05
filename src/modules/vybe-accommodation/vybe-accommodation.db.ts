@@ -625,7 +625,8 @@ export async function updateAccommodationPhysicalCapacity(input: {
     const updated = await tx.vybeAccommodationRoomCategory.update({
       where: { id: category.id },
       data: {
-        physicalUnitCount: input.physicalUnitCount
+        physicalUnitCount: input.physicalUnitCount,
+        version: { increment: 1 }
       }
     });
     const evidence = await createVybeInventoryEvidence(tx, {
@@ -915,6 +916,10 @@ export async function adjustAccommodationAllocationNight(input: {
       where: { id: current.id },
       data: { allocatedQuantity: nextQuantity }
     });
+    await tx.vybeAccommodationAllocation.update({
+      where: { id: current.allocationId },
+      data: { version: { increment: 1 } }
+    });
     const adjustment = await tx.vybeAccommodationAllocationAdjustment.create({
       data: {
         allocationNightId: current.id,
@@ -1026,7 +1031,7 @@ export async function releaseAccommodationAllocation(input: {
     await expireAccommodationHoldsInTransaction(tx, allocation.roomCategoryId);
     const updated = await tx.vybeAccommodationAllocation.update({
       where: { id: allocation.id },
-      data: { status: "RELEASED" }
+      data: { status: "RELEASED", version: { increment: 1 } }
     });
     const evidence = await createVybeInventoryEvidence(tx, {
       organizationId: allocation.roomCategory.providerProfile.organizationId,
@@ -1186,6 +1191,7 @@ export async function listProviderAccommodationProperties(
         postalCode: true,
         timezone: true,
         status: true,
+        version: true,
         createdAt: true,
         updatedAt: true,
         _count: { select: { roomCategories: true } }
@@ -1241,6 +1247,7 @@ export async function listProviderAccommodationRoomCategories(
         physicalUnitCount: true,
         specifications: true,
         status: true,
+        version: true,
         createdAt: true,
         updatedAt: true,
         offering: {
@@ -1309,6 +1316,7 @@ export async function listProviderAccommodationAllocations(
         agreementReference: true,
         termsVersion: true,
         status: true,
+        version: true,
         createdByUserId: true,
         createdAt: true,
         updatedAt: true,
@@ -1442,5 +1450,155 @@ export async function listProviderAccommodationAllocationAdjustments(
       evidence: evidence.get(row.id) ?? null
     }));
     return providerPage(items, input.limit);
+  });
+}
+
+
+type AccommodationLifecycleStatus = "ACTIVE" | "PAUSED";
+
+export async function updateAccommodationPropertyStatus(input: {
+  organizationId: string; propertyId: string; actorUserId: string;
+  status: AccommodationLifecycleStatus; expectedVersion: number; reason: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const property = await tx.vybeAccommodationProperty.findFirst({
+      where: { id: input.propertyId, providerProfile: { organizationId: input.organizationId } },
+      include: { providerProfile: { select: { organizationId: true } } }
+    });
+    if (!property) fail("VYBE_ACCOMMODATION_PROPERTY_NOT_FOUND", "Accommodation property was not found", 404);
+    await assertProviderAuthority(tx, {
+      organizationId: input.organizationId, actorUserId: input.actorUserId,
+      location: property, requireActiveAccommodationApproval: input.status === "ACTIVE"
+    });
+    await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`SELECT id FROM vybe_accommodation_properties WHERE id = ${property.id}::uuid FOR UPDATE`);
+    const current = await tx.vybeAccommodationProperty.findUniqueOrThrow({ where: { id: property.id } });
+    if (current.version !== input.expectedVersion) fail("VYBE_ACCOMMODATION_VERSION_CONFLICT", "Property version is stale; reload before retrying", 409);
+    if (current.status === input.status) return current;
+    const updated = await tx.vybeAccommodationProperty.update({
+      where: { id: current.id }, data: { status: input.status, version: { increment: 1 } }
+    });
+    await recordSupplyEvent(tx, {
+      actorUserId: input.actorUserId, action: "vybe.accommodation.property_status_changed",
+      resourceType: "vybe_accommodation_property", resourceId: current.id,
+      aggregateType: "vybe_accommodation_property", eventType: "vybe.accommodation.property_status_changed.v1",
+      deduplicationKey: `vybe.accommodation.property:${current.id}:status:${updated.version}`,
+      payload: { propertyId: current.id, previousStatus: current.status, status: updated.status,
+        previousVersion: current.version, version: updated.version, reason: input.reason }
+    });
+    return updated;
+  });
+}
+
+export async function updateAccommodationRoomCategoryStatus(input: {
+  organizationId: string; roomCategoryId: string; actorUserId: string;
+  status: AccommodationLifecycleStatus; expectedVersion: number; reason: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const category = await tx.vybeAccommodationRoomCategory.findFirst({
+      where: { id: input.roomCategoryId, providerProfile: { organizationId: input.organizationId } },
+      include: { property: true, providerProfile: { select: { organizationId: true } } }
+    });
+    if (!category) fail("VYBE_ACCOMMODATION_ROOM_CATEGORY_NOT_FOUND", "Room category was not found", 404);
+    await assertProviderAuthority(tx, {
+      organizationId: input.organizationId, actorUserId: input.actorUserId,
+      location: category.property, requireActiveAccommodationApproval: input.status === "ACTIVE"
+    });
+    await lockPropertyAndCategory(tx, category.propertyId, category.id);
+    const current = await tx.vybeAccommodationRoomCategory.findUniqueOrThrow({
+      where: { id: category.id }, include: { property: true }
+    });
+    if (current.version !== input.expectedVersion) fail("VYBE_ACCOMMODATION_VERSION_CONFLICT", "Room-category version is stale; reload before retrying", 409);
+    if (current.status === input.status) return current;
+    if (input.status === "ACTIVE" && current.property.status !== "ACTIVE") {
+      fail("VYBE_ACCOMMODATION_PROPERTY_INACTIVE", "A room category cannot be resumed while its property is paused", 409);
+    }
+    const updated = await tx.vybeAccommodationRoomCategory.update({
+      where: { id: current.id }, data: { status: input.status, version: { increment: 1 } }
+    });
+    await recordSupplyEvent(tx, {
+      actorUserId: input.actorUserId, action: "vybe.accommodation.room_category_status_changed",
+      resourceType: "vybe_accommodation_room_category", resourceId: current.id,
+      aggregateType: "vybe_accommodation_room_category", eventType: "vybe.accommodation.room_category_status_changed.v1",
+      deduplicationKey: `vybe.accommodation.room_category:${current.id}:status:${updated.version}`,
+      payload: { propertyId: current.propertyId, roomCategoryId: current.id,
+        previousStatus: current.status, status: updated.status, previousVersion: current.version,
+        version: updated.version, reason: input.reason }
+    });
+    return updated;
+  });
+}
+
+export async function updateAccommodationAllocationStatus(input: {
+  organizationId: string; allocationId: string; actorUserId: string;
+  status: AccommodationLifecycleStatus; expectedVersion: number; reason: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const allocation = await tx.vybeAccommodationAllocation.findFirst({
+      where: { id: input.allocationId, roomCategory: { providerProfile: { organizationId: input.organizationId } } },
+      include: { roomCategory: { include: { property: true, providerProfile: { select: { organizationId: true } } } },
+        nights: { orderBy: { stayDate: "asc" } } }
+    });
+    if (!allocation) fail("VYBE_ACCOMMODATION_ALLOCATION_NOT_FOUND", "Accommodation allocation was not found", 404);
+    await assertProviderAuthority(tx, {
+      organizationId: input.organizationId, actorUserId: input.actorUserId,
+      location: allocation.roomCategory.property, requireActiveAccommodationApproval: input.status === "ACTIVE"
+    });
+    await lockPropertyAndCategory(tx, allocation.roomCategory.propertyId, allocation.roomCategoryId);
+    if (allocation.nights.length) {
+      const first = allocation.nights[0]!.stayDate;
+      const last = allocation.nights[allocation.nights.length - 1]!.stayDate;
+      const endExclusive = new Date(last);
+      endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
+      await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`SELECT id FROM vybe_accommodation_night_locks
+        WHERE room_category_id = ${allocation.roomCategoryId}::uuid
+          AND stay_date >= ${first.toISOString().slice(0, 10)}::date
+          AND stay_date < ${endExclusive.toISOString().slice(0, 10)}::date
+        ORDER BY stay_date FOR UPDATE`);
+    }
+    await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`SELECT id FROM vybe_accommodation_allocations WHERE id = ${allocation.id}::uuid FOR UPDATE`);
+    await expireAccommodationHoldsInTransaction(tx, allocation.roomCategoryId);
+    const current = await tx.vybeAccommodationAllocation.findUniqueOrThrow({
+      where: { id: allocation.id }, include: { roomCategory: { include: { property: true } }, nights: true }
+    });
+    if (current.version !== input.expectedVersion) fail("VYBE_ACCOMMODATION_VERSION_CONFLICT", "Allocation version is stale; reload before retrying", 409);
+    if (current.status === "RELEASED") fail("VYBE_ACCOMMODATION_ALLOCATION_RELEASED", "Released allocations cannot change lifecycle state", 409);
+    if (current.status === input.status) return current;
+    if (input.status === "ACTIVE") {
+      if (current.roomCategory.status !== "ACTIVE" || current.roomCategory.property.status !== "ACTIVE") {
+        fail("VYBE_ACCOMMODATION_INACTIVE", "An allocation cannot be resumed while its property or room category is paused", 409);
+      }
+      if (current.releaseCutoffAt.getTime() <= Date.now()) {
+        fail("VYBE_ACCOMMODATION_ALLOCATION_CUTOFF_PASSED", "An allocation cannot be resumed after its provider-agreed release cutoff", 409);
+      }
+    } else {
+      if (current.nights.some((night) => night.committedQuantity > 0)) {
+        fail("VYBE_ACCOMMODATION_ALLOCATION_COMMITTED", "An allocation with committed room nights cannot be paused", 409);
+      }
+      const nightIds = current.nights.map((night) => night.id);
+      if (nightIds.length) {
+        const held = await tx.vybeAccommodationHoldNight.findFirst({
+          where: { allocationNightId: { in: nightIds },
+            hold: { is: { status: "ACTIVE", expiresAt: { gt: new Date() } } } },
+          select: { id: true }
+        });
+        if (held) fail("VYBE_ACCOMMODATION_ALLOCATION_HELD", "An allocation with active unexpired holds cannot be paused", 409);
+      }
+    }
+    const updated = await tx.vybeAccommodationAllocation.update({
+      where: { id: current.id }, data: { status: input.status, version: { increment: 1 } }
+    });
+    await recordSupplyEvent(tx, {
+      actorUserId: input.actorUserId, action: "vybe.accommodation.allocation_status_changed",
+      resourceType: "vybe_accommodation_allocation", resourceId: current.id,
+      aggregateType: "vybe_accommodation_allocation", eventType: "vybe.accommodation.allocation_status_changed.v1",
+      deduplicationKey: `vybe.accommodation.allocation:${current.id}:status:${updated.version}`,
+      payload: { allocationId: current.id, roomCategoryId: current.roomCategoryId,
+        previousStatus: current.status, status: updated.status, previousVersion: current.version,
+        version: updated.version, reason: input.reason }
+    });
+    return updated;
   });
 }
