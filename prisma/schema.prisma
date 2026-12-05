@@ -1202,6 +1202,7 @@ model VybeBookingCancellation {
 
 model VybeAccommodationProperty {
   id                  String                          @id @default(uuid()) @db.Uuid
+  version             Int                             @default(1)
   providerProfileId   String                          @map("provider_profile_id") @db.Uuid
   providerPropertyKey String                          @map("provider_property_key") @db.VarChar(120)
   name                String                          @db.VarChar(180)
@@ -1225,6 +1226,7 @@ model VybeAccommodationProperty {
 
 model VybeAccommodationRoomCategory {
   id                                 String                              @id @default(uuid()) @db.Uuid
+  version                            Int                                 @default(1)
   providerProfileId                  String                              @map("provider_profile_id") @db.Uuid
   propertyId                         String                              @map("property_id") @db.Uuid
   providerCategoryKey                String                              @map("provider_category_key") @db.VarChar(120)
@@ -1254,6 +1256,7 @@ model VybeAccommodationRoomCategory {
 
 model VybeAccommodationAllocation {
   id                    String                             @id @default(uuid()) @db.Uuid
+  version               Int                                @default(1)
   roomCategoryId        String                             @map("room_category_id") @db.Uuid
   startDate             DateTime                           @map("start_date") @db.Date
   endDate               DateTime                           @map("end_date") @db.Date
