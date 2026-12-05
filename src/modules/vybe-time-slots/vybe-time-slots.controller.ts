@@ -16,7 +16,8 @@ import {
   listVybeProviderTimeSlotOccurrences,
   listVybeProviderTimeSlotResourceGroups,
   listVybeProviderTimeSlotResources,
-  listVybeProviderTimeSlotResourceGroupMembers
+  listVybeProviderTimeSlotResourceGroupMembers,
+  updateVybeProviderTimeSlotOccurrence
 } from "./vybe-time-slots.service.js";
 
 function requireAuth(req: Parameters<RequestHandler>[0]) {
@@ -340,3 +341,38 @@ export const releaseVybeTimeSlotCapacityHoldController: RequestHandler = async (
     return next(error);
   }
 };
+
+export const updateVybeProviderTimeSlotOccurrenceController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { occurrenceId } = getValidatedRequest<{
+        params: { occurrenceId: string };
+      }>(res).params;
+      const body = getValidatedRequest<{
+        body: {
+          organizationId: string;
+          expectedVersion: number;
+          reason: string;
+          status?: "ACTIVE" | "PAUSED";
+          timezone?: string;
+          serviceStartsAt?: string;
+          serviceEndsAt?: string;
+          preBufferSeconds?: number;
+          postBufferSeconds?: number;
+          capacity?: number;
+        };
+      }>(res).body;
+      const { organizationId, ...changes } = body;
+      return successResponse(res, {
+        occurrence: await updateVybeProviderTimeSlotOccurrence({
+          ...changes,
+          occurrenceId,
+          organizationId,
+          actorUserId: auth.subjectId
+        })
+      });
+    } catch (error) {
+      return next(error);
+    }
+  };

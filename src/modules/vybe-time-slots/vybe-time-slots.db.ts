@@ -374,6 +374,234 @@ export async function createTimeSlotOccurrence(input: {
   });
 }
 
+export async function updateProviderTimeSlotOccurrence(input: {
+  occurrenceId: string;
+  organizationId: string;
+  actorUserId: string;
+  expectedVersion: number;
+  reason: string;
+  status?: "ACTIVE" | "PAUSED";
+  timezone?: string;
+  serviceStartsAt?: string;
+  serviceEndsAt?: string;
+  preBufferSeconds?: number;
+  postBufferSeconds?: number;
+  capacity?: number;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const initial = await tx.vybeTimeSlotOccurrence.findUnique({
+      where: { id: input.occurrenceId },
+      include: { offering: { include: { providerProfile: true } } }
+    });
+    if (!initial) {
+      fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
+    }
+    if (
+      initial.offering.providerProfile.organizationId !== input.organizationId
+    ) {
+      fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
+    }
+    await assertOrganizationAuthority(tx, {
+      organizationId: input.organizationId,
+      userId: input.actorUserId,
+      allowedRoles: ["OWNER", "ADMIN"]
+    });
+    const locked = await tx.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`SELECT id FROM vybe_time_slot_occurrences WHERE id = ${input.occurrenceId}::uuid FOR UPDATE`
+    );
+    if (!locked.length) {
+      fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
+    }
+    const current = await tx.vybeTimeSlotOccurrence.findUnique({
+      where: { id: input.occurrenceId },
+      include: { capacity: true, resourceGroup: true }
+    });
+    if (!current) {
+      fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
+    }
+    if (current.version !== input.expectedVersion) {
+      fail(
+        "VYBE_TIME_SLOT_VERSION_CONFLICT",
+        "The time slot changed since it was loaded; refresh before retrying"
+      );
+    }
+    if (current.status !== "ACTIVE" && current.status !== "PAUSED") {
+      fail("VYBE_TIME_SLOT_STATE_INVALID", "The time slot cannot be changed");
+    }
+
+    const now = new Date();
+    const [activeHolds, confirmedBookings, committedOccupancies] =
+      await Promise.all([
+        tx.vybeTimeSlotHold.count({
+          where: {
+            occurrenceId: current.id,
+            status: "ACTIVE",
+            expiresAt: { gt: now }
+          }
+        }),
+        tx.vybeBooking.count({
+          where: {
+            status: "CONFIRMED",
+            timeSlotHold: { is: { occurrenceId: current.id } }
+          }
+        }),
+        tx.vybeTimeSlotResourceOccupancy.count({
+          where: { occurrenceId: current.id, status: "COMMITTED" }
+        })
+      ]);
+    if (activeHolds > 0) {
+      fail(
+        "VYBE_TIME_SLOT_ACTIVE_HOLDS",
+        "Release or allow active customer holds to expire before changing this time slot"
+      );
+    }
+    if (confirmedBookings > 0 || committedOccupancies > 0) {
+      fail(
+        "VYBE_TIME_SLOT_COMMITTED_OCCUPANCY",
+        "This time slot has confirmed bookings or committed resource occupancy; use the provider-cancellation workflow instead"
+      );
+    }
+
+    const nextTimezone = input.timezone ?? current.timezone;
+    const hasIntervalChange =
+      input.serviceStartsAt !== undefined ||
+      input.serviceEndsAt !== undefined ||
+      input.timezone !== undefined;
+    if (
+      hasIntervalChange &&
+      (input.serviceStartsAt === undefined ||
+        input.serviceEndsAt === undefined ||
+        input.timezone === undefined)
+    ) {
+      fail(
+        "VYBE_TIME_SLOT_INTERVAL_UPDATE_INCOMPLETE",
+        "Changing the service interval requires timezone, serviceStartsAt and serviceEndsAt together",
+        400
+      );
+    }
+    const serviceStartsAt = hasIntervalChange
+      ? parseInstant(input.serviceStartsAt as string, nextTimezone)
+      : current.serviceStartsAt;
+    const serviceEndsAt = hasIntervalChange
+      ? parseInstant(input.serviceEndsAt as string, nextTimezone)
+      : current.serviceEndsAt;
+    if (serviceStartsAt >= serviceEndsAt) {
+      fail(
+        "VYBE_TIME_SLOT_INVALID_INTERVAL",
+        "Service end must be after service start",
+        400
+      );
+    }
+    const preBufferSeconds = input.preBufferSeconds ?? current.preBufferSeconds;
+    const postBufferSeconds =
+      input.postBufferSeconds ?? current.postBufferSeconds;
+    const blockedStartsAt = new Date(
+      serviceStartsAt.getTime() - preBufferSeconds * 1000
+    );
+    const blockedEndsAt = new Date(
+      serviceEndsAt.getTime() + postBufferSeconds * 1000
+    );
+    if (current.inventoryMode === "EXCLUSIVE") {
+      if (!current.resourceGroupId || !current.resourceGroup?.isActive) {
+        fail(
+          "VYBE_TIME_SLOT_RESOURCE_GROUP_INVALID",
+          "An active resource group is required for exclusive inventory"
+        );
+      }
+      const group = await tx.vybeTimeSlotResourceGroup.findFirst({
+        where: {
+          id: current.resourceGroupId,
+          offeringId: current.offeringId,
+          isActive: true,
+          AND: [
+            {
+              OR: [{ validFrom: null }, { validFrom: { lte: blockedStartsAt } }]
+            },
+            {
+              OR: [{ validUntil: null }, { validUntil: { gte: blockedEndsAt } }]
+            }
+          ]
+        },
+        select: { id: true }
+      });
+      if (!group) {
+        fail(
+          "VYBE_TIME_SLOT_RESOURCE_GROUP_INVALID",
+          "The active resource group must cover the full blocked interval"
+        );
+      }
+    }
+    if (input.capacity !== undefined) {
+      if (current.inventoryMode !== "CAPACITY" || !current.capacity) {
+        fail(
+          "VYBE_TIME_SLOT_CAPACITY_NOT_APPLICABLE",
+          "Capacity can only be changed for CAPACITY occurrences",
+          400
+        );
+      }
+      if (input.capacity < current.capacity.committedQuantity) {
+        fail(
+          "VYBE_TIME_SLOT_CAPACITY_BELOW_COMMITTED",
+          "Capacity cannot be reduced below committed quantity"
+        );
+      }
+    }
+    const updated = await tx.vybeTimeSlotOccurrence.update({
+      where: { id: current.id },
+      data: {
+        ...(input.status !== undefined ? { status: input.status } : {}),
+        ...(hasIntervalChange
+          ? { timezone: nextTimezone, serviceStartsAt, serviceEndsAt }
+          : {}),
+        preBufferSeconds,
+        postBufferSeconds,
+        blockedStartsAt,
+        blockedEndsAt,
+        version: { increment: 1 },
+        ...(input.capacity !== undefined && current.capacity
+          ? { capacity: { update: { capacity: input.capacity } } }
+          : {})
+      },
+      include: { capacity: true, resourceGroup: true }
+    });
+    await recordSetupEvent(tx, {
+      actorUserId: input.actorUserId,
+      action: "vybe.time_slot_occurrence.updated",
+      resourceType: "vybe_time_slot_occurrence",
+      resourceId: current.id,
+      aggregateType: "vybe_time_slot_occurrence",
+      eventType: "vybe.time_slot_occurrence.updated.v1",
+      payload: {
+        occurrenceId: current.id,
+        offeringId: current.offeringId,
+        reason: input.reason,
+        beforeVersion: current.version,
+        afterVersion: updated.version,
+        before: {
+          status: current.status,
+          timezone: current.timezone,
+          serviceStartsAt: current.serviceStartsAt.toISOString(),
+          serviceEndsAt: current.serviceEndsAt.toISOString(),
+          preBufferSeconds: current.preBufferSeconds,
+          postBufferSeconds: current.postBufferSeconds,
+          capacity: current.capacity?.capacity ?? null
+        },
+        after: {
+          status: updated.status,
+          timezone: updated.timezone,
+          serviceStartsAt: updated.serviceStartsAt.toISOString(),
+          serviceEndsAt: updated.serviceEndsAt.toISOString(),
+          preBufferSeconds: updated.preBufferSeconds,
+          postBufferSeconds: updated.postBufferSeconds,
+          capacity: updated.capacity?.capacity ?? null
+        }
+      }
+    });
+    return updated;
+  });
+}
+
 export async function createTimeSlotResourceGroup(input: {
   offeringId: string;
   actorUserId: string;
@@ -1788,6 +2016,7 @@ export async function listProviderTimeSlotOccurrences(input: {
         blockedStartsAt: true,
         blockedEndsAt: true,
         status: true,
+        version: true,
         resourceGroupId: true,
         createdAt: true,
         updatedAt: true,

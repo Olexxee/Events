@@ -12,7 +12,8 @@ import {
   listProviderTimeSlotOccurrences,
   listProviderTimeSlotResourceGroups,
   listProviderTimeSlotResources,
-  listProviderTimeSlotResourceGroupMembers
+  listProviderTimeSlotResourceGroupMembers,
+  updateProviderTimeSlotOccurrence
 } from "./vybe-time-slots.db.js";
 
 export const createVybeTimeSlotOccurrence = createTimeSlotOccurrence;
@@ -37,3 +38,6 @@ export const listVybeProviderTimeSlotResourceGroupMembers =
   listProviderTimeSlotResourceGroupMembers;
 
 export { assertOfferingAvailabilityAccess as assertVybeOfferingAvailabilityAccess } from "./vybe-time-slots.db.js";
+
+export const updateVybeProviderTimeSlotOccurrence =
+  updateProviderTimeSlotOccurrence;

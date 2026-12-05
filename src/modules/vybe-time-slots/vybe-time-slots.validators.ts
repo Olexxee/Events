@@ -174,3 +174,53 @@ export const createVybeTimeSlotResourceHoldSchema = z.object({
     })
     .strict()
 });
+
+export const updateVybeProviderTimeSlotOccurrenceSchema = z.object({
+  params: z.object({ occurrenceId: uuid }),
+  query: z.object({}),
+  body: z
+    .object({
+      organizationId: uuid,
+      expectedVersion: z.number().int().min(1),
+      reason: z.string().trim().min(5).max(1000),
+      status: z.enum(["ACTIVE", "PAUSED"]).optional(),
+      timezone: z.string().trim().min(1).max(80).optional(),
+      serviceStartsAt: isoWithOffset.optional(),
+      serviceEndsAt: isoWithOffset.optional(),
+      preBufferSeconds: z.number().int().min(0).max(86400).optional(),
+      postBufferSeconds: z.number().int().min(0).max(86400).optional(),
+      capacity: z.number().int().min(1).max(100000).optional()
+    })
+    .strict()
+    .superRefine((value, context) => {
+      const intervalFields = [
+        value.timezone,
+        value.serviceStartsAt,
+        value.serviceEndsAt
+      ];
+      if (
+        intervalFields.some((field) => field !== undefined) &&
+        intervalFields.some((field) => field === undefined)
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["serviceStartsAt"],
+          message:
+            "timezone, serviceStartsAt and serviceEndsAt must be supplied together"
+        });
+      }
+      if (
+        value.status === undefined &&
+        value.timezone === undefined &&
+        value.preBufferSeconds === undefined &&
+        value.postBufferSeconds === undefined &&
+        value.capacity === undefined
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["expectedVersion"],
+          message: "At least one lifecycle or configuration change is required"
+        });
+      }
+    })
+});
