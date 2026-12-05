@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -404,8 +405,8 @@ export async function recordVybeStockMovement(input: {
       if (prior) return prior;
 
       await tx.$executeRaw(
-        Prisma.sql`INSERT INTO vybe_stock_balances (variant_id, location_id)
-          VALUES (${input.variantId}::uuid, ${input.locationId}::uuid)
+        Prisma.sql`INSERT INTO vybe_stock_balances (id, variant_id, location_id, updated_at)
+          VALUES (${randomUUID()}::uuid, ${input.variantId}::uuid, ${input.locationId}::uuid, NOW())
           ON CONFLICT (variant_id, location_id) DO NOTHING`
       );
 
