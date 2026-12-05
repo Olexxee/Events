@@ -229,3 +229,24 @@ export const listProviderAccommodationAllocationAdjustmentsSchema = z.object({
 });
 
 export type AccommodationProviderReadQuery = z.infer<typeof providerReadQuery>;
+
+const accommodationLifecycleBody = z.object({
+  organizationId: uuid,
+  status: z.enum(["ACTIVE", "PAUSED"]),
+  expectedVersion: z.number().int().positive(),
+  reason
+}).strict();
+
+export const updateAccommodationPropertyStatusSchema = z.object({
+  params: z.object({ propertyId: uuid }).strict(), query: z.object({}).strict(),
+  body: accommodationLifecycleBody
+});
+export const updateAccommodationRoomCategoryStatusSchema = z.object({
+  params: z.object({ roomCategoryId: uuid }).strict(), query: z.object({}).strict(),
+  body: accommodationLifecycleBody
+});
+export const updateAccommodationAllocationStatusSchema = z.object({
+  params: z.object({ allocationId: uuid }).strict(), query: z.object({}).strict(),
+  body: accommodationLifecycleBody
+});
+export type UpdateAccommodationLifecycleBody = z.infer<typeof accommodationLifecycleBody>;
