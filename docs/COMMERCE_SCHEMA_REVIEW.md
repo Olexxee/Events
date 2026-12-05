@@ -42,8 +42,8 @@ The field lists below are logical Prisma fields; exact naming/mapping can be fin
 | idempotencyKey | varchar(128) | Customer request key |
 | requestHash | char(64) | Hash of canonical request + contract version |
 | currency | char(3) | NGN only in first slice |
-| subtotalMinor | bigint | Server-derived line sum |
-| totalMinor | bigint | Equals subtotal in first slice |
+| subtotalMinor | bigint nullable | Finalized only after every source reservation has returned its authoritative price snapshot |
+| totalMinor | bigint nullable | Equals subtotal in first slice; null while price snapshots are incomplete |
 | expiresAt | timestamptz nullable | Earliest acquired source hold expiry |
 | version | integer default 1 | Optimistic state mutation guard |
 | createdAt / updatedAt | timestamptz | Lifecycle timestamps |
@@ -54,7 +54,7 @@ Constraints and indexes:
 - Unique `publicReference`.
 - Index `(customerUserId, createdAt DESC, id DESC)` for owner-scoped history pagination.
 - Index `(status, expiresAt)` for expiry/reconciliation scans.
-- Check `subtotal_minor >= 0`, `total_minor >= 0`, and `total_minor = subtotal_minor` in the first release.
+- Check non-null `subtotal_minor >= 0`, non-null `total_minor >= 0`, and `total_minor = subtotal_minor` in the first release. Both remain null until every order item has an authoritative price snapshot; do not show a final payable total before then.
 - Check `currency = 'NGN'` in the initial release; remove only through an explicit currency expansion migration.
 - The request hash must be computed server-side from canonicalized, validated input. Same key + same hash returns the original order; same key + different hash returns conflict. Do not persist raw idempotency request bodies containing unnecessary PII.
 
@@ -74,8 +74,10 @@ Constraints and indexes:
 | itemSnapshot | JSON | Allowlisted display/terms snapshot, never private evidence |
 | quantity | integer | Positive quantity |
 | pricingUnit | varchar/enum | Explicit unit basis (ticket, item, session, resource) |
-| unitAmountMinor | bigint | Server quote amount |
-| lineAmountMinor | bigint | Server-calculated unit × quantity |
+| quoteReference | varchar(180) nullable | Owning-domain quote/hold reference where available |
+| quoteSnapshot | JSON nullable | Immutable allowlisted price/terms snapshot |
+| unitAmountMinor | bigint nullable | Authoritative source amount; null until source price is resolved |
+| lineAmountMinor | bigint nullable | Server-calculated unit × quantity; null until source price is resolved |
 | currency | char(3) | NGN |
 | status | CommerceOrderItemStatus | Reservation/fulfilment state |
 | createdAt / updatedAt | timestamptz | Timestamps |
@@ -85,7 +87,7 @@ Constraints and indexes:
 - Index `(orderId, status, lineNumber)`.
 - Index `(reservationGroupId, status)`.
 - Check `quantity > 0`, `unit_amount_minor >= 0`, `line_amount_minor >= 0`.
-- Enforce `lineAmountMinor = unitAmountMinor × quantity` in the write service and a PostgreSQL CHECK where safe for bigint overflow semantics.
+- Enforce `lineAmountMinor = unitAmountMinor × quantity` in the write service and a PostgreSQL CHECK where safe for bigint overflow semantics. Once set, price/quote snapshot fields are immutable; the only permitted initial null-to-value transition is the first successful source reservation result.
 - Enforce item/order currency equality in the transaction; a row-local CHECK cannot enforce this cross-table rule.
 - `itemSnapshot` is a strict allowlist. No signed URLs, Cloudinary identifiers, private evidence IDs, raw legacy evidence references, secrets or unfiltered source DTOs.
 
@@ -187,13 +189,12 @@ Do not put payment states in Commerce. `CONFIRMED` means every required item has
 
 ### Order creation transaction
 
-1. Authenticate customer; validate supported source lines and quote references.
-2. Resolve each authoritative quote from Ticketing/Vybe service contracts. Never trust client unit prices, totals, currency or source version.
-3. Canonicalize request and compute SHA-256 request hash.
-4. Insert CommerceOrder, immutable CommerceOrderItems, ReservationGroups and initial transition.
-5. Calculate totals using integer arithmetic; verify all line/order currencies are NGN.
-6. Insert initial RESERVE commands in the same transaction.
-7. Commit before any cross-domain network/service call.
+1. Authenticate customer; validate supported source selections and server-issued Vybe quote references. Never accept client prices, totals, currency or source versions.
+2. Canonicalize the selection request and compute its SHA-256 request hash.
+3. Insert CommerceOrder with null totals, order-item selection snapshots, reservation groups and initial transition. Ticketing item price fields remain null at this point; no client price is copied.
+4. Insert initial RESERVE commands in the same transaction.
+5. Commit before any cross-domain service call.
+6. The Ticketing hold command returns authoritative `TicketHoldLine` price/version/currency snapshots; copy those into the corresponding Commerce items exactly once. Vybe commands bind to the already validated immutable quote snapshot. Finalize order totals only when all item prices are resolved and all required reservations are established. Verify NGN and integer arithmetic.
 
 A uniqueness race on `(customerUserId, idempotencyKey)` must be resolved by reading the winner and comparing request hashes. Same hash returns the existing order; changed hash returns conflict.
 
@@ -249,7 +250,8 @@ Avoid redundant indexes already covered by unique constraints. Validate every in
 
 1. Confirm that five tables are acceptable and that the Commerce-specific command queue is preferred over extending the invitation worker/shared outbox with lease semantics.
 2. Confirm whether the initial customer-facing order history needs a public reference only or a separately scoped public order lookup token. Default: authenticated owner-only access; no bearer lookup token.
-3. Confirm the quote acquisition contract: quote references are server-issued, customer-bound, immutable and revalidated at order creation; the browser submits references/selection, never money.
-4. Confirm order status transition rules and the partial-fulfilment operator path. The schema cannot compensate for an undefined business policy.
+3. Confirm quote semantics: Vybe quote references are server-issued, customer-bound, immutable and revalidated at order creation. Ticketing currently snapshots authoritative price on `TicketHoldLine`; Commerce should copy that source result after the hold is acquired. The browser submits references/selections, never money.
+4. Confirm that order totals may remain null while source reservations/prices are being acquired, and become immutable once every item price is resolved. This prevents showing an invented or stale total.
+5. Confirm order status transition rules and the partial-fulfilment operator path. The schema cannot compensate for an undefined business policy.
 
 **No schema code, migration, API or runtime implementation is included in this review.**
