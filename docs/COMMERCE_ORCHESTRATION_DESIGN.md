@@ -155,14 +155,14 @@ Reservation commands and compensations must be retryable after process crashes. 
 
 Vybe offering price is stored in the immutable published offering version's JSON content. Quantity-pool and time-slot holds capture offering version, but do not currently persist a complete price quote. Commerce must not trust the browser's displayed subtotal.
 
-Before mixed-basket order creation, Vybe needs a server-side quote/hold snapshot contract returning amount in minor units, currency, pricing unit, quantity, offering version and a durable quote snapshot. Ticketing already captures unit price and currency on each hold line. Taxes, platform fees and discounts remain out of scope until their policy is separately approved.
+Before a supported Vybe item can enter a Commerce order, its adapter must return a server-issued immutable quote snapshot containing amount in minor units, currency, pricing unit, quantity, source/offering version and expiry. The existing food/beverage stock quote is a useful implementation precedent, not proof that quantity-pool, capacity-session and exclusive-resource flows already satisfy this contract. Ticketing already captures unit price and currency on each hold line. Taxes, platform fees and discounts remain out of scope until their policy is separately approved.
 
 ## 7. Pricing, currency and idempotency
 
 - The customer subtotal is an estimate only. Commerce obtains all prices from owning-domain quote/hold contracts.
 - Snapshot unit price, currency, pricing unit, quantity, line total and relevant domain version when the order is created.
-- For the first Commerce release, require one currency per order; reject a mixed-currency basket rather than silently convert it. Current Ticketing and Vybe offerings are NGN.
-- Use integer minor units/BigInt throughout. No floating-point money arithmetic.
+- For the first Commerce release, allow NGN only and reject other currencies. Still persist currency on every quote/line and reject mixed-currency baskets; do not silently convert.
+- Use integer minor units internally (`BigInt` where appropriate) and decimal integer strings at JSON/service boundaries. No floating-point money arithmetic.
 - Do not invent taxes, platform fees, discounts or settlement calculations.
 - `POST /orders` must be idempotent per customer. Same key + same canonical request returns the same order; same key + changed payload returns a conflict.
 - Every reservation group has a stable idempotency key derived from its persisted Commerce identity. Retries must not create a second hold.
@@ -208,9 +208,20 @@ Never expose a browser-callable `confirmPaid`, `consumeHold`, or `confirmBooking
 - No accommodation booking conversion in the first slice.
 - No public reservation/checkout button while the order and fulfilment saga is incomplete.
 
-## 11. Dependency-ordered implementation plan
+## 11. Approved contract decisions and unresolved gates
 
-1. **Contract review:** approve the order, item, reservation-group, state and adapter contracts in this document.
+The audit and decisions are recorded in `docs/COMMERCE_CONTRACT_REVIEW.md`. The following are implementation gates, not optional refinements:
+
+- Cross-module money is decimal integer text at JSON boundaries; internal arithmetic is integer-only. NGN is the only initially accepted currency.
+- A Ticketing event reservation group may contain multiple ticket-type lines. Ticketing must atomically consume the exact unexpired hold and create issued admission records, idempotently keyed by Commerce order-item/reservation identity. `CONSUMED` alone is not ticket issuance.
+- Vybe booking fulfilment remains limited to the existing `QUANTITY_POOL`, `CAPACITY_SESSION` and `EXCLUSIVE_RESOURCE` converter types. Each adapter needs a server-issued immutable quote and a trusted confirmation verifier. Accommodation remains excluded.
+- Commerce requires its own typed outbox worker and durable saga/reconciliation. The invitation worker remains invitation-specific.
+- Customer authentication is not internal service authentication. Define service identity, authorization scope, replay protection and payload signing/verification before wiring internal fulfilment.
+- Free-order acceptance must be a server-side Commerce policy decision for zero-total orders. Positive-value orders cannot be confirmed until a trusted Payments result exists.
+
+## 12. Dependency-ordered implementation plan
+
+1. **Contract review:** approve the order, item, reservation-group, state and adapter contracts in this document and `docs/COMMERCE_CONTRACT_REVIEW.md`.
 2. **Schema review:** design Prisma models, unique constraints, indexes, migration and rollback plan separately before applying a migration.
 3. **Commerce core:** order/idempotency service, immutable item snapshots, owner-scoped reads and audit.
 4. **Reservation saga:** durable outbox commands, domain adapters, expiry, compensation and reconciliation.
