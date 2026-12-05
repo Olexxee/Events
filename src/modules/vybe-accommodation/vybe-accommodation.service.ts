@@ -16,7 +16,10 @@ import {
   listProviderAccommodationAllocations,
   listProviderAccommodationAllocationAdjustments,
   releaseAccommodationAllocation as releaseAllocation,
-  updateAccommodationPhysicalCapacity
+  updateAccommodationPhysicalCapacity,
+  updateAccommodationPropertyStatus,
+  updateAccommodationRoomCategoryStatus,
+  updateAccommodationAllocationStatus
 } from "./vybe-accommodation.db.js";
 
 export const createVybeAccommodationProperty = createProperty;
@@ -42,3 +45,10 @@ export const discoverVybePublicAccommodationRoomCategory =
 export const createVybeAccommodationHold = createHold;
 export const getMyVybeAccommodationHold = getMyAccommodationHold;
 export const releaseMyVybeAccommodationHold = releaseMyAccommodationHold;
+
+export const updateVybeAccommodationPropertyStatus =
+  updateAccommodationPropertyStatus;
+export const updateVybeAccommodationRoomCategoryStatus =
+  updateAccommodationRoomCategoryStatus;
+export const updateVybeAccommodationAllocationStatus =
+  updateAccommodationAllocationStatus;

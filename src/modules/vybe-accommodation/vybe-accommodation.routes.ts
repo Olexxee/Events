@@ -18,7 +18,10 @@ import {
   listVybeProviderAccommodationPropertiesController,
   listVybeProviderAccommodationRoomCategoriesController,
   listVybeProviderAccommodationAllocationsController,
-  listVybeProviderAccommodationAllocationAdjustmentsController
+  listVybeProviderAccommodationAllocationAdjustmentsController,
+  updateVybeAccommodationPropertyStatusController,
+  updateVybeAccommodationRoomCategoryStatusController,
+  updateVybeAccommodationAllocationStatusController
 } from "./vybe-accommodation.controller.js";
 import {
   adjustAccommodationAllocationNightSchema,
@@ -34,7 +37,10 @@ import {
   listProviderAccommodationPropertiesSchema,
   listProviderAccommodationRoomCategoriesSchema,
   listProviderAccommodationAllocationsSchema,
-  listProviderAccommodationAllocationAdjustmentsSchema
+  listProviderAccommodationAllocationAdjustmentsSchema,
+  updateAccommodationPropertyStatusSchema,
+  updateAccommodationRoomCategoryStatusSchema,
+  updateAccommodationAllocationStatusSchema
 } from "./vybe-accommodation.validators.js";
 
 export const vybeAccommodationRouter = Router();
@@ -160,4 +166,26 @@ vybeAccommodationRouter.delete(
   requireAuthenticated,
   validateRequest(accommodationHoldIdSchema),
   releaseMyVybeAccommodationHoldController
+);
+
+vybeAccommodationRouter.patch(
+  "/vybe/provider/accommodation/properties/:propertyId/status",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(updateAccommodationPropertyStatusSchema),
+  updateVybeAccommodationPropertyStatusController
+);
+vybeAccommodationRouter.patch(
+  "/vybe/provider/accommodation/room-categories/:roomCategoryId/status",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(updateAccommodationRoomCategoryStatusSchema),
+  updateVybeAccommodationRoomCategoryStatusController
+);
+vybeAccommodationRouter.patch(
+  "/vybe/provider/accommodation/allocations/:allocationId/status",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(updateAccommodationAllocationStatusSchema),
+  updateVybeAccommodationAllocationStatusController
 );
