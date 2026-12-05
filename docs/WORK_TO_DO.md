@@ -51,19 +51,20 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Add the public event ticket-selection preview with local quantity selection and exact NGN subtotal; no holds or checkout. Merged in [frontend PR #48](https://github.com/Olexxee/event-frontend/pull/48), [CI run #153](https://github.com/Olexxee/event-frontend/actions/runs/46980099992).
 - [ ] Run production smoke tests after deployment; verify the actual deployed backend/frontend commits and organizer API journey before marking production verification complete.
 
-## Queued after provider inventory lifecycle: Commerce order and reservation orchestration
+## Active phase: Commerce contract approval (implementation remains gated)
 
-- [x] Audit current Ticketing, Vybe booking, order, and outbox foundations.
+- [x] Audit current Ticketing, Vybe booking, order, and outbox foundations; record the file inventory, confirmed capabilities, gaps and contract decisions in [docs/COMMERCE_CONTRACT_REVIEW.md](COMMERCE_CONTRACT_REVIEW.md).
 - [x] Document the Commerce order/reservation saga boundary in [docs/COMMERCE_ORCHESTRATION_DESIGN.md](COMMERCE_ORCHESTRATION_DESIGN.md).
 - [ ] Review and approve the Commerce order, item, reservation-group, state and adapter contracts before schema work.
 - [ ] Design Prisma models, unique constraints, indexes, migration and rollback plan as a separate review step.
 - [ ] Implement customer-scoped order idempotency and immutable order-item snapshots.
 - [ ] Implement durable reservation groups and saga orchestration for Ticketing and supported Vybe hold types.
 - [ ] Implement compensation, expiry, retry and reconciliation; never treat a cross-domain basket as one DB transaction.
-- [ ] Add a server-side Vybe quote snapshot contract; the current Vybe holds capture offering version but not a complete price quote.
+- [ ] Add a server-side immutable quote snapshot contract to every supported Vybe booking adapter. The existing food/beverage stock quote does not yet prove quote coverage for quantity-pool, capacity-session and exclusive-resource booking.
 - [ ] Implement Ticketing hold consumption and ticket issuance only after the Commerce fulfilment contract is stable.
 - [ ] Wire the existing Vybe booking converter through a trusted Commerce confirmation adapter; keep accommodation booking excluded until its separate conversion design is approved.
 - [ ] Keep customer selection in preview-only mode until an order can complete free fulfilment or a trusted Payments handoff.
+- [ ] Define internal service authentication and authorization for Commerce-to-Ticketing/Vybe commands before fulfilment wiring.
 - [ ] Keep the Payments provider integration for the final phase.
 
 ## Vybe marketplace scope expansion
@@ -90,7 +91,7 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Audit remaining organization-scoped reads, occurrence/resource lifecycle, accommodation allocation reads and auditable adjustment history in [docs/VYBE_PROVIDER_INVENTORY_LIFECYCLE_AUDIT.md](VYBE_PROVIDER_INVENTORY_LIFECYCLE_AUDIT.md).
 - [x] Add organization-scoped, cursor-paginated provider reads for quantity pools/allocation history ([PR #95](https://github.com/Olexxee/Events/pull/95)), time-slot occurrences/groups/resources/memberships ([PR #97](https://github.com/Olexxee/Events/pull/97)), and accommodation properties/categories/allocations/per-night adjustment history ([PR #98](https://github.com/Olexxee/Events/pull/98)).
 - [x] Define property, room-category and allocation lifecycle transitions, optimistic concurrency, lock order and hold/commitment/cutoff invariants in [docs/VYBE_ACCOMMODATION_LIFECYCLE_DESIGN.md](VYBE_ACCOMMODATION_LIFECYCLE_DESIGN.md).
-- [ ] Implement versioned property, room-category and allocation pause/resume APIs with hold, commitment, cutoff and audit/outbox guards.
+- [x] Implement versioned property, room-category and allocation pause/resume APIs with hold, commitment, cutoff and audit/outbox guards in backend PR #101.
 - [x] Implement expected-version time-slot occurrence updates, pause/resume, schedule and capacity guards, provider authorization, audit/outbox and PostgreSQL regression tests in [PR #99](https://github.com/Olexxee/Events/pull/99).
 - [ ] Add category-specific publish-readiness checks that verify actual inventory/supply and recheck readiness during publish; distinguish PUBLISHED from BOOKABLE.
 - [ ] Define event-association visibility and discovery rules before exposing EVENT_SPECIFIC or EVENT_ASSOCIATED provider controls.
