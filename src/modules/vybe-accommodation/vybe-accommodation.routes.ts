@@ -18,8 +18,10 @@ import {
   listVybeProviderAccommodationPropertiesController,
   listVybeProviderAccommodationRoomCategoriesController,
   listVybeProviderAccommodationAllocationsController,
-  listVybeProviderAccommodationAllocationAdjustmentsController
-} from "./vybe-accommodation.controller.js";
+  listVybeProviderAccommodationAllocationAdjustmentsController,
+  updateVybeAccommodationPropertyStatusController,
+  updateVybeAccommodationRoomCategoryStatusController,
+  updateVybeAccommodationAllocationStatusController} from "./vybe-accommodation.controller.js";
 import {
   adjustAccommodationAllocationNightSchema,
   createAccommodationAllocationSchema,
@@ -34,8 +36,10 @@ import {
   listProviderAccommodationPropertiesSchema,
   listProviderAccommodationRoomCategoriesSchema,
   listProviderAccommodationAllocationsSchema,
-  listProviderAccommodationAllocationAdjustmentsSchema
-} from "./vybe-accommodation.validators.js";
+  listProviderAccommodationAllocationAdjustmentsSchema,
+  updateAccommodationPropertyStatusSchema,
+  updateAccommodationRoomCategoryStatusSchema,
+  updateAccommodationAllocationStatusSchema} from "./vybe-accommodation.validators.js";
 
 export const vybeAccommodationRouter = Router();
 
@@ -161,3 +165,7 @@ vybeAccommodationRouter.delete(
   validateRequest(accommodationHoldIdSchema),
   releaseMyVybeAccommodationHoldController
 );
+
+vybeAccommodationRouter.patch("/vybe/provider/accommodation/properties/:propertyId/status", authenticateRequest, requireAuthenticated, validateRequest(updateAccommodationPropertyStatusSchema), updateVybeAccommodationPropertyStatusController);
+vybeAccommodationRouter.patch("/vybe/provider/accommodation/room-categories/:roomCategoryId/status", authenticateRequest, requireAuthenticated, validateRequest(updateAccommodationRoomCategoryStatusSchema), updateVybeAccommodationRoomCategoryStatusController);
+vybeAccommodationRouter.patch("/vybe/provider/accommodation/allocations/:allocationId/status", authenticateRequest, requireAuthenticated, validateRequest(updateAccommodationAllocationStatusSchema), updateVybeAccommodationAllocationStatusController);
