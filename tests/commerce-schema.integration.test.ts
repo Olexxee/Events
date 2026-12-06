@@ -14,11 +14,11 @@ describe.skipIf(!enabled)(
     beforeAll(async () => {
       await connectDatabase();
     });
-  
+
     afterAll(async () => {
       await disconnectDatabase();
     });
-  
+
     async function createOrder() {
       const suffix = crypto.randomUUID();
       const user = await prisma.user.create({
@@ -34,7 +34,7 @@ describe.skipIf(!enabled)(
       });
       return { user, order, suffix };
     }
-  
+
     async function createGroup(
       orderId: string,
       suffix: string,
@@ -59,7 +59,7 @@ describe.skipIf(!enabled)(
         }
       });
     }
-  
+
     it(
       "enforces customer idempotency, NGN totals and paired total snapshots",
       async () => {
@@ -74,14 +74,14 @@ describe.skipIf(!enabled)(
             }
           })
         ).rejects.toThrow();
-    
+
         await expect(
           prisma.commerceOrder.update({
             where: { id: order.id },
             data: { subtotalMinor: 100n }
           })
         ).rejects.toThrow();
-    
+
         await prisma.commerceOrder.update({
           where: { id: order.id },
           data: { subtotalMinor: 100n, totalMinor: 100n }
@@ -104,9 +104,9 @@ describe.skipIf(!enabled)(
             data: { subtotalMinor: 101n, totalMinor: 101n }
           })
         ).rejects.toThrow();
-    }
-  );
-  
+      }
+    );
+
     it("rejects unsupported domain/source combinations", async () => {
       const { order, suffix } = await createOrder();
       await expect(
@@ -116,14 +116,14 @@ describe.skipIf(!enabled)(
         })
       ).rejects.toThrow();
     });
-  
+
     it(
       "binds order items to the same order and domain as their reservation group",
       async () => {
         const first = await createOrder();
         const second = await createOrder();
         const group = await createGroup(first.order.id, first.suffix);
-    
+
         await expect(
           prisma.commerceOrderItem.create({
             data: {
@@ -140,7 +140,7 @@ describe.skipIf(!enabled)(
             }
           })
         ).rejects.toThrow();
-    
+
         await expect(
           prisma.commerceOrderItem.create({
             data: {
@@ -157,9 +157,9 @@ describe.skipIf(!enabled)(
             }
           })
         ).rejects.toThrow();
-    }
-  );
-  
+      }
+    );
+
     it(
       "enforces exact line arithmetic and immutable item snapshots",
       async () => {
@@ -177,13 +177,13 @@ describe.skipIf(!enabled)(
           quantity: 2,
           pricingUnit: "TICKET" as const
         };
-    
+
         await expect(
           prisma.commerceOrderItem.create({
             data: { ...base, unitAmountMinor: 100n, lineAmountMinor: 199n }
           })
         ).rejects.toThrow();
-    
+
         const item = await prisma.commerceOrderItem.create({
           data: { ...base, unitAmountMinor: 100n, lineAmountMinor: 200n }
         });
@@ -199,9 +199,9 @@ describe.skipIf(!enabled)(
             data: { unitAmountMinor: 101n, lineAmountMinor: 202n }
           })
         ).rejects.toThrow();
-    }
-  );
-  
+      }
+    );
+
     it(
       "deduplicates source holds and enforces command lease ownership",
       async () => {
@@ -217,13 +217,13 @@ describe.skipIf(!enabled)(
             data: { sourceHoldReference: `${holdReference}-replacement` }
           })
         ).rejects.toThrow();
-    
+
         await expect(
           createGroup(second.order.id, second.suffix, {
             sourceHoldReference: holdReference
           })
         ).rejects.toThrow();
-    
+
         await expect(
           prisma.commerceSagaCommand.create({
             data: {
@@ -236,7 +236,7 @@ describe.skipIf(!enabled)(
             }
           })
         ).rejects.toThrow();
-    
+
         const command = await prisma.commerceSagaCommand.create({
           data: {
             orderId: first.order.id,
@@ -249,14 +249,14 @@ describe.skipIf(!enabled)(
             leaseExpiresAt: new Date(Date.now() + 60_000)
           }
         });
-    
+
         await expect(
           prisma.commerceSagaCommand.update({
             where: { id: command.id },
             data: { payload: { sourceReference: "different-source" } }
           })
         ).rejects.toThrow();
-    
+
         await prisma.commerceSagaCommand.update({
           where: { id: command.id },
           data: {
@@ -266,9 +266,9 @@ describe.skipIf(!enabled)(
             completedAt: new Date()
           }
         });
-    }
-  );
-  
+      }
+    );
+
     it("keeps order transition history append-only", async () => {
       const { order } = await createOrder();
       const transition = await prisma.commerceOrderTransition.create({
@@ -280,7 +280,7 @@ describe.skipIf(!enabled)(
           actorType: "CUSTOMER"
         }
       });
-  
+
       await expect(
         prisma.commerceOrderTransition.update({
           where: { id: transition.id },
