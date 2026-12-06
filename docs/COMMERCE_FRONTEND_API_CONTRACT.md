@@ -74,7 +74,7 @@ Rules:
 - Quantity must be a positive integer and satisfy the current Ticketing min/max order rules.
 - Every event and ticket type must be currently visible and sellable to the authenticated customer.
 - All ticket lines for the same event share one reservation group internally.
-- Prices in the response are explicitly marked as catalogue previews. They are not a locked quote and must not be presented as a payable total.
+- Prices in the response are explicitly marked as catalogue previews and stored only in the immutable selection snapshot. The authoritative `quoteSnapshot` remains empty until the source hold is acquired. Previews are not locked quotes and must not be presented as a payable total.
 - The first slice accepts Ticketing only. A `VYBE` line returns `422 COMMERCE_DOMAIN_NOT_AVAILABLE` until its adapter is released.
 
 Success: `201 Created` for a new intent, or `200 OK` when an identical idempotent request replays an existing intent.
