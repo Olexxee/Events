@@ -51,7 +51,6 @@ function serializeOrder(order: {
     itemSnapshot: unknown;
     quantity: number;
     pricingUnit: string;
-    quoteSnapshot: unknown;
     unitAmountMinor: bigint | null;
     lineAmountMinor: bigint | null;
     currency: string;
@@ -83,12 +82,14 @@ function serializeOrder(order: {
     },
     items: order.items.map((item) => {
       const snapshot = item.itemSnapshot as Record<string, unknown>;
-      const quote = item.quoteSnapshot as Record<string, unknown> | null;
-      const preview = quote?.status === "CATALOGUE_PREVIEW"
+      const previewSnapshot = snapshot.cataloguePreview as
+        | Record<string, unknown>
+        | undefined;
+      const preview = previewSnapshot
         ? {
-            unitAmountMinor: String(quote.unitAmountMinor),
-            currency: String(quote.currency),
-            sourceVersion: Number(quote.sourceVersion)
+            unitAmountMinor: String(previewSnapshot.unitAmountMinor),
+            currency: String(previewSnapshot.currency),
+            sourceVersion: Number(previewSnapshot.sourceVersion)
           }
         : null;
       return {
