@@ -6,7 +6,9 @@ import { AppError } from "../../shared/errors/app-error.js";
 const orderInclude = {
   items: { orderBy: { lineNumber: "asc" as const } },
   reservationGroups: { orderBy: { createdAt: "asc" as const } },
-  transitions: { orderBy: [{ occurredAt: "asc" as const }, { id: "asc" as const }] }
+  transitions: {
+    orderBy: [{ occurredAt: "asc" as const }, { id: "asc" as const }]
+  }
 };
 
 export async function findByIdempotencyKey(
@@ -44,7 +46,10 @@ export async function createOrder(input: {
   return prisma.$transaction(async (tx) => {
     const order = await tx.commerceOrder.create({
       data: {
-        publicReference: `COM-${randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase()}`,
+        publicReference: `COM-${randomUUID()
+          .replace(/-/g, "")
+          .slice(0, 20)
+          .toUpperCase()}`,
         customerUserId: input.customerUserId,
         idempotencyKey: input.idempotencyKey,
         requestHash: input.requestHash,
@@ -54,7 +59,8 @@ export async function createOrder(input: {
     });
 
     const groupByEvent = new Map<string, string>();
-    for (const eventId of [...new Set(input.items.map((item) => item.eventId))]) {
+    const eventIds = [...new Set(input.items.map((item) => item.eventId))];
+    for (const eventId of eventIds) {
       const group = await tx.commerceReservationGroup.create({
         data: {
           orderId: order.id,
