@@ -42,6 +42,7 @@ CREATE TABLE "commerce_orders" (
   CONSTRAINT "commerce_orders_currency_ngn_check" CHECK ("currency" = 'NGN'),
   CONSTRAINT "commerce_orders_version_positive_check" CHECK ("version" > 0),
   CONSTRAINT "commerce_orders_request_hash_format_check" CHECK (length("request_hash") = 64 AND "request_hash" !~ '[^0-9a-f]')
+);
 CREATE UNIQUE INDEX "commerce_orders_public_reference_key" ON "commerce_orders"("public_reference");
 CREATE UNIQUE INDEX "commerce_orders_customer_idempotency_key" ON "commerce_orders"("customer_user_id", "idempotency_key");
 CREATE INDEX "commerce_orders_customer_history_idx" ON "commerce_orders"("customer_user_id", "created_at" DESC, "id" DESC);
@@ -356,7 +357,11 @@ BEGIN
 
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$ LANGUAGE plpgsql;
+
+CREATE TRIGGER commerce_reservation_groups_identity_immutable_trigger
+BEFORE UPDATE ON commerce_reservation_groups
+FOR EACH ROW EXECUTE FUNCTION commerce_guard_reservation_group_identity();
 
 CREATE TRIGGER commerce_saga_commands_group_ownership_trigger
 BEFORE INSERT OR UPDATE OF order_id, reservation_group_id
