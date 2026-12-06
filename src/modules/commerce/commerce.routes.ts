@@ -3,6 +3,7 @@ import { authenticateRequest } from "../identity/identity.authentication.js";
 import { requireAuthenticated } from "../../shared/middleware/authentication.js";
 import { validateRequest } from "../../shared/middleware/validate-request.js";
 import {
+  commerceCapabilitiesController,
   createOrderController,
   getOrderController,
   listOrdersController
@@ -16,6 +17,8 @@ import {
 export const commerceRouter = Router();
 
 commerceRouter.use(authenticateRequest, requireAuthenticated);
+
+commerceRouter.get("/commerce/capabilities", commerceCapabilitiesController);
 
 commerceRouter.post(
   "/orders",
