@@ -63,3 +63,24 @@ export const getOrderController: RequestHandler = async (req, res, next) => {
     return next(error);
   }
 };
+
+export const commerceCapabilitiesController: RequestHandler = (_req, res) => {
+  return successResponse(res, {
+    orderIntents: {
+      enabled: true,
+      domains: ["TICKETING"]
+    },
+    reservations: {
+      enabled: false,
+      reasonCode: "RESERVATION_SAGA_NOT_RELEASED"
+    },
+    fulfilment: {
+      enabled: false,
+      reasonCode: "DOMAIN_FULFILMENT_NOT_RELEASED"
+    },
+    payments: {
+      enabled: false,
+      reasonCode: "PAYMENTS_DEFERRED"
+    }
+  });
+};
