@@ -8,7 +8,9 @@ import {
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
 
-describe.skipIf(!enabled)("Commerce core persistence PostgreSQL integration", () => {
+describe.skipIf(!enabled)(
+  "Commerce core persistence PostgreSQL integration",
+  () => {
   beforeAll(async () => {
     await connectDatabase();
   });
@@ -38,7 +40,11 @@ describe.skipIf(!enabled)("Commerce core persistence PostgreSQL integration", ()
     suffix: string,
     input: {
       domain?: "TICKETING" | "VYBE";
-      sourceType?: "EVENT" | "QUANTITY_POOL" | "CAPACITY_SESSION" | "EXCLUSIVE_RESOURCE";
+      sourceType?:
+        | "EVENT"
+        | "QUANTITY_POOL"
+        | "CAPACITY_SESSION"
+        | "EXCLUSIVE_RESOURCE";
       sourceHoldReference?: string;
     } = {}
   ) {
@@ -54,7 +60,9 @@ describe.skipIf(!enabled)("Commerce core persistence PostgreSQL integration", ()
     });
   }
 
-  it("enforces customer idempotency, NGN totals and paired total snapshots", async () => {
+  it(
+    "enforces customer idempotency, NGN totals and paired total snapshots",
+    async () => {
     const { order } = await createOrder();
     await expect(
       prisma.commerceOrder.create({
@@ -108,7 +116,9 @@ describe.skipIf(!enabled)("Commerce core persistence PostgreSQL integration", ()
     ).rejects.toThrow();
   });
 
-  it("binds order items to the same order and domain as their reservation group", async () => {
+  it(
+    "binds order items to the same order and domain as their reservation group",
+    async () => {
     const first = await createOrder();
     const second = await createOrder();
     const group = await createGroup(first.order.id, first.suffix);
@@ -148,7 +158,9 @@ describe.skipIf(!enabled)("Commerce core persistence PostgreSQL integration", ()
     ).rejects.toThrow();
   });
 
-  it("enforces exact line arithmetic and immutable item snapshots", async () => {
+  it(
+    "enforces exact line arithmetic and immutable item snapshots",
+    async () => {
     const { order, suffix } = await createOrder();
     const group = await createGroup(order.id, suffix);
     const base = {
@@ -187,7 +199,9 @@ describe.skipIf(!enabled)("Commerce core persistence PostgreSQL integration", ()
     ).rejects.toThrow();
   });
 
-  it("deduplicates source holds and enforces command lease ownership", async () => {
+  it(
+    "deduplicates source holds and enforces command lease ownership",
+    async () => {
     const first = await createOrder();
     const second = await createOrder();
     const holdReference = `source-hold-${crypto.randomUUID()}`;
