@@ -28,9 +28,7 @@ export const createOrderController: RequestHandler = async (req, res, next) => {
       customerUserId: customerId(req),
       idempotencyKey,
       requestId:
-        typeof res.locals.requestId === "string"
-          ? res.locals.requestId
-          : null,
+        typeof res.locals.requestId === "string" ? res.locals.requestId : null,
       body
     });
     return successResponse(res, result, result.replayed ? 200 : 201);
@@ -59,10 +57,7 @@ export const getOrderController: RequestHandler = async (req, res, next) => {
     const { orderId } = getValidatedRequest<{
       params: { orderId: string };
     }>(res).params;
-    return successResponse(
-      res,
-      await service.getOrder(orderId, customerId(req))
-    );
+    return successResponse(res, await service.getOrder(orderId, customerId(req)));
   } catch (error) {
     return next(error);
   }
