@@ -7,6 +7,7 @@ import {
 import { createDraft, publishDraft } from "../src/modules/events/events.db.js";
 import { createTicketType } from "../src/modules/ticketing/ticketing.db.js";
 import * as commerce from "../src/modules/commerce/commerce.service.js";
+import type { CreateOrderRequest } from "../src/modules/commerce/commerce.validators.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
@@ -115,7 +116,7 @@ describe.skipIf(!enabled)("Commerce customer order PostgreSQL integration", () =
     await disconnectDatabase();
   });
 
-  function request(items = [
+  function request(items: CreateOrderRequest["items"] = [
     {
       domain: "TICKETING" as const,
       eventId,
