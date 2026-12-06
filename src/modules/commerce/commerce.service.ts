@@ -17,9 +17,7 @@ function requestDigest(input: CreateOrderRequest) {
         : `VYBE:${right.sourceType}:${right.sourceReference}`;
     return leftKey.localeCompare(rightKey);
   });
-  return createHash("sha256")
-    .update(JSON.stringify({ items }))
-    .digest("hex");
+  return createHash("sha256").update(JSON.stringify({ items })).digest("hex");
 }
 
 function assertIdempotencyReplay(
@@ -89,8 +87,7 @@ function serializeOrder(order: {
     items: order.items.map((item) => {
       const snapshot = item.itemSnapshot as Record<string, unknown>;
       const previewSnapshot = snapshot.cataloguePreview as
-        | Record<string, unknown>
-        | undefined;
+        Record<string, unknown> | undefined;
       const preview = previewSnapshot
         ? {
             unitAmountMinor: String(previewSnapshot.unitAmountMinor),
