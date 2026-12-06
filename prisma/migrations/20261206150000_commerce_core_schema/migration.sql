@@ -326,6 +326,29 @@ BEFORE INSERT OR UPDATE OF order_id, reservation_group_id, domain
 ON commerce_order_items
 FOR EACH ROW EXECUTE FUNCTION commerce_validate_order_item_group();
 
+-- Reservation identity is stable after creation; source lifecycle changes only status/version.
+CREATE FUNCTION commerce_guard_reservation_group_identity() RETURNS trigger AS $
+BEGIN
+  IF ROW(
+    OLD.order_id, OLD.domain, OLD.source_type, OLD.source_reference,
+    OLD.idempotency_key
+  ) IS DISTINCT FROM ROW(
+    NEW.order_id, NEW.domain, NEW.source_type, NEW.source_reference,
+    NEW.idempotency_key
+  ) THEN
+    RAISE EXCEPTION 'Commerce reservation group identity is immutable'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'commerce_reservation_groups_identity_immutable';
+  END IF;
+
+  RETURN NEW;
+END;
+$ LANGUAGE plpgsql;
+
+CREATE TRIGGER commerce_reservation_groups_identity_immutable_trigger
+BEFORE UPDATE ON commerce_reservation_groups
+FOR EACH ROW EXECUTE FUNCTION commerce_guard_reservation_group_identity();
+
 -- A command may only target a reservation group owned by the same order.
 CREATE FUNCTION commerce_validate_saga_command_group() RETURNS trigger AS $$
 DECLARE
@@ -397,7 +420,9 @@ BEGIN
 
   IF OLD.unit_amount_minor IS NOT NULL
      AND (NEW.unit_amount_minor IS DISTINCT FROM OLD.unit_amount_minor
-       OR NEW.line_amount_minor IS DISTINCT FROM OLD.line_amount_minor) THEN
+       OR NEW.line_amount_minor IS DISTINCT FROM OLD.line_amount_minor
+       OR NEW.quote_reference IS DISTINCT FROM OLD.quote_reference
+       OR NEW.quote_snapshot IS DISTINCT FROM OLD.quote_snapshot) THEN
     RAISE EXCEPTION 'Commerce order item price snapshot is immutable'
       USING ERRCODE = '23514',
             CONSTRAINT = 'commerce_order_items_price_immutable';
@@ -427,3 +452,7 @@ FOR EACH ROW EXECUTE FUNCTION commerce_prevent_order_transition_mutation();
 ALTER TABLE commerce_order_transitions
   ADD CONSTRAINT commerce_order_transitions_initial_state_check
   CHECK (from_status IS NOT NULL OR to_status = 'CREATED');
+
+CREATE UNIQUE INDEX commerce_order_transitions_single_initial_idx
+  ON commerce_order_transitions(order_id)
+  WHERE from_status IS NULL;
