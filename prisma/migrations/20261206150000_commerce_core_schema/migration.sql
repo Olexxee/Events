@@ -237,6 +237,30 @@ CREATE TRIGGER commerce_reservation_groups_identity_immutable_trigger
 BEFORE UPDATE ON commerce_reservation_groups
 FOR EACH ROW EXECUTE FUNCTION commerce_guard_reservation_group_identity();
 
+CREATE FUNCTION commerce_validate_saga_command_group() RETURNS trigger AS $
+DECLARE
+  group_order_id UUID;
+BEGIN
+  IF NEW.reservation_group_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT order_id
+    INTO group_order_id
+    FROM commerce_reservation_groups
+    WHERE id = NEW.reservation_group_id
+    FOR KEY SHARE;
+
+  IF group_order_id IS NULL OR group_order_id <> NEW.order_id THEN
+    RAISE EXCEPTION 'Commerce saga command reservation group mismatch'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'commerce_saga_commands_group_ownership_check';
+  END IF;
+
+  RETURN NEW;
+END;
+$ LANGUAGE plpgsql;
+
 CREATE TRIGGER commerce_saga_commands_group_ownership_trigger
 BEFORE INSERT OR UPDATE OF order_id, reservation_group_id
 ON commerce_saga_commands
