@@ -18,7 +18,9 @@ describe("credentialed CORS policy", () => {
       "https://events.example.com"
     );
     expect(response.headers["access-control-allow-credentials"]).toBe("true");
-    expect(response.headers["access-control-expose-headers"]).toContain("X-Request-Id");
+    expect(response.headers["access-control-expose-headers"]).toContain(
+      "X-Request-Id"
+    );
     expect(response.headers.vary).toContain("Origin");
   });
 
