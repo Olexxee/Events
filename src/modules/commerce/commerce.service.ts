@@ -63,7 +63,6 @@ function serializeOrder(order: {
     sourceType: string;
     status: string;
     expiresAt: Date | null;
-    lastErrorCode: string | null;
   }[];
   transitions?: {
     fromStatus: string | null;
@@ -119,8 +118,7 @@ function serializeOrder(order: {
             domain: group.domain,
             sourceType: group.sourceType,
             status: group.status,
-            expiresAt: group.expiresAt?.toISOString() ?? null,
-            errorCode: group.lastErrorCode
+            expiresAt: group.expiresAt?.toISOString() ?? null
           }))
         }
       : {}),
