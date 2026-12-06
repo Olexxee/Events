@@ -517,6 +517,7 @@ model User {
   vybeCategoryActivations             VybeCategoryActivation[]                @relation("VybeCategoryActivationActor")
   eventAccessRequestsDecided          EventAccessRequest[]                    @relation("EventAccessRequestDecider")
   eventAccessGrantsRevoked            EventAccessGrant[]                      @relation("EventAccessGrantRevoker")
+  commerceOrders                      CommerceOrder[]
 
   @@index([status, createdAt])
   @@map("users")
@@ -1891,4 +1892,221 @@ model VybeInventoryEvidence {
   @@index([organizationId, resourceType, resourceId, status])
   @@index([resourceType, resourceId, evidencePurpose, status])
   @@map("vybe_inventory_evidence")
+}
+
+
+enum CommerceDomain {
+  TICKETING
+  VYBE
+
+  @@map("commerce_domain")
+}
+
+enum CommerceOrderStatus {
+  CREATED
+  RESERVING
+  RESERVED
+  FULFILMENT_PENDING
+  CONFIRMED
+  COMPENSATING
+  PARTIALLY_FULFILLED
+  FAILED
+  CANCELLED
+  EXPIRED
+
+  @@map("commerce_order_status")
+}
+
+enum CommerceOrderItemStatus {
+  PENDING_RESERVATION
+  RESERVED
+  FULFILMENT_PENDING
+  FULFILLED
+  RELEASED
+  FAILED
+
+  @@map("commerce_order_item_status")
+}
+
+enum CommerceReservationSourceType {
+  EVENT
+  QUANTITY_POOL
+  CAPACITY_SESSION
+  EXCLUSIVE_RESOURCE
+
+  @@map("commerce_reservation_source_type")
+}
+
+enum CommerceReservationStatus {
+  PENDING
+  RESERVING
+  RESERVED
+  RELEASE_REQUESTED
+  RELEASED
+  CONSUMPTION_REQUESTED
+  CONSUMED
+  EXPIRED
+  FAILED
+  COMPENSATION_REQUIRED
+
+  @@map("commerce_reservation_status")
+}
+
+enum CommerceSagaCommandType {
+  RESERVE
+  RELEASE
+  FULFIL
+  RECONCILE
+  EXPIRE
+
+  @@map("commerce_saga_command_type")
+}
+
+enum CommerceSagaCommandStatus {
+  PENDING
+  PROCESSING
+  RETRY
+  COMPLETED
+  DEAD_LETTER
+
+  @@map("commerce_saga_command_status")
+}
+
+enum CommercePricingUnit {
+  TICKET
+  ITEM
+  SESSION
+  RESOURCE
+
+  @@map("commerce_pricing_unit")
+}
+
+model CommerceOrder {
+  id              String              @id @default(uuid()) @db.Uuid
+  publicReference String              @unique(map: "commerce_orders_public_reference_key") @map("public_reference") @db.VarChar(32)
+  customerUserId  String              @map("customer_user_id") @db.Uuid
+  status          CommerceOrderStatus @default(CREATED)
+  idempotencyKey  String              @map("idempotency_key") @db.VarChar(128)
+  requestHash     String              @map("request_hash") @db.Char(64)
+  currency        String              @default("NGN") @db.Char(3)
+  subtotalMinor   BigInt?             @map("subtotal_minor")
+  totalMinor      BigInt?             @map("total_minor")
+  expiresAt       DateTime?           @map("expires_at") @db.Timestamptz(6)
+  version         Int                 @default(1)
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  confirmedAt     DateTime?           @map("confirmed_at") @db.Timestamptz(6)
+  cancelledAt     DateTime?           @map("cancelled_at") @db.Timestamptz(6)
+  completedAt     DateTime?           @map("completed_at") @db.Timestamptz(6)
+  customer        User                @relation(fields: [customerUserId], references: [id], onDelete: Restrict)
+  items            CommerceOrderItem[]
+  reservationGroups CommerceReservationGroup[]
+  commands         CommerceSagaCommand[]
+  transitions      CommerceOrderTransition[]
+
+  @@unique([customerUserId, idempotencyKey], map: "commerce_orders_customer_idempotency_key")
+  @@index([customerUserId, createdAt(sort: Desc), id(sort: Desc)], map: "commerce_orders_customer_history_idx")
+  @@index([status, expiresAt], map: "commerce_orders_status_expiry_idx")
+  @@map("commerce_orders")
+}
+
+model CommerceOrderItem {
+  id                  String                  @id @default(uuid()) @db.Uuid
+  orderId             String                  @map("order_id") @db.Uuid
+  reservationGroupId  String                  @map("reservation_group_id") @db.Uuid
+  lineNumber          Int                     @map("line_number")
+  domain              CommerceDomain
+  sellableType        String                  @map("sellable_type") @db.VarChar(60)
+  sourceReference     String                  @map("source_reference") @db.VarChar(180)
+  sourceVersion       Int?                    @map("source_version")
+  titleSnapshot       String                  @map("title_snapshot") @db.VarChar(180)
+  itemSnapshot        Json                    @map("item_snapshot")
+  quantity            Int
+  pricingUnit         CommercePricingUnit     @map("pricing_unit")
+  quoteReference      String?                 @map("quote_reference") @db.VarChar(180)
+  quoteSnapshot       Json?                   @map("quote_snapshot")
+  unitAmountMinor     BigInt?                 @map("unit_amount_minor")
+  lineAmountMinor     BigInt?                 @map("line_amount_minor")
+  currency            String                  @default("NGN") @db.Char(3)
+  status              CommerceOrderItemStatus @default(PENDING_RESERVATION)
+  createdAt           DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  order               CommerceOrder           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  reservationGroup    CommerceReservationGroup @relation(fields: [reservationGroupId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, lineNumber], map: "commerce_order_items_order_line_key")
+  @@index([orderId, status, lineNumber], map: "commerce_order_items_order_status_line_idx")
+  @@index([reservationGroupId, status], map: "commerce_order_items_group_status_idx")
+  @@map("commerce_order_items")
+}
+
+model CommerceReservationGroup {
+  id                 String                   @id @default(uuid()) @db.Uuid
+  orderId            String                   @map("order_id") @db.Uuid
+  domain             CommerceDomain
+  sourceType         CommerceReservationSourceType @map("source_type")
+  sourceReference    String                   @map("source_reference") @db.VarChar(180)
+  sourceHoldReference String?                 @map("source_hold_reference") @db.VarChar(180)
+  idempotencyKey     String                   @unique(map: "commerce_reservation_groups_idempotency_key") @map("idempotency_key") @db.VarChar(160)
+  status             CommerceReservationStatus @default(PENDING)
+  expiresAt          DateTime?                @map("expires_at") @db.Timestamptz(6)
+  lastErrorCode      String?                  @map("last_error_code") @db.VarChar(100)
+  version            Int                      @default(1)
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  order              CommerceOrder            @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  items              CommerceOrderItem[]
+  commands           CommerceSagaCommand[]
+
+  @@unique([orderId, domain, sourceType, sourceReference], map: "commerce_reservation_groups_order_source_key")
+  @@index([orderId, status], map: "commerce_reservation_groups_order_status_idx")
+  @@index([status, expiresAt], map: "commerce_reservation_groups_status_expiry_idx")
+  @@map("commerce_reservation_groups")
+}
+
+model CommerceSagaCommand {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  orderId            String                    @map("order_id") @db.Uuid
+  reservationGroupId String?                   @map("reservation_group_id") @db.Uuid
+  commandType        CommerceSagaCommandType    @map("command_type")
+  idempotencyKey     String                    @unique(map: "commerce_saga_commands_idempotency_key") @map("idempotency_key") @db.VarChar(180)
+  status             CommerceSagaCommandStatus @default(PENDING)
+  payload            Json
+  resultSnapshot     Json?                     @map("result_snapshot")
+  attempts           Int                       @default(0)
+  maxAttempts        Int                       @default(8) @map("max_attempts")
+  availableAt        DateTime                  @default(now()) @map("available_at") @db.Timestamptz(6)
+  leaseToken         String?                   @map("lease_token") @db.Uuid
+  leaseExpiresAt     DateTime?                 @map("lease_expires_at") @db.Timestamptz(6)
+  lastErrorCode      String?                   @map("last_error_code") @db.VarChar(100)
+  completedAt        DateTime?                 @map("completed_at") @db.Timestamptz(6)
+  failedAt           DateTime?                 @map("failed_at") @db.Timestamptz(6)
+  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  order              CommerceOrder             @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  reservationGroup   CommerceReservationGroup? @relation(fields: [reservationGroupId], references: [id], onDelete: Restrict)
+
+  @@index([status, availableAt, createdAt], map: "commerce_saga_commands_claim_idx")
+  @@index([status, leaseExpiresAt], map: "commerce_saga_commands_reclaim_idx")
+  @@index([orderId, createdAt], map: "commerce_saga_commands_order_created_idx")
+  @@index([reservationGroupId, status], map: "commerce_saga_commands_group_status_idx")
+  @@map("commerce_saga_commands")
+}
+
+model CommerceOrderTransition {
+  id          String              @id @default(uuid()) @db.Uuid
+  orderId     String              @map("order_id") @db.Uuid
+  fromStatus  CommerceOrderStatus? @map("from_status")
+  toStatus    CommerceOrderStatus @map("to_status")
+  reasonCode  String              @map("reason_code") @db.VarChar(100)
+  actorType   String              @map("actor_type") @db.VarChar(40)
+  actorId     String?             @map("actor_id") @db.VarChar(180)
+  requestId   String?             @map("request_id") @db.VarChar(100)
+  metadata    Json                @default("{}")
+  occurredAt  DateTime            @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  order       CommerceOrder       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, occurredAt, id], map: "commerce_order_transitions_order_history_idx")
+  @@index([toStatus, occurredAt], map: "commerce_order_transitions_status_time_idx")
+  @@map("commerce_order_transitions")
 }
