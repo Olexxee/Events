@@ -29,10 +29,7 @@ export const createOrderSchema = z.object({
     .object({
       items: z
         .array(
-          z.discriminatedUnion("domain", [
-            ticketingLineSchema,
-            vybeLineSchema
-          ])
+          z.discriminatedUnion("domain", [ticketingLineSchema, vybeLineSchema])
         )
         .min(1)
         .max(20)
