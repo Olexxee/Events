@@ -85,16 +85,15 @@ export async function createOrder(input: {
           admissionClass: item.admissionClass,
           benefits: item.benefits as Prisma.InputJsonValue,
           transferable: item.transferable,
-          sourceVersion: item.sourceVersion
+          sourceVersion: item.sourceVersion,
+          cataloguePreview: {
+            unitAmountMinor: item.unitAmountMinor,
+            currency: item.currency,
+            sourceVersion: item.sourceVersion
+          }
         } as Prisma.InputJsonValue,
         quantity: item.quantity,
         pricingUnit: "TICKET",
-        quoteSnapshot: {
-          status: "CATALOGUE_PREVIEW",
-          unitAmountMinor: item.unitAmountMinor,
-          currency: item.currency,
-          sourceVersion: item.sourceVersion
-        },
         currency: item.currency
       }))
     });
