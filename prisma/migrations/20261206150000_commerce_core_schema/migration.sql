@@ -456,3 +456,99 @@ ALTER TABLE commerce_order_transitions
 CREATE UNIQUE INDEX commerce_order_transitions_single_initial_idx
   ON commerce_order_transitions(order_id)
   WHERE from_status IS NULL;
+
+
+-- Customer idempotency and the public reference are immutable identities.
+-- Authoritative order totals may be populated once, then remain fixed.
+CREATE FUNCTION commerce_guard_order_identity() RETURNS trigger AS $$
+BEGIN
+  IF ROW(
+    OLD.public_reference, OLD.customer_user_id, OLD.idempotency_key,
+    OLD.request_hash, OLD.currency, OLD.created_at
+  ) IS DISTINCT FROM ROW(
+    NEW.public_reference, NEW.customer_user_id, NEW.idempotency_key,
+    NEW.request_hash, NEW.currency, NEW.created_at
+  ) THEN
+    RAISE EXCEPTION 'Commerce order identity is immutable'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'commerce_orders_identity_immutable';
+  END IF;
+
+  IF OLD.subtotal_minor IS NOT NULL
+     AND (NEW.subtotal_minor IS DISTINCT FROM OLD.subtotal_minor
+       OR NEW.total_minor IS DISTINCT FROM OLD.total_minor) THEN
+    RAISE EXCEPTION 'Commerce order totals are immutable once finalized'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'commerce_orders_totals_immutable';
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER commerce_orders_identity_immutable_trigger
+BEFORE UPDATE ON commerce_orders
+FOR EACH ROW EXECUTE FUNCTION commerce_guard_order_identity();
+
+-- Source hold identity and expiry are recorded once and cannot be swapped later.
+CREATE OR REPLACE FUNCTION commerce_guard_reservation_group_identity() RETURNS trigger AS $$
+BEGIN
+  IF ROW(
+    OLD.order_id, OLD.domain, OLD.source_type, OLD.source_reference,
+    OLD.idempotency_key
+  ) IS DISTINCT FROM ROW(
+    NEW.order_id, NEW.domain, NEW.source_type, NEW.source_reference,
+    NEW.idempotency_key
+  ) THEN
+    RAISE EXCEPTION 'Commerce reservation group identity is immutable'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'commerce_reservation_groups_identity_immutable';
+  END IF;
+
+  IF OLD.source_hold_reference IS NOT NULL
+     AND NEW.source_hold_reference IS DISTINCT FROM OLD.source_hold_reference THEN
+    RAISE EXCEPTION 'Commerce source hold reference is immutable'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'commerce_reservation_groups_hold_reference_immutable';
+  END IF;
+
+  IF OLD.expires_at IS NOT NULL
+     AND NEW.expires_at IS DISTINCT FROM OLD.expires_at THEN
+    RAISE EXCEPTION 'Commerce source hold expiry is immutable'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'commerce_reservation_groups_hold_expiry_immutable';
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- The command request is immutable; only execution/lease/result state evolves.
+CREATE FUNCTION commerce_guard_saga_command_identity() RETURNS trigger AS $$
+BEGIN
+  IF ROW(
+    OLD.order_id, OLD.reservation_group_id, OLD.command_type,
+    OLD.idempotency_key, OLD.payload, OLD.max_attempts, OLD.created_at
+  ) IS DISTINCT FROM ROW(
+    NEW.order_id, NEW.reservation_group_id, NEW.command_type,
+    NEW.idempotency_key, NEW.payload, NEW.max_attempts, NEW.created_at
+  ) THEN
+    RAISE EXCEPTION 'Commerce saga command identity and payload are immutable'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'commerce_saga_commands_identity_immutable';
+  END IF;
+
+  IF OLD.result_snapshot IS NOT NULL
+     AND NEW.result_snapshot IS DISTINCT FROM OLD.result_snapshot THEN
+    RAISE EXCEPTION 'Commerce saga command result is immutable'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'commerce_saga_commands_result_immutable';
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER commerce_saga_commands_identity_immutable_trigger
+BEFORE UPDATE ON commerce_saga_commands
+FOR EACH ROW EXECUTE FUNCTION commerce_guard_saga_command_identity();
