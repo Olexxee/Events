@@ -98,6 +98,7 @@ function serializeOrder(order: {
         domain: item.domain,
         sellableType: item.sellableType,
         sourceReference: item.sourceReference,
+        eventId: typeof snapshot.eventId === "string" ? snapshot.eventId : null,
         title: item.titleSnapshot,
         description: typeof snapshot.description === "string"
           ? snapshot.description
@@ -216,6 +217,13 @@ export async function createOrder(input: {
         "TICKET_QUANTITY_UNAVAILABLE",
         "There is not enough ticket inventory for the selected quantity",
         409
+      );
+    }
+    if (ticketType.currentVersion.currency !== "NGN") {
+      throw new AppError(
+        "COMMERCE_CURRENCY_NOT_SUPPORTED",
+        "Only NGN ticket prices are supported in this Commerce release",
+        422
       );
     }
     return {
