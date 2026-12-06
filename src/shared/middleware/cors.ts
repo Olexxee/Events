@@ -26,8 +26,9 @@ export function corsMiddleware(allowedOrigins: string[]): RequestHandler {
       );
       res.setHeader(
         "Access-Control-Allow-Headers",
-        "Content-Type, Authorization, X-Request-Id"
+        "Content-Type, Authorization, X-Request-Id, Idempotency-Key"
       );
+      res.setHeader("Access-Control-Expose-Headers", "X-Request-Id");
       res.setHeader("Vary", "Origin");
     } else if (origin) {
       return res.status(403).json({

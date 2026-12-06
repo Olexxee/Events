@@ -10,6 +10,7 @@ import { organizersRouter } from "./modules/organizers/organizers.routes.js";
 import { eventsRouter } from "./modules/events/events.routes.js";
 import { eventAccessRouter } from "./modules/event-access/event-access.routes.js";
 import { ticketingRouter } from "./modules/ticketing/ticketing.routes.js";
+import { commerceRouter } from "./modules/commerce/commerce.routes.js";
 import { vybeProviderRouter } from "./modules/vybe-provider/vybe-provider.routes.js";
 import { vybeCatalogueRouter } from "./modules/vybe-catalogue/vybe-catalogue.routes.js";
 import { vybeInventoryRouter } from "./modules/vybe-inventory/vybe-inventory.routes.js";
@@ -45,6 +46,7 @@ export function createApp(dependencies: AppDependencies = {}): Express {
   app.use(prefix, eventsRouter);
   app.use(prefix, eventAccessRouter);
   app.use(prefix, ticketingRouter);
+  app.use(prefix, commerceRouter);
   app.use(prefix, vybeProviderRouter);
   app.use(prefix, vybeCatalogueRouter);
   app.use(prefix, vybeInventoryRouter);

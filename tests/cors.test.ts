@@ -18,6 +18,9 @@ describe("credentialed CORS policy", () => {
       "https://events.example.com"
     );
     expect(response.headers["access-control-allow-credentials"]).toBe("true");
+    expect(response.headers["access-control-expose-headers"]).toContain(
+      "X-Request-Id"
+    );
     expect(response.headers.vary).toContain("Origin");
   });
 
@@ -39,6 +42,9 @@ describe("credentialed CORS policy", () => {
     expect(allowed.status).toBe(204);
     expect(allowed.headers["access-control-allow-origin"]).toBe(
       "https://events.example.com"
+    );
+    expect(allowed.headers["access-control-allow-headers"]).toContain(
+      "Idempotency-Key"
     );
 
     const denied = await request(app)
