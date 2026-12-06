@@ -41,10 +41,7 @@ describe.skipIf(!enabled)(
       input: {
         domain?: "TICKETING" | "VYBE";
         sourceType?:
-          | "EVENT"
-          | "QUANTITY_POOL"
-          | "CAPACITY_SESSION"
-          | "EXCLUSIVE_RESOURCE";
+          "EVENT" | "QUANTITY_POOL" | "CAPACITY_SESSION" | "EXCLUSIVE_RESOURCE";
         sourceHoldReference?: string;
       } = {}
     ) {
@@ -60,52 +57,49 @@ describe.skipIf(!enabled)(
       });
     }
 
-    it(
-      "enforces customer idempotency, NGN totals and paired total snapshots",
-      async () => {
-        const { order } = await createOrder();
-        await expect(
-          prisma.commerceOrder.create({
-            data: {
-              publicReference: `COM-DUP-${crypto.randomUUID().slice(0, 8)}`,
-              customerUserId: order.customerUserId,
-              idempotencyKey: order.idempotencyKey,
-              requestHash: "a".repeat(64)
-            }
-          })
-        ).rejects.toThrow();
+    it("enforces customer idempotency, NGN totals and paired total snapshots", async () => {
+      const { order } = await createOrder();
+      await expect(
+        prisma.commerceOrder.create({
+          data: {
+            publicReference: `COM-DUP-${crypto.randomUUID().slice(0, 8)}`,
+            customerUserId: order.customerUserId,
+            idempotencyKey: order.idempotencyKey,
+            requestHash: "a".repeat(64)
+          }
+        })
+      ).rejects.toThrow();
 
-        await expect(
-          prisma.commerceOrder.update({
-            where: { id: order.id },
-            data: { subtotalMinor: 100n }
-          })
-        ).rejects.toThrow();
-
-        await prisma.commerceOrder.update({
+      await expect(
+        prisma.commerceOrder.update({
           where: { id: order.id },
-          data: { subtotalMinor: 100n, totalMinor: 100n }
-        });
-        await expect(
-          prisma.commerceOrder.update({
-            where: { id: order.id },
-            data: { currency: "USD" }
-          })
-        ).rejects.toThrow();
-        await expect(
-          prisma.commerceOrder.update({
-            where: { id: order.id },
-            data: { requestHash: "b".repeat(64) }
-          })
-        ).rejects.toThrow();
-        await expect(
-          prisma.commerceOrder.update({
-            where: { id: order.id },
-            data: { subtotalMinor: 101n, totalMinor: 101n }
-          })
-        ).rejects.toThrow();
-      }
-    );
+          data: { subtotalMinor: 100n }
+        })
+      ).rejects.toThrow();
+
+      await prisma.commerceOrder.update({
+        where: { id: order.id },
+        data: { subtotalMinor: 100n, totalMinor: 100n }
+      });
+      await expect(
+        prisma.commerceOrder.update({
+          where: { id: order.id },
+          data: { currency: "USD" }
+        })
+      ).rejects.toThrow();
+      await expect(
+        prisma.commerceOrder.update({
+          where: { id: order.id },
+          data: { requestHash: "b".repeat(64) }
+        })
+      ).rejects.toThrow();
+      await expect(
+        prisma.commerceOrder.update({
+          where: { id: order.id },
+          data: { subtotalMinor: 101n, totalMinor: 101n }
+        })
+      ).rejects.toThrow();
+    });
 
     it("rejects unsupported domain/source combinations", async () => {
       const { order, suffix } = await createOrder();
@@ -117,157 +111,148 @@ describe.skipIf(!enabled)(
       ).rejects.toThrow();
     });
 
-    it(
-      "binds order items to the same order and domain as their reservation group",
-      async () => {
-        const first = await createOrder();
-        const second = await createOrder();
-        const group = await createGroup(first.order.id, first.suffix);
+    it("binds order items to the same order and domain as their reservation group", async () => {
+      const first = await createOrder();
+      const second = await createOrder();
+      const group = await createGroup(first.order.id, first.suffix);
 
-        await expect(
-          prisma.commerceOrderItem.create({
-            data: {
-              orderId: second.order.id,
-              reservationGroupId: group.id,
-              lineNumber: 1,
-              domain: "TICKETING",
-              sellableType: "TICKET_TYPE",
-              sourceReference: "ticket-type-1",
-              titleSnapshot: "General admission",
-              itemSnapshot: { name: "General admission" },
-              quantity: 1,
-              pricingUnit: "TICKET"
-            }
-          })
-        ).rejects.toThrow();
+      await expect(
+        prisma.commerceOrderItem.create({
+          data: {
+            orderId: second.order.id,
+            reservationGroupId: group.id,
+            lineNumber: 1,
+            domain: "TICKETING",
+            sellableType: "TICKET_TYPE",
+            sourceReference: "ticket-type-1",
+            titleSnapshot: "General admission",
+            itemSnapshot: { name: "General admission" },
+            quantity: 1,
+            pricingUnit: "TICKET"
+          }
+        })
+      ).rejects.toThrow();
 
-        await expect(
-          prisma.commerceOrderItem.create({
-            data: {
-              orderId: first.order.id,
-              reservationGroupId: group.id,
-              lineNumber: 1,
-              domain: "VYBE",
-              sellableType: "EXPERIENCE",
-              sourceReference: "offering-1",
-              titleSnapshot: "Dinner",
-              itemSnapshot: { name: "Dinner" },
-              quantity: 1,
-              pricingUnit: "ITEM"
-            }
-          })
-        ).rejects.toThrow();
-      }
-    );
+      await expect(
+        prisma.commerceOrderItem.create({
+          data: {
+            orderId: first.order.id,
+            reservationGroupId: group.id,
+            lineNumber: 1,
+            domain: "VYBE",
+            sellableType: "EXPERIENCE",
+            sourceReference: "offering-1",
+            titleSnapshot: "Dinner",
+            itemSnapshot: { name: "Dinner" },
+            quantity: 1,
+            pricingUnit: "ITEM"
+          }
+        })
+      ).rejects.toThrow();
+    });
 
-    it(
-      "enforces exact line arithmetic and immutable item snapshots",
-      async () => {
-        const { order, suffix } = await createOrder();
-        const group = await createGroup(order.id, suffix);
-        const base = {
-          orderId: order.id,
-          reservationGroupId: group.id,
-          lineNumber: 1,
-          domain: "TICKETING" as const,
-          sellableType: "TICKET_TYPE",
-          sourceReference: "ticket-type-1",
-          titleSnapshot: "General admission",
-          itemSnapshot: { name: "General admission" },
-          quantity: 2,
-          pricingUnit: "TICKET" as const
-        };
+    it("enforces exact line arithmetic and immutable item snapshots", async () => {
+      const { order, suffix } = await createOrder();
+      const group = await createGroup(order.id, suffix);
+      const base = {
+        orderId: order.id,
+        reservationGroupId: group.id,
+        lineNumber: 1,
+        domain: "TICKETING" as const,
+        sellableType: "TICKET_TYPE",
+        sourceReference: "ticket-type-1",
+        titleSnapshot: "General admission",
+        itemSnapshot: { name: "General admission" },
+        quantity: 2,
+        pricingUnit: "TICKET" as const
+      };
 
-        await expect(
-          prisma.commerceOrderItem.create({
-            data: { ...base, unitAmountMinor: 100n, lineAmountMinor: 199n }
-          })
-        ).rejects.toThrow();
+      await expect(
+        prisma.commerceOrderItem.create({
+          data: { ...base, unitAmountMinor: 100n, lineAmountMinor: 199n }
+        })
+      ).rejects.toThrow();
 
-        const item = await prisma.commerceOrderItem.create({
-          data: { ...base, unitAmountMinor: 100n, lineAmountMinor: 200n }
-        });
-        await expect(
-          prisma.commerceOrderItem.update({
-            where: { id: item.id },
-            data: { titleSnapshot: "Changed title" }
-          })
-        ).rejects.toThrow();
-        await expect(
-          prisma.commerceOrderItem.update({
-            where: { id: item.id },
-            data: { unitAmountMinor: 101n, lineAmountMinor: 202n }
-          })
-        ).rejects.toThrow();
-      }
-    );
+      const item = await prisma.commerceOrderItem.create({
+        data: { ...base, unitAmountMinor: 100n, lineAmountMinor: 200n }
+      });
+      await expect(
+        prisma.commerceOrderItem.update({
+          where: { id: item.id },
+          data: { titleSnapshot: "Changed title" }
+        })
+      ).rejects.toThrow();
+      await expect(
+        prisma.commerceOrderItem.update({
+          where: { id: item.id },
+          data: { unitAmountMinor: 101n, lineAmountMinor: 202n }
+        })
+      ).rejects.toThrow();
+    });
 
-    it(
-      "deduplicates source holds and enforces command lease ownership",
-      async () => {
-        const first = await createOrder();
-        const second = await createOrder();
-        const holdReference = `source-hold-${crypto.randomUUID()}`;
-        const firstGroup = await createGroup(first.order.id, first.suffix, {
+    it("deduplicates source holds and enforces command lease ownership", async () => {
+      const first = await createOrder();
+      const second = await createOrder();
+      const holdReference = `source-hold-${crypto.randomUUID()}`;
+      const firstGroup = await createGroup(first.order.id, first.suffix, {
+        sourceHoldReference: holdReference
+      });
+      await expect(
+        prisma.commerceReservationGroup.update({
+          where: { id: firstGroup.id },
+          data: { sourceHoldReference: `${holdReference}-replacement` }
+        })
+      ).rejects.toThrow();
+
+      await expect(
+        createGroup(second.order.id, second.suffix, {
           sourceHoldReference: holdReference
-        });
-        await expect(
-          prisma.commerceReservationGroup.update({
-            where: { id: firstGroup.id },
-            data: { sourceHoldReference: `${holdReference}-replacement` }
-          })
-        ).rejects.toThrow();
+        })
+      ).rejects.toThrow();
 
-        await expect(
-          createGroup(second.order.id, second.suffix, {
-            sourceHoldReference: holdReference
-          })
-        ).rejects.toThrow();
-
-        await expect(
-          prisma.commerceSagaCommand.create({
-            data: {
-              orderId: first.order.id,
-              reservationGroupId: firstGroup.id,
-              commandType: "RESERVE",
-              idempotencyKey: `command-invalid-${first.suffix}`,
-              status: "PROCESSING",
-              payload: { sourceReference: "ticket-type-1" }
-            }
-          })
-        ).rejects.toThrow();
-
-        const command = await prisma.commerceSagaCommand.create({
+      await expect(
+        prisma.commerceSagaCommand.create({
           data: {
             orderId: first.order.id,
             reservationGroupId: firstGroup.id,
             commandType: "RESERVE",
-            idempotencyKey: `command-valid-${first.suffix}`,
+            idempotencyKey: `command-invalid-${first.suffix}`,
             status: "PROCESSING",
-            payload: { sourceReference: "ticket-type-1" },
-            leaseToken: crypto.randomUUID(),
-            leaseExpiresAt: new Date(Date.now() + 60_000)
+            payload: { sourceReference: "ticket-type-1" }
           }
-        });
+        })
+      ).rejects.toThrow();
 
-        await expect(
-          prisma.commerceSagaCommand.update({
-            where: { id: command.id },
-            data: { payload: { sourceReference: "different-source" } }
-          })
-        ).rejects.toThrow();
+      const command = await prisma.commerceSagaCommand.create({
+        data: {
+          orderId: first.order.id,
+          reservationGroupId: firstGroup.id,
+          commandType: "RESERVE",
+          idempotencyKey: `command-valid-${first.suffix}`,
+          status: "PROCESSING",
+          payload: { sourceReference: "ticket-type-1" },
+          leaseToken: crypto.randomUUID(),
+          leaseExpiresAt: new Date(Date.now() + 60_000)
+        }
+      });
 
-        await prisma.commerceSagaCommand.update({
+      await expect(
+        prisma.commerceSagaCommand.update({
           where: { id: command.id },
-          data: {
-            status: "COMPLETED",
-            leaseToken: null,
-            leaseExpiresAt: null,
-            completedAt: new Date()
-          }
-        });
-      }
-    );
+          data: { payload: { sourceReference: "different-source" } }
+        })
+      ).rejects.toThrow();
+
+      await prisma.commerceSagaCommand.update({
+        where: { id: command.id },
+        data: {
+          status: "COMPLETED",
+          leaseToken: null,
+          leaseExpiresAt: null,
+          completedAt: new Date()
+        }
+      });
+    });
 
     it("keeps order transition history append-only", async () => {
       const { order } = await createOrder();
