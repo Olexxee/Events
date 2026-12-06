@@ -7,19 +7,25 @@ import type { CreateOrderRequest } from "./commerce.validators.js";
 
 function requestDigest(input: CreateOrderRequest) {
   const items = [...input.items].sort((left, right) => {
-    const leftKey = left.domain === "TICKETING"
-      ? `TICKETING:${left.eventId}:${left.ticketTypeId}`
-      : `VYBE:${left.sourceType}:${left.sourceReference}`;
-    const rightKey = right.domain === "TICKETING"
-      ? `TICKETING:${right.eventId}:${right.ticketTypeId}`
-      : `VYBE:${right.sourceType}:${right.sourceReference}`;
+    const leftKey =
+      left.domain === "TICKETING"
+        ? `TICKETING:${left.eventId}:${left.ticketTypeId}`
+        : `VYBE:${left.sourceType}:${left.sourceReference}`;
+    const rightKey =
+      right.domain === "TICKETING"
+        ? `TICKETING:${right.eventId}:${right.ticketTypeId}`
+        : `VYBE:${right.sourceType}:${right.sourceReference}`;
     return leftKey.localeCompare(rightKey);
   });
-  return createHash("sha256").update(JSON.stringify({ items })).digest("hex");
+  return createHash("sha256")
+    .update(JSON.stringify({ items }))
+    .digest("hex");
 }
 
 function assertIdempotencyReplay(
-  existing: NonNullable<Awaited<ReturnType<typeof repository.findByIdempotencyKey>>>,
+  existing: NonNullable<
+    Awaited<ReturnType<typeof repository.findByIdempotencyKey>>
+  >,
   requestHash: string
 ) {
   if (existing.requestHash !== requestHash) {
@@ -100,9 +106,10 @@ function serializeOrder(order: {
         sourceReference: item.sourceReference,
         eventId: typeof snapshot.eventId === "string" ? snapshot.eventId : null,
         title: item.titleSnapshot,
-        description: typeof snapshot.description === "string"
-          ? snapshot.description
-          : null,
+        description:
+          typeof snapshot.description === "string"
+            ? snapshot.description
+            : null,
         quantity: item.quantity,
         pricingUnit: item.pricingUnit,
         cataloguePreview: preview,
@@ -164,11 +171,13 @@ export async function createOrder(input: {
     );
   }
 
-  const eventIds = [...new Set(
-    input.body.items.map((item) =>
-      item.domain === "TICKETING" ? item.eventId : ""
+  const eventIds = [
+    ...new Set(
+      input.body.items.map((item) =>
+        item.domain === "TICKETING" ? item.eventId : ""
+      )
     )
-  )];
+  ];
   const catalogues = await Promise.all(
     eventIds.map(async (eventId) => ({
       eventId,
@@ -181,7 +190,9 @@ export async function createOrder(input: {
   const ticketTypesByEvent = new Map(
     catalogues.map((catalogue) => [
       catalogue.eventId,
-      new Map(catalogue.ticketTypes.map((ticketType) => [ticketType.id, ticketType]))
+      new Map(
+        catalogue.ticketTypes.map((ticketType) => [ticketType.id, ticketType])
+      )
     ])
   );
 
@@ -193,7 +204,9 @@ export async function createOrder(input: {
         422
       );
     }
-    const ticketType = ticketTypesByEvent.get(item.eventId)?.get(item.ticketTypeId);
+    const ticketType = ticketTypesByEvent
+      .get(item.eventId)
+      ?.get(item.ticketTypeId);
     if (!ticketType) {
       throw new AppError(
         "TICKET_TYPE_NOT_FOUND",
@@ -282,7 +295,9 @@ export async function listOrders(input: {
 }
 
 export async function getOrder(orderId: string, customerUserId: string) {
-  return { order: serializeOrder(
-    await repository.getCustomerOrder(orderId, customerUserId)
-  ) };
+  return {
+    order: serializeOrder(
+      await repository.getCustomerOrder(orderId, customerUserId)
+    )
+  };
 }
