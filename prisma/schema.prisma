@@ -1994,7 +1994,7 @@ model CommerceOrder {
   expiresAt       DateTime?           @map("expires_at") @db.Timestamptz(6)
   version         Int                 @default(1)
   createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   confirmedAt     DateTime?           @map("confirmed_at") @db.Timestamptz(6)
   cancelledAt     DateTime?           @map("cancelled_at") @db.Timestamptz(6)
   completedAt     DateTime?           @map("completed_at") @db.Timestamptz(6)
@@ -2030,7 +2030,7 @@ model CommerceOrderItem {
   currency            String                  @default("NGN") @db.Char(3)
   status              CommerceOrderItemStatus @default(PENDING_RESERVATION)
   createdAt           DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt           DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   order               CommerceOrder           @relation(fields: [orderId], references: [id], onDelete: Restrict)
   reservationGroup    CommerceReservationGroup @relation(fields: [reservationGroupId], references: [id], onDelete: Restrict)
 
@@ -2053,7 +2053,7 @@ model CommerceReservationGroup {
   lastErrorCode      String?                  @map("last_error_code") @db.VarChar(100)
   version            Int                      @default(1)
   createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt          DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   order              CommerceOrder            @relation(fields: [orderId], references: [id], onDelete: Restrict)
   items              CommerceOrderItem[]
   commands           CommerceSagaCommand[]
@@ -2082,7 +2082,7 @@ model CommerceSagaCommand {
   completedAt        DateTime?                 @map("completed_at") @db.Timestamptz(6)
   failedAt           DateTime?                 @map("failed_at") @db.Timestamptz(6)
   createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt          DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   order              CommerceOrder             @relation(fields: [orderId], references: [id], onDelete: Restrict)
   reservationGroup   CommerceReservationGroup? @relation(fields: [reservationGroupId], references: [id], onDelete: Restrict)
 
