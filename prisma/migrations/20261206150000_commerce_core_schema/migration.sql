@@ -237,7 +237,7 @@ CREATE TRIGGER commerce_reservation_groups_identity_immutable_trigger
 BEFORE UPDATE ON commerce_reservation_groups
 FOR EACH ROW EXECUTE FUNCTION commerce_guard_reservation_group_identity();
 
-CREATE FUNCTION commerce_validate_saga_command_group() RETURNS trigger AS $
+CREATE FUNCTION commerce_validate_saga_command_group() RETURNS trigger AS $$
 DECLARE
   group_order_id UUID;
 BEGIN
@@ -259,7 +259,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 CREATE TRIGGER commerce_saga_commands_group_ownership_trigger
 BEFORE INSERT OR UPDATE OF order_id, reservation_group_id
