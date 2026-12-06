@@ -170,8 +170,7 @@ CREATE TABLE "commerce_order_transitions" (
 );
 CREATE INDEX "commerce_order_transitions_order_history_idx" ON "commerce_order_transitions"("order_id", "occurred_at", "id");
 CREATE INDEX "commerce_order_transitions_status_time_idx" ON "commerce_order_transitions"("to_status", "occurred_at");
-)
-);
+
 CREATE UNIQUE INDEX "commerce_orders_public_reference_key" ON "commerce_orders"("public_reference");
 CREATE UNIQUE INDEX "commerce_orders_customer_idempotency_key" ON "commerce_orders"("customer_user_id", "idempotency_key");
 CREATE INDEX "commerce_orders_customer_history_idx" ON "commerce_orders"("customer_user_id", "created_at" DESC, "id" DESC);
