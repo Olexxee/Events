@@ -376,7 +376,7 @@ components:
           type: integer
     ReservationGroup:
       type: object
-      required: [id, domain, sourceType, status, expiresAt, errorCode]
+      required: [id, domain, sourceType, status, expiresAt]
       properties:
         id:
           type: string
@@ -393,8 +393,6 @@ components:
         expiresAt:
           type: [string, "null"]
           format: date-time
-        errorCode:
-          type: [string, "null"]
     OrderTransition:
       type: object
       required: [fromStatus, toStatus, reasonCode, occurredAt]
