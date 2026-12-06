@@ -51,7 +51,7 @@ export const createOrderSchema = z.object({
 });
 
 export const listOrdersSchema = z.object({
-  body: z.object({}),
+  body: z.preprocess((value) => value ?? {}, z.object({})),
   params: z.object({}),
   query: z.object({
     limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -60,7 +60,7 @@ export const listOrdersSchema = z.object({
 });
 
 export const orderIdSchema = z.object({
-  body: z.object({}),
+  body: z.preprocess((value) => value ?? {}, z.object({})),
   params: z.object({ orderId: uuid }),
   query: z.object({})
 });
