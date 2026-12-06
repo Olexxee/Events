@@ -18,7 +18,7 @@ const vybeLineSchema = z.object({
   ]),
   sourceReference: uuid,
   quantity: z.number().int().min(1).max(100)
-});
+}).strict();
 
 export const createOrderSchema = z.object({
   body: z.object({
