@@ -20,8 +20,30 @@ This document is the source of truth for the frontend integration. Do not infer 
 - Timestamps are ISO 8601 UTC strings.
 - Clients must branch on stable `status` and `error.code` values, not message text.
 - All responses include `x-request-id`. Include it in support reports; do not generate a replacement when reporting a server error.
+- Call `GET /api/v1/commerce/capabilities` to discover which order-intent domains and later checkout stages are enabled.
 
 ## Endpoints
+
+### Read Commerce capabilities
+
+`GET /api/v1/commerce/capabilities`
+
+Call this before rendering any Commerce action. It is the server-owned feature gate; do not hardcode staged release availability in the frontend.
+
+Response:
+```json
+{
+  "success": true,
+  "data": {
+    "orderIntents": { "enabled": true, "domains": ["TICKETING"] },
+    "reservations": { "enabled": false, "reasonCode": "RESERVATION_SAGA_NOT_RELEASED" },
+    "fulfilment": { "enabled": false, "reasonCode": "DOMAIN_FULFILMENT_NOT_RELEASED" },
+    "payments": { "enabled": false, "reasonCode": "PAYMENTS_DEFERRED" }
+  }
+}
+```
+
+The current release permits Ticketing order intents only. It does not yet permit reservation, fulfilment or payment. The UI must not display a completed checkout or payment action based on `orderIntents.enabled`.
 
 ### Create an order intent
 
@@ -78,6 +100,7 @@ Success: `201 Created` for a new intent, or `200 OK` when an identical idempoten
           "domain": "TICKETING",
           "sellableType": "TICKET_TYPE",
           "sourceReference": "uuid",
+          "eventId": "uuid",
           "title": "General admission",
           "description": null,
           "quantity": 2,
