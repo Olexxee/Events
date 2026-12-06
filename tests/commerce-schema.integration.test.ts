@@ -84,6 +84,18 @@ describe.skipIf(!enabled)("Commerce core persistence PostgreSQL integration", ()
         data: { currency: "USD" }
       })
     ).rejects.toThrow();
+    await expect(
+      prisma.commerceOrder.update({
+        where: { id: order.id },
+        data: { requestHash: "b".repeat(64) }
+      })
+    ).rejects.toThrow();
+    await expect(
+      prisma.commerceOrder.update({
+        where: { id: order.id },
+        data: { subtotalMinor: 101n, totalMinor: 101n }
+      })
+    ).rejects.toThrow();
   });
 
   it("rejects unsupported domain/source combinations", async () => {
@@ -182,6 +194,12 @@ describe.skipIf(!enabled)("Commerce core persistence PostgreSQL integration", ()
     const firstGroup = await createGroup(first.order.id, first.suffix, {
       sourceHoldReference: holdReference
     });
+    await expect(
+      prisma.commerceReservationGroup.update({
+        where: { id: firstGroup.id },
+        data: { sourceHoldReference: `${holdReference}-replacement` }
+      })
+    ).rejects.toThrow();
 
     await expect(
       createGroup(second.order.id, second.suffix, {
@@ -214,6 +232,13 @@ describe.skipIf(!enabled)("Commerce core persistence PostgreSQL integration", ()
         leaseExpiresAt: new Date(Date.now() + 60_000)
       }
     });
+
+    await expect(
+      prisma.commerceSagaCommand.update({
+        where: { id: command.id },
+        data: { payload: { sourceReference: "different-source" } }
+      })
+    ).rejects.toThrow();
 
     await prisma.commerceSagaCommand.update({
       where: { id: command.id },
