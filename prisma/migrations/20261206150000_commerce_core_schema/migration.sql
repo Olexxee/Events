@@ -319,7 +319,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 CREATE TRIGGER commerce_order_items_group_ownership_trigger
 BEFORE INSERT OR UPDATE OF order_id, reservation_group_id, domain
@@ -357,7 +357,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 CREATE TRIGGER commerce_reservation_groups_identity_immutable_trigger
 BEFORE UPDATE ON commerce_reservation_groups
