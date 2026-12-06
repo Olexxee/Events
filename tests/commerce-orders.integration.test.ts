@@ -171,6 +171,11 @@ describe.skipIf(!enabled)("Commerce customer order PostgreSQL integration", () =
       status: "PENDING_RESERVATION"
     });
     expect(result.order.reservationGroups).toHaveLength(1);
+    const persistedItem = await prisma.commerceOrderItem.findUniqueOrThrow({
+      where: { id: result.order.items[0].id }
+    });
+    expect(persistedItem.quoteSnapshot).toBeNull();
+    expect(persistedItem.unitAmountMinor).toBeNull();
     expect(result.order.history).toHaveLength(1);
     expect(
       await prisma.commerceOrderTransition.count({
