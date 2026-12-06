@@ -57,7 +57,10 @@ export const getOrderController: RequestHandler = async (req, res, next) => {
     const { orderId } = getValidatedRequest<{
       params: { orderId: string };
     }>(res).params;
-    return successResponse(res, await service.getOrder(orderId, customerId(req)));
+    return successResponse(
+      res,
+      await service.getOrder(orderId, customerId(req))
+    );
   } catch (error) {
     return next(error);
   }
