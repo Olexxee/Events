@@ -1,0 +1,433 @@
+openapi: 3.1.0
+info:
+  title: Events Commerce Customer API
+  version: 1.0.0
+  description: >
+    Customer order-intent API. This release supports Ticketing order intents only.
+    Order intent creation does not reserve inventory, fulfil admission or collect payment.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /commerce/capabilities:
+    get:
+      operationId: getCommerceCapabilities
+      summary: Read server-owned Commerce release capabilities
+      responses:
+        "200":
+          description: Current Commerce capabilities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CapabilitiesEnvelope"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+  /orders:
+    post:
+      operationId: createOrderIntent
+      summary: Create or replay a customer order intent
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          description: Reuse this key only for retries of the exact same payload.
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+            pattern: '^[!-~]{8,128}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+      responses:
+        "201":
+          description: New order intent created
+          headers:
+            x-request-id:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateOrderEnvelope"
+        "200":
+          description: Existing idempotent order intent replayed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateOrderEnvelope"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+    get:
+      operationId: listCustomerOrders
+      summary: List the authenticated customer's orders
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - in: query
+          name: cursor
+          description: Opaque order ID returned as page.nextCursor.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Customer order page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderListEnvelope"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+  /orders/{orderId}:
+    get:
+      operationId: getCustomerOrder
+      summary: Read one customer-owned order
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Customer-safe order detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderEnvelope"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  headers:
+    RequestId:
+      description: Request correlation ID. Exposed to browser clients through CORS.
+      schema:
+        type: string
+  responses:
+    ErrorResponse:
+      description: Stable API error envelope
+      headers:
+        x-request-id:
+          $ref: "#/components/headers/RequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+  schemas:
+    CreateOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            oneOf:
+              - $ref: "#/components/schemas/TicketingOrderLine"
+              - $ref: "#/components/schemas/VybeOrderLine"
+    TicketingOrderLine:
+      type: object
+      additionalProperties: false
+      required: [domain, eventId, ticketTypeId, quantity]
+      properties:
+        domain:
+          const: TICKETING
+        eventId:
+          type: string
+          format: uuid
+        ticketTypeId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 100
+    VybeOrderLine:
+      type: object
+      additionalProperties: false
+      required: [domain, sourceType, sourceReference, quantity]
+      properties:
+        domain:
+          const: VYBE
+        sourceType:
+          type: string
+          enum: [QUANTITY_POOL, CAPACITY_SESSION, EXCLUSIVE_RESOURCE]
+        sourceReference:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 100
+      description: Structurally recognized but returns 422 until the Vybe adapter is released.
+    CapabilitiesEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          const: true
+        data:
+          type: object
+          required: [orderIntents, reservations, fulfilment, payments]
+          properties:
+            orderIntents:
+              type: object
+              required: [enabled, domains]
+              properties:
+                enabled:
+                  type: boolean
+                domains:
+                  type: array
+                  items:
+                    type: string
+                    enum: [TICKETING, VYBE]
+            reservations:
+              $ref: "#/components/schemas/StageCapability"
+            fulfilment:
+              $ref: "#/components/schemas/StageCapability"
+            payments:
+              $ref: "#/components/schemas/StageCapability"
+    StageCapability:
+      type: object
+      required: [enabled, reasonCode]
+      properties:
+        enabled:
+          type: boolean
+        reasonCode:
+          type: string
+    CreateOrderEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          const: true
+        data:
+          type: object
+          required: [order, replayed]
+          properties:
+            order:
+              $ref: "#/components/schemas/Order"
+            replayed:
+              type: boolean
+    OrderEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          const: true
+        data:
+          type: object
+          required: [order]
+          properties:
+            order:
+              $ref: "#/components/schemas/Order"
+    OrderListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          const: true
+        data:
+          type: object
+          required: [orders, page]
+          properties:
+            orders:
+              type: array
+              items:
+                $ref: "#/components/schemas/Order"
+            page:
+              type: object
+              required: [limit, hasMore, nextCursor]
+              properties:
+                limit:
+                  type: integer
+                hasMore:
+                  type: boolean
+                nextCursor:
+                  type: [string, "null"]
+    Order:
+      type: object
+      required: [id, reference, status, currency, pricing, items, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        status:
+          type: string
+          enum: [CREATED, RESERVING, RESERVED, FULFILMENT_PENDING, CONFIRMED, COMPENSATING, PARTIALLY_FULFILLED, FAILED, CANCELLED, EXPIRED]
+        currency:
+          type: string
+          const: NGN
+        pricing:
+          type: object
+          required: [status, subtotalMinor, totalMinor]
+          properties:
+            status:
+              type: string
+              enum: [PENDING_RESERVATION, LOCKED]
+            subtotalMinor:
+              type: [string, "null"]
+              pattern: '^[0-9]+$'
+            totalMinor:
+              type: [string, "null"]
+              pattern: '^[0-9]+$'
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        reservationGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReservationGroup"
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderTransition"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    OrderItem:
+      type: object
+      required: [id, lineNumber, domain, sellableType, sourceReference, eventId, title, description, quantity, pricingUnit, cataloguePreview, unitAmountMinor, lineAmountMinor, currency, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        lineNumber:
+          type: integer
+        domain:
+          type: string
+          enum: [TICKETING, VYBE]
+        sellableType:
+          type: string
+        sourceReference:
+          type: string
+        eventId:
+          type: [string, "null"]
+          format: uuid
+        title:
+          type: string
+        description:
+          type: [string, "null"]
+        quantity:
+          type: integer
+        pricingUnit:
+          type: string
+          enum: [TICKET, ITEM, SESSION, RESOURCE]
+        cataloguePreview:
+          oneOf:
+            - $ref: "#/components/schemas/CataloguePreview"
+            - type: "null"
+        unitAmountMinor:
+          type: [string, "null"]
+        lineAmountMinor:
+          type: [string, "null"]
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [PENDING_RESERVATION, RESERVED, FULFILMENT_PENDING, FULFILLED, RELEASED, FAILED]
+    CataloguePreview:
+      type: object
+      required: [unitAmountMinor, currency, sourceVersion]
+      properties:
+        unitAmountMinor:
+          type: string
+          pattern: '^[0-9]+$'
+        currency:
+          type: string
+          const: NGN
+        sourceVersion:
+          type: integer
+    ReservationGroup:
+      type: object
+      required: [id, domain, sourceType, status, expiresAt, errorCode]
+      properties:
+        id:
+          type: string
+          format: uuid
+        domain:
+          type: string
+          enum: [TICKETING, VYBE]
+        sourceType:
+          type: string
+          enum: [EVENT, QUANTITY_POOL, CAPACITY_SESSION, EXCLUSIVE_RESOURCE]
+        status:
+          type: string
+          enum: [PENDING, RESERVING, RESERVED, RELEASE_REQUESTED, RELEASED, CONSUMPTION_REQUESTED, CONSUMED, EXPIRED, FAILED, COMPENSATION_REQUIRED]
+        expiresAt:
+          type: [string, "null"]
+          format: date-time
+        errorCode:
+          type: [string, "null"]
+    OrderTransition:
+      type: object
+      required: [fromStatus, toStatus, reasonCode, occurredAt]
+      properties:
+        fromStatus:
+          type: [string, "null"]
+        toStatus:
+          type: string
+        reasonCode:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+    ErrorEnvelope:
+      type: object
+      required: [success, error]
+      properties:
+        success:
+          const: false
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  path:
+                    type: string
+                  message:
+                    type: string
