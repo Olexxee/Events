@@ -16,22 +16,31 @@ import {
 
 export const commerceRouter = Router();
 
-commerceRouter.use(authenticateRequest, requireAuthenticated);
-
-commerceRouter.get("/commerce/capabilities", commerceCapabilitiesController);
+commerceRouter.get(
+  "/commerce/capabilities",
+  authenticateRequest,
+  requireAuthenticated,
+  commerceCapabilitiesController
+);
 
 commerceRouter.post(
   "/orders",
+  authenticateRequest,
+  requireAuthenticated,
   validateRequest(createOrderSchema),
   createOrderController
 );
 commerceRouter.get(
   "/orders",
+  authenticateRequest,
+  requireAuthenticated,
   validateRequest(listOrdersSchema),
   listOrdersController
 );
 commerceRouter.get(
   "/orders/:orderId",
+  authenticateRequest,
+  requireAuthenticated,
   validateRequest(orderIdSchema),
   getOrderController
 );
