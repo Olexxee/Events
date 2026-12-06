@@ -41,8 +41,7 @@ CREATE TABLE "commerce_orders" (
   CONSTRAINT "commerce_orders_totals_match_check" CHECK (("subtotal_minor" IS NULL AND "total_minor" IS NULL) OR ("subtotal_minor" IS NOT NULL AND "total_minor" IS NOT NULL AND "total_minor" = "subtotal_minor")),
   CONSTRAINT "commerce_orders_currency_ngn_check" CHECK ("currency" = 'NGN'),
   CONSTRAINT "commerce_orders_version_positive_check" CHECK ("version" > 0),
-  CONSTRAINT "commerce_orders_request_hash_format_check" CHECK ("request_hash" ~ '^[0-9a-f]{64}
-);
+  CONSTRAINT "commerce_orders_request_hash_format_check" CHECK (length("request_hash") = 64 AND "request_hash" !~ '[^0-9a-f]')
 CREATE UNIQUE INDEX "commerce_orders_public_reference_key" ON "commerce_orders"("public_reference");
 CREATE UNIQUE INDEX "commerce_orders_customer_idempotency_key" ON "commerce_orders"("customer_user_id", "idempotency_key");
 CREATE INDEX "commerce_orders_customer_history_idx" ON "commerce_orders"("customer_user_id", "created_at" DESC, "id" DESC);
