@@ -517,7 +517,7 @@ model User {
   vybeCategoryActivations             VybeCategoryActivation[]                @relation("VybeCategoryActivationActor")
   eventAccessRequestsDecided          EventAccessRequest[]                    @relation("EventAccessRequestDecider")
   eventAccessGrantsRevoked            EventAccessGrant[]                      @relation("EventAccessGrantRevoker")
-  commerceOrders                       CommerceOrder[]
+  commerceOrders                      CommerceOrder[]
 
   @@index([status, createdAt])
   @@map("users")
