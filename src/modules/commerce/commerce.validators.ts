@@ -7,7 +7,7 @@ const ticketingLineSchema = z.object({
   eventId: uuid,
   ticketTypeId: uuid,
   quantity: z.number().int().min(1).max(100)
-});
+}).strict();
 
 const vybeLineSchema = z.object({
   domain: z.literal("VYBE"),
@@ -36,7 +36,7 @@ export const createOrderSchema = z.object({
         });
       }
     })
-  }),
+  }).strict(),
   params: z.object({}),
   query: z.object({})
 });
