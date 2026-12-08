@@ -780,10 +780,7 @@ async function assertTicketConsumptionEligibility(
     null
   );
   if (!latestScheduleEnd || latestScheduleEnd <= now) {
-    fail(
-      "EVENT_ADMISSION_CLOSED",
-      "The event admission window has ended"
-    );
+    fail("EVENT_ADMISSION_CLOSED", "The event admission window has ended");
   }
 
   const customer = await tx.user.findUnique({
