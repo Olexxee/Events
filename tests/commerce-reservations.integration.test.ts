@@ -319,8 +319,19 @@ describe.skipIf(!enabled)(
 
       const sweep = await expireTicketHolds(10, expiringGroup.sourceReference);
       expect(sweep.expired).toBe(1);
-      const eventResult = await processTicketHoldExpiryEvents({ batchSize: 100 });
-      expect(eventResult.processed).toBeGreaterThanOrEqual(1);
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const expiryMessage = await prisma.outboxMessage.findUnique({
+          where: { deduplicationKey: `ticket-hold.terminal:${expiringHoldId}` },
+          select: { processedAt: true }
+        });
+        if (expiryMessage?.processedAt) break;
+        await processTicketHoldExpiryEvents({ batchSize: 100 });
+      }
+      const expiryMessage = await prisma.outboxMessage.findUniqueOrThrow({
+        where: { deduplicationKey: `ticket-hold.terminal:${expiringHoldId}` },
+        select: { processedAt: true }
+      });
+      expect(expiryMessage.processedAt).not.toBeNull();
 
       const compensating = await prisma.commerceReservationGroup.findMany({
         where: { orderId: order.id }
