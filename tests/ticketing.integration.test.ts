@@ -286,11 +286,13 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         customerUserId: ownerId,
         commerceOrderReference: orderReference,
         commerceReservationReference: `reservation-${crypto.randomUUID()}`,
-        items: [{
+        items: [
+        {
           ticketTypeId: type.id,
           commerceOrderItemReference: `item-${crypto.randomUUID()}`,
           quantity: 1
-        }]
+        }
+      ]
       })
     ).resolves.toMatchObject({ status: "CONSUMED" });
   });
@@ -316,11 +318,13 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         customerUserId: ownerId,
         commerceOrderReference: orderReference,
         commerceReservationReference: `reservation-${crypto.randomUUID()}`,
-        items: [{
+        items: [
+        {
           ticketTypeId: type.id,
           commerceOrderItemReference: `item-${crypto.randomUUID()}`,
           quantity: 1
-        }]
+        }
+      ]
       })
     ).rejects.toMatchObject({ code: "TICKET_EVENT_ADMISSION_UNAVAILABLE" });
 
@@ -359,11 +363,13 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         customerUserId: ownerId,
         commerceOrderReference: orderReference,
         commerceReservationReference: `reservation-${crypto.randomUUID()}`,
-        items: [{
+        items: [
+        {
           ticketTypeId: type.id,
           commerceOrderItemReference: `item-${crypto.randomUUID()}`,
           quantity: 1
-        }]
+        }
+      ]
       })
     ).rejects.toMatchObject({ code: "TICKET_EVENT_ADMISSION_UNAVAILABLE" });
     expect(
