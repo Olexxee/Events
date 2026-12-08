@@ -5,10 +5,14 @@ import {
   getPrismaClient
 } from "../src/infrastructure/database/prisma.js";
 import { createDraft, publishDraft } from "../src/modules/events/events.db.js";
-import { createTicketType } from "../src/modules/ticketing/ticketing.db.js";
+import {
+  createTicketType,
+  expireTicketHolds
+} from "../src/modules/ticketing/ticketing.db.js";
 import * as commerce from "../src/modules/commerce/commerce.service.js";
 import * as reservations from "../src/modules/commerce/commerce.reservations.service.js";
 import { processCommerceReservationBatch } from "../src/modules/commerce/commerce.reservations.worker.js";
+import { processTicketHoldExpiryEvents } from "../src/modules/commerce/commerce.hold-expiry.worker.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
@@ -18,6 +22,7 @@ describe.skipIf(!enabled)(
   () => {
     let ownerId: string;
     let customerId: string;
+    let organizationId: string;
     let eventId: string;
     let ticketTypeId: string;
 
@@ -47,6 +52,7 @@ describe.skipIf(!enabled)(
           }
         }
       });
+      organizationId = organization.id;
       const category = await prisma.eventCategory.findUniqueOrThrow({
         where: { slug: "music" },
         select: { id: true }
@@ -106,23 +112,62 @@ describe.skipIf(!enabled)(
       await disconnectDatabase();
     });
 
-    async function createIntent() {
+    async function createIntent(
+      items: Array<{
+        domain: "TICKETING";
+        eventId: string;
+        ticketTypeId: string;
+        quantity: number;
+      }> = [{ domain: "TICKETING", eventId, ticketTypeId, quantity: 2 }]
+    ) {
       const result = await commerce.createOrder({
         customerUserId: customerId,
         idempotencyKey: crypto.randomUUID(),
         requestId: crypto.randomUUID(),
-        body: {
-          items: [
-            {
-              domain: "TICKETING",
-              eventId,
-              ticketTypeId,
-              quantity: 2
-            }
-          ]
-        }
+        body: { items }
       });
       return result.order;
+    }
+
+    async function createAdditionalEvent() {
+      const category = await prisma.eventCategory.findUniqueOrThrow({
+        where: { slug: "music" },
+        select: { id: true }
+      });
+      const event = await createDraft({
+        organizationId,
+        actorUserId: ownerId,
+        categoryId: category.id,
+        title: "Second Commerce Reservation Event",
+        slug: `reservation-event-${crypto.randomUUID()}`,
+        summary: "A second event for multi-event expiry reconciliation.",
+        description: "A published event used to test multi-event compensation.",
+        format: "ONLINE",
+        visibility: "PUBLIC",
+        accessPolicy: "OPEN",
+        timezone: "Africa/Lagos",
+        schedules: [
+          {
+            startsAt: "2027-04-11T09:00:00Z",
+            endsAt: "2027-04-11T17:00:00Z"
+          }
+        ]
+      });
+      await publishDraft(event.id, ownerId);
+      const type = await createTicketType({
+        eventId: event.id,
+        actorUserId: ownerId,
+        name: "Second Event General Admission",
+        description: "Standard admission for the second event",
+        priceMinor: "150000",
+        currency: "NGN",
+        benefits: [],
+        capacity: 20,
+        minPerOrder: 1,
+        maxPerOrder: 10,
+        transferable: false
+      });
+      return { eventId: event.id, ticketTypeId: type.id };
     }
 
     it("atomically moves the order to RESERVING and enqueues one command per event", async () => {
@@ -235,6 +280,100 @@ describe.skipIf(!enabled)(
           where: { orderId: order.id }
         })
       ).toBe(2);
+    });
+
+    it("expires one event hold and compensates other event reservations before expiring the order", async () => {
+      const secondEvent = await createAdditionalEvent();
+      const order = await createIntent([
+        { domain: "TICKETING", eventId, ticketTypeId, quantity: 1 },
+        {
+          domain: "TICKETING",
+          eventId: secondEvent.eventId,
+          ticketTypeId: secondEvent.ticketTypeId,
+          quantity: 1
+        }
+      ]);
+      await reservations.initiateReservations({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
+      const reserveResult = await processCommerceReservationBatch({
+        batchSize: 100
+      });
+      expect(reserveResult.failed).toBe(0);
+      expect(reserveResult.retried).toBe(0);
+
+      const reserved = await prisma.commerceReservationGroup.findMany({
+        where: { orderId: order.id },
+        orderBy: { createdAt: "asc" }
+      });
+      expect(reserved).toHaveLength(2);
+      expect(reserved.every((group) => group.status === "RESERVED")).toBe(true);
+      const expiringGroup = reserved[0]!;
+      const expiringHoldId = expiringGroup.sourceHoldReference!;
+      await prisma.ticketHold.update({
+        where: { id: expiringHoldId },
+        data: { expiresAt: new Date(Date.now() - 1000) }
+      });
+
+      const sweep = await expireTicketHolds(10, expiringGroup.sourceReference);
+      expect(sweep.expired).toBe(1);
+      const eventResult = await processTicketHoldExpiryEvents({ batchSize: 100 });
+      expect(eventResult.processed).toBeGreaterThanOrEqual(1);
+
+      const compensating = await prisma.commerceReservationGroup.findMany({
+        where: { orderId: order.id }
+      });
+      expect(compensating.find((group) => group.id === expiringGroup.id)?.status)
+        .toBe("EXPIRED");
+      expect(
+        compensating.some(
+          (group) =>
+            group.id !== expiringGroup.id &&
+            group.status === "COMPENSATION_REQUIRED"
+        )
+      ).toBe(true);
+      expect(
+        await prisma.commerceSagaCommand.count({
+          where: {
+            orderId: order.id,
+            commandType: "RELEASE",
+            status: "PENDING"
+          }
+        })
+      ).toBe(1);
+
+      const releaseResult = await processCommerceReservationBatch({
+        batchSize: 100
+      });
+      expect(releaseResult.failed).toBe(0);
+      expect(releaseResult.retried).toBe(0);
+
+      const finalOrder = await prisma.commerceOrder.findUniqueOrThrow({
+        where: { id: order.id },
+        include: { reservationGroups: true, transitions: true }
+      });
+      expect(finalOrder.status).toBe("EXPIRED");
+      expect(
+        finalOrder.reservationGroups.map((group) => group.status).sort()
+      ).toEqual(["EXPIRED", "RELEASED"]);
+      expect(
+        finalOrder.transitions.some(
+          (transition) =>
+            transition.reasonCode === "TICKETING_RESERVATION_EXPIRED"
+        )
+      ).toBe(true);
+
+      const holds = await prisma.ticketHold.findMany({
+        where: { checkoutReference: order.id },
+        orderBy: { eventId: "asc" }
+      });
+      expect(holds).toHaveLength(2);
+      expect(holds.map((hold) => hold.status).sort()).toEqual([
+        "EXPIRED",
+        "RELEASED"
+      ]);
     });
 
     it("creates an idempotent Ticketing hold and persists its authoritative quote", async () => {
