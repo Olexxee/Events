@@ -343,17 +343,17 @@ async function persistReservation(
           : earliest,
       null
     );
+    const remaining = await tx.commerceReservationGroup.count({
+      where: { orderId: order.id, status: { not: "RESERVED" } }
+    });
     await tx.commerceOrder.update({
       where: { id: order.id },
       data: {
-        subtotalMinor: orderTotal,
-        totalMinor: orderTotal,
-        ...(earliestExpiry ? { expiresAt: earliestExpiry } : {})
+        ...(earliestExpiry ? { expiresAt: earliestExpiry } : {}),
+        ...(remaining === 0
+          ? { subtotalMinor: orderTotal, totalMinor: orderTotal }
+          : {})
       }
-    });
-
-    const remaining = await tx.commerceReservationGroup.count({
-      where: { orderId: order.id, status: { not: "RESERVED" } }
     });
     if (remaining === 0 && order.status === "RESERVING") {
       await transitionOrder(tx, {
