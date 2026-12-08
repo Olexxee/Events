@@ -48,3 +48,9 @@ export async function listManagedTicketHolds(
 ) {
   return managementDb.listManagedTicketHolds(input);
 }
+
+export async function consumeAndIssueTicketHold(
+  input: Parameters<typeof db.consumeAndIssueTicketHold>[0]
+) {
+  return db.consumeAndIssueTicketHold(input);
+}
