@@ -262,7 +262,8 @@ export async function acceptZeroValueOrder(input: {
           item.unitAmountMinor === null ||
           item.lineAmountMinor < 0n ||
           item.unitAmountMinor < 0n ||
-          item.lineAmountMinor !== item.unitAmountMinor * BigInt(item.quantity) ||
+          item.lineAmountMinor !==
+            item.unitAmountMinor * BigInt(item.quantity) ||
           item.reservationGroupId === null
       ) ||
       order.reservationGroups.some(
