@@ -40,6 +40,28 @@ const environmentSchema = z
       .min(1000)
       .max(60000)
       .default(5000),
+    COMMERCE_RESERVATION_WORKER_ENABLED: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
+    COMMERCE_RESERVATION_POLL_INTERVAL_MS: z.coerce
+      .number()
+      .int()
+      .min(1000)
+      .max(60000)
+      .default(5000),
+    COMMERCE_RESERVATION_BATCH_SIZE: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .default(10),
+    COMMERCE_RESERVATION_LEASE_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(30)
+      .max(600)
+      .default(90),
     EMAIL_FROM: z.string().min(3).default("Events <no-reply@example.com>"),
     FRONTEND_URL: z.string().url().default("http://localhost:5173"),
     EMAIL_VERIFICATION_TOKEN_TTL_MINUTES: z.coerce
