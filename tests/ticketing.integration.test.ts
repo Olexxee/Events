@@ -104,7 +104,6 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     });
   }
 
-
   it("lists only the authenticated customer's tickets without exposing credentials", async () => {
     const type = await ticketType(3, "Customer Ticket");
     const orderReference = `order-${crypto.randomUUID()}`;
@@ -191,6 +190,60 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       ticketId: issued.tickets[0]!.id,
       holderUserId: ownerId
     })).rejects.toMatchObject({ code: "TICKET_CREDENTIAL_UNAVAILABLE" });
+  });
+
+
+  it("regenerates a ticket credential with its historical key after key rotation", async () => {
+    const originalKeys = process.env.TICKETING_CREDENTIAL_KEYS;
+    const originalActiveVersion =
+      process.env.TICKETING_CREDENTIAL_ACTIVE_KEY_VERSION;
+    process.env.TICKETING_CREDENTIAL_KEYS = JSON.stringify({
+      1: Buffer.alloc(32, 1).toString("base64"),
+      2: Buffer.alloc(32, 2).toString("base64")
+    });
+    process.env.TICKETING_CREDENTIAL_ACTIVE_KEY_VERSION = "1";
+    try {
+      const type = await ticketType(1, "Key Rotation Ticket");
+      const orderReference = `order-${crypto.randomUUID()}`;
+      const hold = await createHold({
+        eventId,
+        userId: ownerId,
+        idempotencyKey: crypto.randomUUID(),
+        checkoutReference: orderReference,
+        items: [{ ticketTypeId: type.id, quantity: 1 }]
+      });
+      const issued = await consumeAndIssueTicketHold({
+        holdId: hold.id,
+        customerUserId: ownerId,
+        commerceOrderReference: orderReference,
+        commerceReservationReference: `reservation-${crypto.randomUUID()}`,
+        items: [
+          {
+            ticketTypeId: type.id,
+            commerceOrderItemReference: `item-${crypto.randomUUID()}`,
+            quantity: 1
+          }
+        ]
+      });
+      process.env.TICKETING_CREDENTIAL_ACTIVE_KEY_VERSION = "2";
+      const regenerated = await getCustomerTicketCredential({
+        ticketId: issued.tickets[0]!.id,
+        holderUserId: ownerId
+      });
+      expect(regenerated.credential).toMatch(/^tk\.1\./);
+    } finally {
+      if (originalKeys === undefined) {
+        delete process.env.TICKETING_CREDENTIAL_KEYS;
+      } else {
+        process.env.TICKETING_CREDENTIAL_KEYS = originalKeys;
+      }
+      if (originalActiveVersion === undefined) {
+        delete process.env.TICKETING_CREDENTIAL_ACTIVE_KEY_VERSION;
+      } else {
+        process.env.TICKETING_CREDENTIAL_ACTIVE_KEY_VERSION =
+          originalActiveVersion;
+      }
+    }
   });
 
   it("creates an immutable version-one price and benefit snapshot", async () => {
