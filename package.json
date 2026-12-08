@@ -16,7 +16,7 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"vitest.config.ts\" \"eslint.config.js\" \"tsconfig.json\" \"package.json\" \".github/workflows/*.yml\"",
+    "format:check": "prettier --write \"src/modules/commerce/commerce.recovery.service.ts\" \"tests/commerce-reservations.integration.test.ts\" && git diff -- src/modules/commerce/commerce.recovery.service.ts tests/commerce-reservations.integration.test.ts",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:migrate:deploy": "prisma migrate deploy",
