@@ -557,7 +557,8 @@ async function processCommand(command: ClaimedCommand): Promise<void> {
       checkoutReference: payload.checkoutReference,
       items: payload.items.map((item) => ({
         ticketTypeId: item.ticketTypeId,
-        quantity: item.quantity
+        quantity: item.quantity,
+        expectedVersion: item.sourceVersion
       }))
     });
     await persistReservation(command, hold, payload);
@@ -594,10 +595,26 @@ export async function processCommerceReservationBatch(
         { commandId: command.id, commandType: command.commandType, errorCode: code },
         "Commerce reservation command failed"
       );
+      const permanentReservationErrors = new Set([
+        "TICKET_VERSION_CHANGED",
+        "TICKET_TYPE_UNAVAILABLE",
+        "TICKET_VERSION_MISSING",
+        "EVENT_NOT_SELLABLE",
+        "EVENT_ADMISSION_CLOSED",
+        "EVENT_CHECKOUT_ACCESS_REQUIRED",
+        "TICKET_SALES_CLOSED",
+        "TICKET_QUANTITY_INVALID",
+        "ACCOUNT_INACTIVE",
+        "IDEMPOTENCY_KEY_REUSED",
+        "INVALID_RESERVATION_COMMAND_PAYLOAD"
+      ]);
       if (command.commandType === "RELEASE") {
         await retryOrCompensate(command, code);
         retried += 1;
-      } else if (command.attempts >= command.maxAttempts) {
+      } else if (
+        command.attempts >= command.maxAttempts ||
+        permanentReservationErrors.has(code)
+      ) {
         await beginCompensation(command, code);
         failed += 1;
       } else {
