@@ -32,7 +32,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
 
   beforeEach(async () => {
     const owner = await prisma.user.create({
-      data: { email: `ticket-owner-${crypto.randomUUID()}@events.test` }
+      data: { email: `ticket-owner-${crypto.randomUUID()}@events.test` },
     });
     ownerId = owner.id;
     const organization = await prisma.organization.create({
@@ -41,7 +41,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         slug: `ticketing-${crypto.randomUUID()}`,
         createdById: ownerId,
         memberships: {
-          create: { userId: ownerId, role: "OWNER", status: "ACTIVE" }
+          create: { userId: ownerId, role: "OWNER", status: "ACTIVE" },
         }
       }
     });
@@ -49,7 +49,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     categoryId = (
       await prisma.eventCategory.findUniqueOrThrow({
         where: { slug: "music" },
-        select: { id: true }
+        select: { id: true },
       })
     ).id;
 
@@ -67,7 +67,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       accessPolicy: "OPEN",
       timezone: "Africa/Lagos",
       schedules: [
-        { startsAt: "2027-04-10T09:00:00Z", endsAt: "2027-04-10T17:00:00Z" }
+        { startsAt: "2027-04-10T09:00:00Z", endsAt: "2027-04-10T17:00:00Z" },
       ]
     });
     eventId = event.id;
@@ -79,7 +79,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         applicationMessage: "Integration fixture approval",
         decisionReason: "Integration fixture approval",
         reviewedAt: new Date(),
-        reviewedByUserId: ownerId
+        reviewedByUserId: ownerId,
       }
     });
     await publishDraft(eventId, ownerId);
@@ -100,7 +100,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       capacity,
       minPerOrder: 1,
       maxPerOrder: 10,
-      transferable: false
+      transferable: false,
     });
   }
 
@@ -112,7 +112,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       userId: ownerId,
       idempotencyKey: crypto.randomUUID(),
       checkoutReference: orderReference,
-      items: [{ ticketTypeId: type.id, quantity: 2 }]
+      items: [{ ticketTypeId: type.id, quantity: 2 }],
     });
     const issued = await consumeAndIssueTicketHold({
       holdId: hold.id,
@@ -122,7 +122,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       items: [{
         ticketTypeId: type.id,
         commerceOrderItemReference: `item-${crypto.randomUUID()}`,
-        quantity: 2
+        quantity: 2,
       }]
     });
 
@@ -133,21 +133,21 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       eventId,
       eventTitle: "Ticketing Inventory Test",
       ticketName: "Customer Ticket",
-      status: "ACTIVE"
+      status: "ACTIVE",
     });
     expect(page.items[0]).not.toHaveProperty("credential");
 
     const nextPage = await listCustomerTickets({
       holderUserId: ownerId,
       cursor: page.pageInfo.nextCursor ?? undefined,
-      limit: 1
+      limit: 1,
     });
     expect(nextPage.items).toHaveLength(1);
     expect(nextPage.items[0].id).not.toBe(page.items[0].id);
 
     const credential = await getCustomerTicketCredential({
       ticketId: issued.tickets[0]!.id,
-      holderUserId: ownerId
+      holderUserId: ownerId,
     });
     expect(credential.credential).toMatch(/^tk\.\d+\./);
   });
@@ -160,7 +160,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       userId: ownerId,
       idempotencyKey: crypto.randomUUID(),
       checkoutReference: orderReference,
-      items: [{ ticketTypeId: type.id, quantity: 1 }]
+      items: [{ ticketTypeId: type.id, quantity: 1 }],
     });
     const issued = await consumeAndIssueTicketHold({
       holdId: hold.id,
@@ -170,16 +170,16 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       items: [{
         ticketTypeId: type.id,
         commerceOrderItemReference: `item-${crypto.randomUUID()}`,
-        quantity: 1
+        quantity: 1,
       }]
     });
     const otherUser = await prisma.user.create({
-      data: { email: `other-ticket-user-${crypto.randomUUID()}@events.test` }
+      data: { email: `other-ticket-user-${crypto.randomUUID()}@events.test` },
     });
 
     await expect(getCustomerTicketCredential({
       ticketId: issued.tickets[0]!.id,
-      holderUserId: otherUser.id
+      holderUserId: otherUser.id,
     })).rejects.toMatchObject({ code: "TICKET_NOT_FOUND" });
 
     await prisma.issuedTicket.update({
@@ -187,12 +187,12 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       data: {
         status: "REVOKED",
         revokedAt: new Date(),
-        revocationReason: "Test revocation"
+        revocationReason: "Test revocation",
       }
     });
     await expect(getCustomerTicketCredential({
       ticketId: issued.tickets[0]!.id,
-      holderUserId: ownerId
+      holderUserId: ownerId,
     })).rejects.toMatchObject({ code: "TICKET_CREDENTIAL_UNAVAILABLE" });
   });
 
@@ -213,7 +213,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         userId: ownerId,
         idempotencyKey: crypto.randomUUID(),
         checkoutReference: orderReference,
-        items: [{ ticketTypeId: type.id, quantity: 1 }]
+        items: [{ ticketTypeId: type.id, quantity: 1 }],
       });
       const issued = await consumeAndIssueTicketHold({
         holdId: hold.id,
@@ -224,14 +224,14 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
           {
             ticketTypeId: type.id,
             commerceOrderItemReference: `item-${crypto.randomUUID()}`,
-            quantity: 1
+            quantity: 1,
           }
         ]
       });
       process.env.TICKETING_CREDENTIAL_ACTIVE_KEY_VERSION = "2";
       const regenerated = await getCustomerTicketCredential({
         ticketId: issued.tickets[0]!.id,
-        holderUserId: ownerId
+        holderUserId: ownerId,
       });
       expect(regenerated.credential).toMatch(/^tk\.1\./);
     } finally {
@@ -255,7 +255,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       version: 1,
       unitPriceMinor: "250000",
       currency: "NGN",
-      benefits: []
+      benefits: [],
     });
     expect(type.capacity).toBe(10);
     expect(
@@ -273,7 +273,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       idempotencyKey: crypto.randomUUID(),
       items: [
         { ticketTypeId: first.id, quantity: 2 },
-        { ticketTypeId: second.id, quantity: 1 }
+        { ticketTypeId: second.id, quantity: 1 },
       ]
     });
     expect(hold.lines).toHaveLength(2);
@@ -293,13 +293,13 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         eventId,
         userId: ownerId,
         idempotencyKey: crypto.randomUUID(),
-        items: [{ ticketTypeId: type.id, quantity: 1 }]
+        items: [{ ticketTypeId: type.id, quantity: 1 }],
       }),
       createHold({
         eventId,
         userId: ownerId,
         idempotencyKey: crypto.randomUUID(),
-        items: [{ ticketTypeId: type.id, quantity: 1 }]
+        items: [{ ticketTypeId: type.id, quantity: 1 }],
       })
     ]);
     const successful = attempts.filter((item) => item.status === "fulfilled");
@@ -307,9 +307,9 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     const active = await prisma.ticketHoldLine.aggregate({
       where: {
         ticketTypeId: type.id,
-        hold: { status: "ACTIVE", expiresAt: { gt: new Date() } }
+        hold: { status: "ACTIVE", expiresAt: { gt: new Date() } },
       },
-      _sum: { quantity: true }
+      _sum: { quantity: true },
     });
     expect(active._sum.quantity).toBeLessThanOrEqual(1);
   });
@@ -322,7 +322,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       userId: ownerId,
       idempotencyKey,
       checkoutReference: "checkout-A",
-      items: [{ ticketTypeId: type.id, quantity: 2 }]
+      items: [{ ticketTypeId: type.id, quantity: 2 }],
     };
     const first = await createHold(input);
     const replay = await createHold(input);
@@ -334,7 +334,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     await expect(
       createHold({
         ...input,
-        items: [{ ticketTypeId: type.id, quantity: 3 }]
+        items: [{ ticketTypeId: type.id, quantity: 3 }],
       })
     ).rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_REUSED" });
   });
@@ -349,7 +349,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       userId: ownerId,
       idempotencyKey: crypto.randomUUID(),
       checkoutReference: orderReference,
-      items: [{ ticketTypeId: type.id, quantity: 2 }]
+      items: [{ ticketTypeId: type.id, quantity: 2 }],
     });
     const input = {
       holdId: hold.id,
@@ -360,7 +360,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         {
           ticketTypeId: type.id,
           commerceOrderItemReference: orderItemReference,
-          quantity: 2
+          quantity: 2,
         }
       ]
     };
@@ -375,7 +375,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
 
     const persisted = await prisma.ticketHold.findUniqueOrThrow({
       where: { id: hold.id },
-      include: { issuedTickets: true }
+      include: { issuedTickets: true },
     });
     expect(persisted.status).toBe("CONSUMED");
     expect(persisted.consumedAt).toBeInstanceOf(Date);
@@ -396,7 +396,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     ).toMatchObject({ issuedQuantity: 2 });
     expect(
       await prisma.outboxMessage.count({
-        where: { deduplicationKey: `ticket-issued:${hold.id}` }
+        where: { deduplicationKey: `ticket-issued:${hold.id}` },
       })
     ).toBe(1);
 
@@ -420,11 +420,11 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       userId: ownerId,
       idempotencyKey: crypto.randomUUID(),
       checkoutReference: orderReference,
-      items: [{ ticketTypeId: type.id, quantity: 1 }]
+      items: [{ ticketTypeId: type.id, quantity: 1 }],
     });
     await prisma.event.update({
       where: { id: eventId },
-      data: { status: "SALES_PAUSED" }
+      data: { status: "SALES_PAUSED" },
     });
 
     await expect(
@@ -437,7 +437,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
           {
             ticketTypeId: type.id,
             commerceOrderItemReference: `item-${crypto.randomUUID()}`,
-            quantity: 1
+            quantity: 1,
           }
         ]
       })
@@ -452,11 +452,11 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       userId: ownerId,
       idempotencyKey: crypto.randomUUID(),
       checkoutReference: orderReference,
-      items: [{ ticketTypeId: type.id, quantity: 1 }]
+      items: [{ ticketTypeId: type.id, quantity: 1 }],
     });
     await prisma.event.update({
       where: { id: eventId },
-      data: { status: "CANCELLED" }
+      data: { status: "CANCELLED" },
     });
 
     await expect(
@@ -469,7 +469,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
           {
             ticketTypeId: type.id,
             commerceOrderItemReference: `item-${crypto.randomUUID()}`,
-            quantity: 1
+            quantity: 1,
           }
         ]
       })
@@ -494,13 +494,13 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       userId: ownerId,
       idempotencyKey: crypto.randomUUID(),
       checkoutReference: orderReference,
-      items: [{ ticketTypeId: type.id, quantity: 1 }]
+      items: [{ ticketTypeId: type.id, quantity: 1 }],
     });
     await prisma.eventAccessHold.create({
       data: {
         eventId,
         reason: "Admission restriction integration test",
-        createdByUserId: ownerId
+        createdByUserId: ownerId,
       }
     });
 
@@ -514,7 +514,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
           {
             ticketTypeId: type.id,
             commerceOrderItemReference: `item-${crypto.randomUUID()}`,
-            quantity: 1
+            quantity: 1,
           }
         ]
       })
@@ -532,7 +532,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       userId: ownerId,
       idempotencyKey: crypto.randomUUID(),
       checkoutReference: orderReference,
-      items: [{ ticketTypeId: type.id, quantity: 1 }]
+      items: [{ ticketTypeId: type.id, quantity: 1 }],
     });
     const input = {
       holdId: hold.id,
@@ -543,24 +543,24 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         {
           ticketTypeId: type.id,
           commerceOrderItemReference: `item-${crypto.randomUUID()}`,
-          quantity: 1
+          quantity: 1,
         }
       ]
     };
     await expect(
       consumeAndIssueTicketHold({
         ...input,
-        commerceOrderReference: "different-order"
+        commerceOrderReference: "different-order",
       })
     ).rejects.toMatchObject({ code: "TICKET_ORDER_REFERENCE_MISMATCH" });
     await expect(consumeAndIssueTicketHold(input)).resolves.toMatchObject({
-      status: "CONSUMED"
+      status: "CONSUMED",
     });
     await expect(
       consumeAndIssueTicketHold({
         ...input,
         items: [
-          { ...input.items[0]!, commerceOrderItemReference: "changed-item" }
+          { ...input.items[0]!, commerceOrderItemReference: "changed-item" },
         ]
       })
     ).rejects.toMatchObject({ code: "TICKET_CONSUMPTION_REPLAY_CONFLICT" });
@@ -577,7 +577,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       userId: ownerId,
       idempotencyKey: crypto.randomUUID(),
       checkoutReference: orderReference,
-      items: [{ ticketTypeId: type.id, quantity: 1 }]
+      items: [{ ticketTypeId: type.id, quantity: 1 }],
     });
     const input = {
       holdId: hold.id,
@@ -588,7 +588,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         {
           ticketTypeId: type.id,
           commerceOrderItemReference: `item-${crypto.randomUUID()}`,
-          quantity: 1
+          quantity: 1,
         }
       ]
     };
@@ -613,7 +613,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       eventId,
       userId: ownerId,
       idempotencyKey: crypto.randomUUID(),
-      items: [{ ticketTypeId: type.id, quantity: 1 }]
+      items: [{ ticketTypeId: type.id, quantity: 1 }],
     });
 
     const results = await Promise.all([
@@ -626,7 +626,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     ]);
     expect(
       await prisma.outboxMessage.count({
-        where: { deduplicationKey: `ticket-hold.terminal:${hold.id}` }
+        where: { deduplicationKey: `ticket-hold.terminal:${hold.id}` },
       })
     ).toBe(1);
     expect(
@@ -634,7 +634,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         where: {
           resourceType: "ticket_hold",
           resourceId: hold.id,
-          action: "ticketing.hold.released"
+          action: "ticketing.hold.released",
         }
       })
     ).toBe(1);
@@ -646,11 +646,11 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       where: { eventId },
       data: {
         startsAt: new Date(Date.now() - 120_000),
-        endsAt: new Date(Date.now() - 60_000)
+        endsAt: new Date(Date.now() - 60_000),
       }
     });
     await expect(listTicketTypes(eventId, ownerId)).rejects.toMatchObject({
-      code: "EVENT_ADMISSION_CLOSED"
+      code: "EVENT_ADMISSION_CLOSED",
     });
   });
 
@@ -664,7 +664,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     }
     await prisma.event.update({
       where: { id: eventId },
-      data: { status: "SALES_PAUSED" }
+      data: { status: "SALES_PAUSED" },
     });
     await expect(
       createTicketType({
@@ -677,7 +677,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         capacity: 10,
         minPerOrder: 1,
         maxPerOrder: 10,
-        transferable: false
+        transferable: false,
       })
     ).rejects.toMatchObject({ code: "EVENT_NOT_SELLABLE" });
   });
@@ -688,17 +688,17 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       eventId,
       userId: ownerId,
       idempotencyKey: crypto.randomUUID(),
-      items: [{ ticketTypeId: type.id, quantity: 1 }]
+      items: [{ ticketTypeId: type.id, quantity: 1 }],
     });
     await prisma.ticketHold.update({
       where: { id: old.id },
-      data: { expiresAt: new Date(Date.now() - 1000) }
+      data: { expiresAt: new Date(Date.now() - 1000) },
     });
     const next = await createHold({
       eventId,
       userId: ownerId,
       idempotencyKey: crypto.randomUUID(),
-      items: [{ ticketTypeId: type.id, quantity: 1 }]
+      items: [{ ticketTypeId: type.id, quantity: 1 }],
     });
     expect(next.status).toBe("ACTIVE");
 
@@ -712,13 +712,13 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         where: {
           resourceType: "ticket_hold",
           resourceId: old.id,
-          action: "ticketing.hold.expired"
+          action: "ticketing.hold.expired",
         }
       })
     ).toBe(1);
     expect(
       await prisma.outboxMessage.count({
-        where: { deduplicationKey: `ticket-hold.terminal:${old.id}` }
+        where: { deduplicationKey: `ticket-hold.terminal:${old.id}` },
       })
     ).toBe(1);
   });
@@ -729,11 +729,11 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       eventId,
       userId: ownerId,
       idempotencyKey: crypto.randomUUID(),
-      items: [{ ticketTypeId: type.id, quantity: 1 }]
+      items: [{ ticketTypeId: type.id, quantity: 1 }],
     });
     await prisma.ticketHold.update({
       where: { id: hold.id },
-      data: { expiresAt: new Date(Date.now() - 1000) }
+      data: { expiresAt: new Date(Date.now() - 1000) },
     });
 
     const results = await Promise.all([
@@ -746,13 +746,13 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         where: {
           resourceType: "ticket_hold",
           resourceId: hold.id,
-          action: "ticketing.hold.expired"
+          action: "ticketing.hold.expired",
         }
       })
     ).toBe(1);
     expect(
       await prisma.outboxMessage.count({
-        where: { deduplicationKey: `ticket-hold.terminal:${hold.id}` }
+        where: { deduplicationKey: `ticket-hold.terminal:${hold.id}` },
       })
     ).toBe(1);
   });
