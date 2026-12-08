@@ -2,7 +2,11 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import type { createLogger } from "../../infrastructure/logging/logger.js";
-import { createHold, releaseHold } from "../ticketing/ticketing.db.js";
+import {
+  consumeAndIssueTicketHold,
+  createHold,
+  releaseHold
+} from "../ticketing/ticketing.db.js";
 
 type WorkerLogger = ReturnType<typeof createLogger>;
 
@@ -27,11 +31,27 @@ const releasePayloadSchema = z.object({
   holdId: z.string().uuid()
 });
 
+const fulfilPayloadSchema = z.object({
+  customerUserId: z.string().uuid(),
+  holdId: z.string().uuid(),
+  checkoutReference: z.string().min(1).max(160),
+  commerceReservationReference: z.string().min(1).max(200),
+  items: z
+    .array(
+      z.object({
+        ticketTypeId: z.string().uuid(),
+        commerceOrderItemReference: z.string().uuid(),
+        quantity: z.number().int().positive()
+      })
+    )
+    .min(1)
+});
+
 type ClaimedCommand = {
   id: string;
   orderId: string;
   reservationGroupId: string | null;
-  commandType: "RESERVE" | "RELEASE";
+  commandType: "RESERVE" | "RELEASE" | "FULFIL";
   idempotencyKey: string;
   payload: Prisma.JsonValue;
   attempts: number;
@@ -73,7 +93,7 @@ async function claimCommands(
       WITH candidates AS (
         SELECT id
         FROM commerce_saga_commands
-        WHERE command_type IN ('RESERVE', 'RELEASE')
+        WHERE command_type IN ('RESERVE', 'RELEASE', 'FULFIL')
           AND (${orderId ?? null}::uuid IS NULL OR order_id = ${orderId ?? null}::uuid)
           AND (
             (
@@ -589,6 +609,184 @@ async function beginCompensation(
   });
 }
 
+async function finalizeFulfilment(
+  tx: Prisma.TransactionClient,
+  orderId: string
+): Promise<void> {
+  const order = await tx.commerceOrder.findUnique({
+    where: { id: orderId },
+    select: { status: true }
+  });
+  if (!order || order.status !== "FULFILMENT_PENDING") return;
+  const active = await tx.commerceSagaCommand.count({
+    where: {
+      orderId,
+      commandType: "FULFIL",
+      status: { in: ["PENDING", "RETRY", "PROCESSING"] }
+    }
+  });
+  if (active > 0) return;
+  const groups = await tx.commerceReservationGroup.findMany({
+    where: { orderId },
+    select: { status: true }
+  });
+  const fulfilled = groups.filter(
+    (group) => group.status === "CONSUMED"
+  ).length;
+  const allFulfilled = groups.length > 0 && fulfilled === groups.length;
+  const nextStatus = allFulfilled
+    ? "CONFIRMED"
+    : fulfilled > 0
+      ? "PARTIALLY_FULFILLED"
+      : "FAILED";
+  await tx.commerceOrder.update({
+    where: { id: orderId },
+    data: { status: nextStatus, version: { increment: 1 } }
+  });
+  await tx.commerceOrderTransition.create({
+    data: {
+      orderId,
+      fromStatus: "FULFILMENT_PENDING",
+      toStatus: nextStatus,
+      reasonCode: allFulfilled
+        ? "TICKETING_FULFILMENT_COMPLETED"
+        : fulfilled > 0
+          ? "TICKETING_FULFILMENT_PARTIAL"
+          : "TICKETING_FULFILMENT_FAILED",
+      actorType: "SYSTEM",
+      metadata: {
+        fulfilledReservationGroupCount: fulfilled,
+        reservationGroupCount: groups.length
+      }
+    }
+  });
+}
+
+async function persistFulfilment(
+  command: ClaimedCommand,
+  result: Awaited<ReturnType<typeof consumeAndIssueTicketHold>>
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`SELECT id FROM commerce_orders WHERE id = ${command.orderId}::uuid FOR UPDATE`
+    );
+    if (!command.reservationGroupId) {
+      throw new Error("FULFILMENT_RESERVATION_GROUP_REQUIRED");
+    }
+    const group = await tx.commerceReservationGroup.findUnique({
+      where: { id: command.reservationGroupId }
+    });
+    if (!group) {
+      throw new Error("FULFILMENT_RESERVATION_GROUP_NOT_FOUND");
+    }
+    if (result.status !== "CONSUMED") {
+      throw new Error("TICKET_HOLD_NOT_CONSUMED");
+    }
+    const safeTickets = result.tickets.map((ticket) => ({
+      ticketId: ticket.id,
+      publicReference: ticket.publicReference,
+      status: ticket.status
+    }));
+    if (
+      !(await completeCommand(tx, command, {
+        holdId: result.holdId,
+        status: result.status,
+        ticketCount: safeTickets.length,
+        tickets: safeTickets
+      }))
+    )
+      return;
+    await tx.commerceReservationGroup.update({
+      where: { id: group.id },
+      data: {
+        status: "CONSUMED",
+        version: { increment: 1 },
+        lastErrorCode: null
+      }
+    });
+    await tx.commerceOrderItem.updateMany({
+      where: { reservationGroupId: group.id },
+      data: { status: "FULFILLED" }
+    });
+    await finalizeFulfilment(tx, command.orderId);
+  });
+}
+
+async function failFulfilment(
+  command: ClaimedCommand,
+  failureCode: string
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`SELECT id FROM commerce_orders WHERE id = ${command.orderId}::uuid FOR UPDATE`
+    );
+    const owned = await tx.commerceSagaCommand.updateMany({
+      where: {
+        id: command.id,
+        status: "PROCESSING",
+        leaseToken: command.leaseToken
+      },
+      data: {
+        status: "DEAD_LETTER",
+        failedAt: new Date(),
+        lastErrorCode: failureCode,
+        leaseToken: null,
+        leaseExpiresAt: null
+      }
+    });
+    if (owned.count !== 1) return;
+
+    if (command.reservationGroupId) {
+      const [order, group] = await Promise.all([
+        tx.commerceOrder.findUnique({
+          where: { id: command.orderId },
+          select: { customerUserId: true }
+        }),
+        tx.commerceReservationGroup.findUnique({
+          where: { id: command.reservationGroupId },
+          select: { id: true, sourceHoldReference: true }
+        })
+      ]);
+
+      await tx.commerceReservationGroup.updateMany({
+        where: {
+          id: command.reservationGroupId,
+          status: "CONSUMPTION_REQUESTED"
+        },
+        data: {
+          status: "FAILED",
+          lastErrorCode: failureCode,
+          version: { increment: 1 }
+        }
+      });
+      await tx.commerceOrderItem.updateMany({
+        where: {
+          reservationGroupId: command.reservationGroupId,
+          status: "FULFILMENT_PENDING"
+        },
+        data: { status: "FAILED" }
+      });
+
+      if (order && group?.sourceHoldReference) {
+        const hold = await tx.ticketHold.findUnique({
+          where: { id: group.sourceHoldReference },
+          select: { status: true }
+        });
+        if (hold?.status === "ACTIVE") {
+          await addReleaseCommand(tx, {
+            orderId: command.orderId,
+            groupId: group.id,
+            customerUserId: order.customerUserId,
+            holdId: group.sourceHoldReference
+          });
+        }
+      }
+    }
+
+    await finalizeFulfilment(tx, command.orderId);
+  });
+}
+
 async function retryOrCompensate(
   command: ClaimedCommand,
   failureCode: string
@@ -638,6 +836,23 @@ async function processCommand(
   command: ClaimedCommand,
   afterHoldCreated?: (holdId: string) => Promise<void>
 ): Promise<void> {
+  if (command.commandType === "FULFIL") {
+    const parsed = fulfilPayloadSchema.safeParse(command.payload);
+    if (!parsed.success) {
+      await failFulfilment(command, "INVALID_FULFILMENT_COMMAND_PAYLOAD");
+      return;
+    }
+    const payload = parsed.data;
+    const result = await consumeAndIssueTicketHold({
+      holdId: payload.holdId,
+      customerUserId: payload.customerUserId,
+      commerceOrderReference: payload.checkoutReference,
+      commerceReservationReference: payload.commerceReservationReference,
+      items: payload.items
+    });
+    await persistFulfilment(command, result);
+    return;
+  }
   if (command.commandType === "RESERVE") {
     const parsed = reservePayloadSchema.safeParse(command.payload);
     if (!parsed.success) {
@@ -732,7 +947,15 @@ export async function processCommerceReservationBatch(
         "IDEMPOTENCY_KEY_REUSED",
         "INVALID_RESERVATION_COMMAND_PAYLOAD"
       ]);
-      if (command.commandType === "RELEASE") {
+      if (command.commandType === "FULFIL") {
+        if (command.attempts >= command.maxAttempts) {
+          await failFulfilment(command, code);
+          failed += 1;
+        } else {
+          await retryOrCompensate(command, code);
+          retried += 1;
+        }
+      } else if (command.commandType === "RELEASE") {
         await retryOrCompensate(command, code);
         retried += 1;
       } else if (

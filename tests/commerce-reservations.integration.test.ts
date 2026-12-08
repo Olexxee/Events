@@ -554,6 +554,109 @@ describe.skipIf(!enabled)(
       expect(terminalHold.status).toBe("EXPIRED");
     });
 
+    it("accepts and fulfils a zero-value order without persisting ticket credentials", async () => {
+      const freeTicketType = await createTicketType({
+        eventId,
+        actorUserId: ownerId,
+        name: "Complimentary Admission",
+        description: "Zero-value admission",
+        priceMinor: "0",
+        currency: "NGN",
+        benefits: [],
+        capacity: 20,
+        minPerOrder: 1,
+        maxPerOrder: 10,
+        transferable: false
+      });
+      const order = await createIntent([
+        {
+          domain: "TICKETING",
+          eventId,
+          ticketTypeId: freeTicketType.id,
+          quantity: 2
+        }
+      ]);
+      await reservations.initiateReservations({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: crypto.randomUUID()
+      });
+      const reservation = await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
+      expect(reservation.completed).toBe(1);
+
+      const accepted = await reservations.acceptZeroValue({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: crypto.randomUUID()
+      });
+      expect(accepted.order.status).toBe("FULFILMENT_PENDING");
+      expect(accepted.order.pricing.totalMinor).toBe("0");
+
+      const replay = await reservations.acceptZeroValue({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
+      expect(replay.order.status).toBe("FULFILMENT_PENDING");
+
+      const fulfilment = await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
+      expect(fulfilment.completed).toBe(1);
+
+      const persisted = await prisma.commerceOrder.findUniqueOrThrow({
+        where: { id: order.id },
+        include: { items: true, reservationGroups: true, commands: true }
+      });
+      expect(persisted.status).toBe("CONFIRMED");
+      expect(persisted.reservationGroups[0]?.status).toBe("CONSUMED");
+      expect(persisted.items[0]?.status).toBe("FULFILLED");
+      const fulfilCommand = persisted.commands.find(
+        (command) => command.commandType === "FULFIL"
+      );
+      expect(fulfilCommand?.status).toBe("COMPLETED");
+      expect(JSON.stringify(fulfilCommand?.resultSnapshot)).not.toContain(
+        "credential"
+      );
+      expect(
+        await prisma.issuedTicket.count({
+          where: { commerceOrderReference: order.id }
+        })
+      ).toBe(2);
+    });
+
+    it("rejects positive-value acceptance and hides orders from other customers", async () => {
+      const order = await createIntent();
+      await reservations.initiateReservations({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
+      await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
+
+      await expect(
+        reservations.acceptZeroValue({
+          orderId: order.id,
+          customerUserId: ownerId,
+          requestId: null
+        })
+      ).rejects.toMatchObject({ code: "ORDER_NOT_FOUND" });
+      await expect(
+        reservations.acceptZeroValue({
+          orderId: order.id,
+          customerUserId: customerId,
+          requestId: null
+        })
+      ).rejects.toMatchObject({ code: "PAYMENT_REQUIRED" });
+    });
+
     it("recovers only an active dead-lettered release and records operator audit", async () => {
       const order = await createIntent();
       await reservations.initiateReservations({

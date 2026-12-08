@@ -9,7 +9,10 @@ import {
   getOrderController,
   listOrdersController
 } from "./commerce.controller.js";
-import { initiateReservationsController } from "./commerce.reservations.controller.js";
+import {
+  acceptZeroValueOrderController,
+  initiateReservationsController
+} from "./commerce.reservations.controller.js";
 import {
   listDeadLetterReleasesController,
   retryDeadLetterReleaseController
@@ -18,7 +21,10 @@ import {
   listDeadLetterReleasesSchema,
   retryDeadLetterReleaseSchema
 } from "./commerce.recovery.validators.js";
-import { initiateReservationsSchema } from "./commerce.reservations.validators.js";
+import {
+  acceptZeroValueOrderSchema,
+  initiateReservationsSchema
+} from "./commerce.reservations.validators.js";
 import {
   createOrderSchema,
   listOrdersSchema,
@@ -54,6 +60,13 @@ commerceRouter.post(
   requireAuthenticated,
   validateRequest(initiateReservationsSchema),
   initiateReservationsController
+);
+commerceRouter.post(
+  "/orders/:orderId/accept-zero-value",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(acceptZeroValueOrderSchema),
+  acceptZeroValueOrderController
 );
 commerceRouter.get(
   "/orders/:orderId",

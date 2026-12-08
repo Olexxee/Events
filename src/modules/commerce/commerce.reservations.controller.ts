@@ -27,3 +27,27 @@ export const initiateReservationsController: RequestHandler = async (
     return next(error);
   }
 };
+
+export const acceptZeroValueOrderController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    if (!req.auth) {
+      throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
+    }
+    const { orderId } = getValidatedRequest<{
+      params: { orderId: string };
+    }>(res).params;
+    const result = await service.acceptZeroValue({
+      orderId,
+      customerUserId: req.auth.subjectId,
+      requestId:
+        typeof res.locals.requestId === "string" ? res.locals.requestId : null
+    });
+    return successResponse(res, result);
+  } catch (error) {
+    return next(error);
+  }
+};
