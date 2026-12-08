@@ -551,7 +551,10 @@ export async function createHold(input: {
   );
 }
 
-export async function expireTicketHolds(batchSize = 50): Promise<{ expired: number }> {
+export async function expireTicketHolds(
+  batchSize = 50,
+  eventId?: string
+): Promise<{ expired: number }> {
   const limit = Math.min(Math.max(Math.trunc(batchSize), 1), 100);
   return prisma.$transaction(async (tx) => {
     const expired = await tx.$queryRaw<
@@ -568,6 +571,8 @@ export async function expireTicketHolds(batchSize = 50): Promise<{ expired: numb
         FROM ticket_holds
         WHERE status = 'ACTIVE'
           AND expires_at <= CURRENT_TIMESTAMP
+          AND (${eventId ?? null}::uuid IS NULL
+            OR event_id = ${eventId ?? null}::uuid)
         ORDER BY expires_at ASC, id ASC
         LIMIT ${limit}
         FOR UPDATE SKIP LOCKED
