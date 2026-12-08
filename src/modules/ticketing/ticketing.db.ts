@@ -444,14 +444,6 @@ export async function createHold(input: {
             );
         }
       }
-      await tx.ticketHold.updateMany({
-        where: {
-          eventId: input.eventId,
-          status: "ACTIVE",
-          expiresAt: { lte: now }
-        },
-        data: { status: "EXPIRED" }
-      });
       const held = await tx.ticketHoldLine.groupBy({
         by: ["ticketTypeId"],
         where: {
@@ -559,6 +551,77 @@ export async function createHold(input: {
   );
 }
 
+export async function expireTicketHolds(batchSize = 50): Promise<{ expired: number }> {
+  const limit = Math.min(Math.max(Math.trunc(batchSize), 1), 100);
+  return prisma.$transaction(async (tx) => {
+    const expired = await tx.$queryRaw<
+      Array<{
+        id: string;
+        eventId: string;
+        userId: string;
+        checkoutReference: string | null;
+        expiresAt: Date;
+      }>
+    >(Prisma.sql`
+      WITH candidates AS (
+        SELECT id
+        FROM ticket_holds
+        WHERE status = 'ACTIVE'
+          AND expires_at <= CURRENT_TIMESTAMP
+        ORDER BY expires_at ASC, id ASC
+        LIMIT ${limit}
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE ticket_holds AS hold
+      SET status = 'EXPIRED'
+      FROM candidates
+      WHERE hold.id = candidates.id
+        AND hold.status = 'ACTIVE'
+      RETURNING
+        hold.id,
+        hold.event_id AS "eventId",
+        hold.user_id AS "userId",
+        hold.checkout_reference AS "checkoutReference",
+        hold.expires_at AS "expiresAt"
+    `);
+
+    for (const hold of expired) {
+      await tx.auditLog.create({
+        data: {
+          actorType: "system",
+          action: "ticketing.hold.expired",
+          resourceType: "ticket_hold",
+          resourceId: hold.id,
+          metadata: {
+            eventId: hold.eventId,
+            checkoutReference: hold.checkoutReference,
+            expiresAt: hold.expiresAt.toISOString()
+          }
+        }
+      });
+      await tx.outboxMessage.create({
+        data: {
+          aggregateType: "ticket_hold",
+          aggregateId: hold.id,
+          eventType: "TicketHoldExpired",
+          deduplicationKey: `ticket-hold.terminal:${hold.id}`,
+          payload: {
+            holdId: hold.id,
+            eventId: hold.eventId,
+            userId: hold.userId,
+            ...(hold.checkoutReference
+              ? { checkoutReference: hold.checkoutReference }
+              : {}),
+            expiresAt: hold.expiresAt.toISOString(),
+            status: "EXPIRED"
+          }
+        }
+      });
+    }
+    return { expired: expired.length };
+  });
+}
+
 export async function releaseHold(holdId: string, userId: string) {
   return prisma.$transaction(async (tx) => {
     const hold = await tx.ticketHold.findFirst({
@@ -586,12 +649,20 @@ export async function releaseHold(holdId: string, userId: string) {
     }
     await tx.auditLog.create({
       data: {
-        actorId: userId,
-        actorType: "user",
-        action: "ticketing.hold.released",
+        ...(status === "RELEASED" ? { actorId: userId } : {}),
+        actorType: status === "EXPIRED" ? "system" : "user",
+        action:
+          status === "EXPIRED"
+            ? "ticketing.hold.expired"
+            : "ticketing.hold.released",
         resourceType: "ticket_hold",
         resourceId: hold.id,
-        metadata: { status }
+        metadata: {
+          eventId: hold.eventId,
+          checkoutReference: hold.checkoutReference,
+          status,
+          expiresAt: hold.expiresAt.toISOString()
+        }
       }
     });
     await tx.outboxMessage.create({
@@ -601,7 +672,16 @@ export async function releaseHold(holdId: string, userId: string) {
         eventType:
           status === "EXPIRED" ? "TicketHoldExpired" : "TicketHoldReleased",
         deduplicationKey: `ticket-hold.terminal:${hold.id}`,
-        payload: { holdId: hold.id, status }
+        payload: {
+          holdId: hold.id,
+          eventId: hold.eventId,
+          userId: hold.userId,
+          ...(hold.checkoutReference
+            ? { checkoutReference: hold.checkoutReference }
+            : {}),
+          expiresAt: hold.expiresAt.toISOString(),
+          status
+        }
       }
     });
     return { id: hold.id, status };
