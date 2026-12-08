@@ -6,6 +6,7 @@ import {
 } from "../src/infrastructure/database/prisma.js";
 import { createDraft, publishDraft } from "../src/modules/events/events.db.js";
 import {
+  consumeAndIssueTicketHold,
   createHold,
   createTicketType,
   expireTicketHolds,
@@ -189,6 +190,162 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         items: [{ ticketTypeId: type.id, quantity: 3 }]
       })
     ).rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_REUSED" });
+  });
+
+  it("consumes a hold and issues one immutable ticket per unit exactly once", async () => {
+    const type = await ticketType(5, "Atomic Issue");
+    const orderReference = `order-${crypto.randomUUID()}`;
+    const reservationReference = `reservation-${crypto.randomUUID()}`;
+    const orderItemReference = `item-${crypto.randomUUID()}`;
+    const hold = await createHold({
+      eventId,
+      userId: ownerId,
+      idempotencyKey: crypto.randomUUID(),
+      checkoutReference: orderReference,
+      items: [{ ticketTypeId: type.id, quantity: 2 }]
+    });
+    const input = {
+      holdId: hold.id,
+      customerUserId: ownerId,
+      commerceOrderReference: orderReference,
+      commerceReservationReference: reservationReference,
+      items: [
+        {
+          ticketTypeId: type.id,
+          commerceOrderItemReference: orderItemReference,
+          quantity: 2
+        }
+      ]
+    };
+
+    const issued = await consumeAndIssueTicketHold(input);
+    expect(issued.status).toBe("CONSUMED");
+    expect(issued.tickets).toHaveLength(2);
+    expect(issued.tickets.map((ticket) => ticket.unitNumber)).toEqual([1, 2]);
+    expect(
+      issued.tickets.every((ticket) => ticket.credential.startsWith("tk.1."))
+    ).toBe(true);
+
+    const persisted = await prisma.ticketHold.findUniqueOrThrow({
+      where: { id: hold.id },
+      include: { issuedTickets: true }
+    });
+    expect(persisted.status).toBe("CONSUMED");
+    expect(persisted.consumedAt).toBeInstanceOf(Date);
+    expect(persisted.consumptionReference).toBe(reservationReference);
+    expect(persisted.issuedTickets).toHaveLength(2);
+    expect(
+      persisted.issuedTickets.every(
+        (ticket) => ticket.ticketNameSnapshot === "Atomic Issue"
+      )
+    ).toBe(true);
+    expect(
+      persisted.issuedTickets.every(
+        (ticket) => ticket.unitPriceMinor === 250000n
+      )
+    ).toBe(true);
+    expect(
+      await prisma.ticketType.findUniqueOrThrow({ where: { id: type.id } })
+    ).toMatchObject({ issuedQuantity: 2 });
+    expect(
+      await prisma.outboxMessage.count({
+        where: { deduplicationKey: `ticket-issued:${hold.id}` }
+      })
+    ).toBe(1);
+
+    const replay = await consumeAndIssueTicketHold(input);
+    expect(replay.tickets.map((ticket) => ticket.id)).toEqual(
+      issued.tickets.map((ticket) => ticket.id)
+    );
+    expect(replay.tickets.map((ticket) => ticket.credential)).toEqual(
+      issued.tickets.map((ticket) => ticket.credential)
+    );
+    expect(
+      await prisma.ticketType.findUniqueOrThrow({ where: { id: type.id } })
+    ).toMatchObject({ issuedQuantity: 2 });
+  });
+
+  it("rejects changed issuance replay and mismatched order without mutating inventory", async () => {
+    const type = await ticketType(5);
+    const orderReference = `order-${crypto.randomUUID()}`;
+    const hold = await createHold({
+      eventId,
+      userId: ownerId,
+      idempotencyKey: crypto.randomUUID(),
+      checkoutReference: orderReference,
+      items: [{ ticketTypeId: type.id, quantity: 1 }]
+    });
+    const input = {
+      holdId: hold.id,
+      customerUserId: ownerId,
+      commerceOrderReference: orderReference,
+      commerceReservationReference: `reservation-${crypto.randomUUID()}`,
+      items: [
+        {
+          ticketTypeId: type.id,
+          commerceOrderItemReference: `item-${crypto.randomUUID()}`,
+          quantity: 1
+        }
+      ]
+    };
+    await expect(
+      consumeAndIssueTicketHold({
+        ...input,
+        commerceOrderReference: "different-order"
+      })
+    ).rejects.toMatchObject({ code: "TICKET_ORDER_REFERENCE_MISMATCH" });
+    await expect(consumeAndIssueTicketHold(input)).resolves.toMatchObject({
+      status: "CONSUMED"
+    });
+    await expect(
+      consumeAndIssueTicketHold({
+        ...input,
+        items: [
+          { ...input.items[0]!, commerceOrderItemReference: "changed-item" }
+        ]
+      })
+    ).rejects.toMatchObject({ code: "TICKET_CONSUMPTION_REPLAY_CONFLICT" });
+    expect(
+      await prisma.ticketType.findUniqueOrThrow({ where: { id: type.id } })
+    ).toMatchObject({ issuedQuantity: 1 });
+  });
+
+  it("serializes concurrent duplicate consumption into one durable issuance", async () => {
+    const type = await ticketType(3);
+    const orderReference = `order-${crypto.randomUUID()}`;
+    const hold = await createHold({
+      eventId,
+      userId: ownerId,
+      idempotencyKey: crypto.randomUUID(),
+      checkoutReference: orderReference,
+      items: [{ ticketTypeId: type.id, quantity: 1 }]
+    });
+    const input = {
+      holdId: hold.id,
+      customerUserId: ownerId,
+      commerceOrderReference: orderReference,
+      commerceReservationReference: `reservation-${crypto.randomUUID()}`,
+      items: [
+        {
+          ticketTypeId: type.id,
+          commerceOrderItemReference: `item-${crypto.randomUUID()}`,
+          quantity: 1
+        }
+      ]
+    };
+    const [first, second] = await Promise.all([
+      consumeAndIssueTicketHold(input),
+      consumeAndIssueTicketHold(input)
+    ]);
+    expect(first.tickets.map((ticket) => ticket.id)).toEqual(
+      second.tickets.map((ticket) => ticket.id)
+    );
+    expect(
+      await prisma.issuedTicket.count({ where: { holdId: hold.id } })
+    ).toBe(1);
+    expect(
+      await prisma.ticketType.findUniqueOrThrow({ where: { id: type.id } })
+    ).toMatchObject({ issuedQuantity: 1 });
   });
 
   it("writes one terminal audit and outbox event for concurrent releases", async () => {
