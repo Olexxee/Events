@@ -318,7 +318,11 @@ export async function createHold(input: {
   userId: string;
   idempotencyKey: string;
   checkoutReference?: string;
-  items: { ticketTypeId: string; quantity: number }[];
+  items: {
+    ticketTypeId: string;
+    quantity: number;
+    expectedVersion?: number;
+  }[];
 }) {
   return prisma.$transaction(
     async (tx) => {
@@ -471,6 +475,16 @@ export async function createHold(input: {
             "TICKET_VERSION_MISSING",
             "Ticket price version is unavailable",
             500
+          );
+        }
+        if (
+          item.expectedVersion !== undefined &&
+          version.version !== item.expectedVersion
+        ) {
+          fail(
+            "TICKET_VERSION_CHANGED",
+            "Ticket pricing changed after this order was created",
+            409
           );
         }
         if (
