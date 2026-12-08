@@ -41,9 +41,12 @@ export async function initiateTicketingReservations(input: {
 
     if (order.status !== "CREATED") {
       if (
-        ["RESERVING", "RESERVED", "FULFILMENT_PENDING", "CONFIRMED"].includes(
-          order.status
-        )
+        new Set<string>([
+          "RESERVING",
+          "RESERVED",
+          "FULFILMENT_PENDING",
+          "CONFIRMED"
+        ]).has(order.status)
       ) {
         const commandCount = await tx.commerceSagaCommand.count({
           where: {
