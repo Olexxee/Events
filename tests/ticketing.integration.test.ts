@@ -185,7 +185,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
 
     await prisma.issuedTicket.update({
       where: { id: issued.tickets[0]!.id },
-      data: { status: "REVOKED", revokedAt: new Date(), revocationReason: "Test revocation" }
+      data: {\n        status: "REVOKED",\n        revokedAt: new Date(),\n        revocationReason: "Test revocation"\n      }
     });
     await expect(getCustomerTicketCredential({
       ticketId: issued.tickets[0]!.id,
