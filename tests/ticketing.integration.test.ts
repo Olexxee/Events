@@ -286,7 +286,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     });
     expect(next.status).toBe("ACTIVE");
 
-    const result = await expireTicketHolds(10);
+    const result = await expireTicketHolds(10, eventId);
     expect(result.expired).toBe(1);
     expect(
       await prisma.ticketHold.findUniqueOrThrow({ where: { id: old.id } })
@@ -321,8 +321,8 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     });
 
     const results = await Promise.all([
-      expireTicketHolds(1),
-      expireTicketHolds(1)
+      expireTicketHolds(1, eventId),
+      expireTicketHolds(1, eventId)
     ]);
     expect(results.reduce((sum, result) => sum + result.expired, 0)).toBe(1);
     expect(
