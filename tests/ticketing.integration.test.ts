@@ -150,7 +150,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       ticketId: issued.tickets[0]!.id,
       holderUserId: ownerId
     });
-    expect(credential.credential).toMatch(/^tk\\.\\d+\\./);
+    expect(credential.credential).toMatch(/^tk\.\d+\./);
   });
 
   it("does not disclose another customer's ticket and refuses credentials for revoked tickets", async () => {
