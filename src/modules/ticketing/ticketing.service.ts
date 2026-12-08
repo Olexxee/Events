@@ -55,7 +55,6 @@ export async function consumeAndIssueTicketHold(
   return db.consumeAndIssueTicketHold(input);
 }
 
-
 export async function listCustomerTickets(
   input: Parameters<typeof db.listCustomerTickets>[0]
 ) {
