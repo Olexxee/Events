@@ -11,6 +11,7 @@ import { startOutboxWorker } from "./shared/outbox/outbox.worker.js";
 import { startVybeStockReservationExpiryWorker } from "./modules/vybe-inventory/vybe-reservations.worker.js";
 import { startCommerceReservationWorker } from "./modules/commerce/commerce.reservations.worker.js";
 import { startTicketHoldExpiryWorker } from "./modules/ticketing/ticketing.holds.worker.js";
+import { startTicketHoldExpiryReconciliationWorker } from "./modules/commerce/commerce.hold-expiry.worker.js";
 
 const environment = loadEnvironment();
 const logger = createLogger(environment.LOG_LEVEL);
@@ -43,6 +44,15 @@ const stopCommerceReservationWorker =
       })
     : async () => {};
 
+const stopTicketHoldExpiryReconciliationWorker =
+  environment.COMMERCE_RESERVATION_WORKER_ENABLED
+    ? startTicketHoldExpiryReconciliationWorker({
+        logger,
+        pollIntervalMs: environment.COMMERCE_RESERVATION_POLL_INTERVAL_MS,
+        batchSize: environment.COMMERCE_RESERVATION_BATCH_SIZE
+      })
+    : async () => {};
+
 const server = app.listen(environment.PORT, () => {
   logger.info(
     { port: environment.PORT, environment: environment.NODE_ENV },
@@ -57,6 +67,7 @@ async function shutdown(signal: string): Promise<void> {
   shuttingDown = true;
   logger.info({ signal }, "Graceful shutdown started");
 
+  await stopTicketHoldExpiryReconciliationWorker();
   await stopCommerceReservationWorker();
   await stopOutboxWorker();
   await stopTicketHoldExpiryWorker();
