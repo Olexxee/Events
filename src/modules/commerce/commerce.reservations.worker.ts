@@ -421,6 +421,7 @@ async function beginCompensation(
         metadata: { failureCode }
       });
     }
+    await finalizeCompensation(tx, order.id);
   });
 }
 
@@ -429,6 +430,23 @@ async function retryOrCompensate(
   failureCode: string
 ): Promise<void> {
   if (command.attempts >= command.maxAttempts) {
+    if (command.commandType === "RELEASE") {
+      await prisma.commerceSagaCommand.updateMany({
+        where: {
+          id: command.id,
+          status: "PROCESSING",
+          leaseToken: command.leaseToken
+        },
+        data: {
+          status: "DEAD_LETTER",
+          failedAt: new Date(),
+          lastErrorCode: failureCode,
+          leaseToken: null,
+          leaseExpiresAt: null
+        }
+      });
+      return;
+    }
     await beginCompensation(command, failureCode);
     return;
   }
