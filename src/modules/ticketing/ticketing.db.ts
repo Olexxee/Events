@@ -578,7 +578,9 @@ export async function expireTicketHolds(
         FOR UPDATE SKIP LOCKED
       )
       UPDATE ticket_holds AS hold
-      SET status = 'EXPIRED'
+      SET
+        status = 'EXPIRED',
+        updated_at = CURRENT_TIMESTAMP
       FROM candidates
       WHERE hold.id = candidates.id
         AND hold.status = 'ACTIVE'
