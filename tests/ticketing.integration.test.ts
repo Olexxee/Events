@@ -245,7 +245,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       } else {
         process.env.TICKETING_CREDENTIAL_ACTIVE_KEY_VERSION =
           originalActiveVersion;
-      },
+      }
     }
   });
 
