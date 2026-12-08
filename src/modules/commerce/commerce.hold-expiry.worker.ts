@@ -412,7 +412,7 @@ export async function processTicketHoldExpiryEvents(
         AND processed_at IS NULL
         AND failed_at IS NULL
         AND available_at <= CURRENT_TIMESTAMP
-      ORDER BY occurred_at ASC, id ASC
+      ORDER BY payload->>'checkoutReference' ASC NULLS FIRST, occurred_at ASC, id ASC
       LIMIT ${batchSize}
       FOR UPDATE SKIP LOCKED
     `);
