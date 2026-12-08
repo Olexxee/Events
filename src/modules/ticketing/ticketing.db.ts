@@ -734,3 +734,337 @@ export async function listManagedTicketTypes(eventId: string, userId: string) {
     };
   });
 }
+
+
+export async function consumeAndIssueTicketHold(input: {
+  holdId: string;
+  customerUserId: string;
+  commerceOrderReference: string;
+  commerceReservationReference: string;
+  items: {
+    ticketTypeId: string;
+    commerceOrderItemReference: string;
+    quantity: number;
+  }[];
+}) {
+  const { randomUUID } = await import("node:crypto");
+  const { createTicketCredential, getActiveTicketCredentialKeyVersion } =
+    await import("./ticketing.credentials.js");
+  const keyVersion = getActiveTicketCredentialKeyVersion();
+
+  if (
+    input.items.length === 0 ||
+    new Set(input.items.map((item) => item.ticketTypeId)).size !==
+      input.items.length ||
+    new Set(input.items.map((item) => item.commerceOrderItemReference)).size !==
+      input.items.length ||
+    input.items.some(
+      (item) =>
+        !Number.isSafeInteger(item.quantity) ||
+        item.quantity < 1 ||
+        !item.commerceOrderItemReference.trim()
+    )
+  ) {
+    fail("TICKET_ISSUANCE_REQUEST_INVALID", "Ticket issuance items are invalid", 400);
+  }
+
+  const requestedItems = [...input.items].sort((a, b) =>
+    a.ticketTypeId.localeCompare(b.ticketTypeId)
+  );
+
+  return prisma.$transaction(
+    async (tx) => {
+      const [{ now }] = await tx.$queryRaw<Array<{ now: Date }>>(
+        Prisma.sql`SELECT CURRENT_TIMESTAMP AS "now"`
+      );
+
+      const existing = await tx.ticketHold.findUnique({
+        where: { consumptionReference: input.commerceReservationReference },
+        include: {
+          lines: { include: { ticketType: { include: { versions: true } } } },
+          issuedTickets: true
+        }
+      });
+
+      if (existing) {
+        if (
+          existing.id !== input.holdId ||
+          existing.userId !== input.customerUserId ||
+          existing.checkoutReference !== input.commerceOrderReference ||
+          existing.status !== "CONSUMED"
+        ) {
+          fail(
+            "TICKET_CONSUMPTION_REFERENCE_CONFLICT",
+            "The reservation reference is already bound to a different consumption"
+          );
+        }
+        if (existing.issuedTickets.length === 0) {
+          fail(
+            "TICKET_ISSUANCE_INCONSISTENT",
+            "The consumed hold has no issued tickets",
+            500
+          );
+        }
+        const replayMatches =
+          existing.lines.length === requestedItems.length &&
+          requestedItems.every((item) => {
+            const line = existing.lines.find(
+              (candidate) => candidate.ticketTypeId === item.ticketTypeId
+            );
+            if (!line || line.quantity !== item.quantity) return false;
+            const tickets = existing.issuedTickets.filter(
+              (ticket) =>
+                ticket.holdLineId === line.id &&
+                ticket.commerceOrderItemReference ===
+                  item.commerceOrderItemReference
+            );
+            return tickets.length === item.quantity;
+          }) &&
+          existing.issuedTickets.every(
+            (ticket) =>
+              ticket.commerceOrderReference === input.commerceOrderReference &&
+              ticket.commerceReservationReference ===
+                input.commerceReservationReference
+          );
+        if (!replayMatches) {
+          fail(
+            "TICKET_CONSUMPTION_REPLAY_CONFLICT",
+            "The reservation was already consumed with a different issuance request"
+          );
+        }
+        return {
+          holdId: existing.id,
+          status: existing.status,
+          tickets: existing.issuedTickets
+            .sort((a, b) =>
+              a.commerceOrderItemReference.localeCompare(
+                b.commerceOrderItemReference
+              ) || a.unitNumber - b.unitNumber
+            )
+            .map((ticket) => ({
+              id: ticket.id,
+              publicReference: ticket.publicReference,
+              eventId: ticket.eventId,
+              ticketTypeId: ticket.ticketTypeId,
+              unitNumber: ticket.unitNumber,
+              status: ticket.status,
+              credential: createTicketCredential({
+                ticketId: ticket.id,
+                eventId: ticket.eventId,
+                ticketTypeId: ticket.ticketTypeId,
+                unitNumber: ticket.unitNumber,
+                keyVersion: ticket.credentialKeyVersion
+              })
+            }))
+        };
+      }
+
+      await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+        SELECT id
+        FROM ticket_holds
+        WHERE id = ${input.holdId}::uuid
+        FOR UPDATE
+      `);
+
+      const hold = await tx.ticketHold.findUnique({
+        where: { id: input.holdId },
+        include: {
+          lines: { include: { ticketType: { include: { versions: true } } } }
+        }
+      });
+      if (!hold || hold.userId !== input.customerUserId) {
+        throw new AppError(
+          "TICKET_HOLD_NOT_FOUND",
+          "Ticket hold was not found",
+          404
+        );
+      }
+      if (hold.checkoutReference !== input.commerceOrderReference) {
+        fail(
+          "TICKET_ORDER_REFERENCE_MISMATCH",
+          "The hold does not belong to this Commerce order"
+        );
+      }
+      if (hold.status !== "ACTIVE" || hold.expiresAt <= now) {
+        fail(
+          "TICKET_HOLD_NOT_CONSUMABLE",
+          "Only an active, unexpired hold can be consumed"
+        );
+      }
+      if (hold.lines.length !== requestedItems.length) {
+        fail(
+          "TICKET_ISSUANCE_ITEMS_MISMATCH",
+          "Issuance items must exactly match the held ticket lines"
+        );
+      }
+
+      const typeIds = hold.lines.map((line) => line.ticketTypeId).sort();
+      await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+        SELECT id
+        FROM ticket_types
+        WHERE id IN (${Prisma.join(typeIds.map((id) => Prisma.sql`${id}::uuid`))})
+        ORDER BY id
+        FOR UPDATE
+      `);
+
+      const lineByType = new Map(
+        hold.lines.map((line) => [line.ticketTypeId, line])
+      );
+      const ticketsToCreate: Array<{
+        id: string;
+        publicReference: string;
+        eventId: string;
+        ticketTypeId: string;
+        holdId: string;
+        holdLineId: string;
+        holderUserId: string;
+        commerceOrderReference: string;
+        commerceReservationReference: string;
+        commerceOrderItemReference: string;
+        unitNumber: number;
+        ticketTypeVersion: number;
+        ticketNameSnapshot: string;
+        ticketDescriptionSnapshot: string | null;
+        admissionClassSnapshot: string | null;
+        benefitsSnapshot: Prisma.InputJsonValue;
+        unitPriceMinor: bigint;
+        currency: string;
+        credentialKeyVersion: number;
+      }> = [];
+
+      for (const item of requestedItems) {
+        const line = lineByType.get(item.ticketTypeId);
+        if (
+          !line ||
+          line.quantity !== item.quantity ||
+          line.ticketType.eventId !== hold.eventId
+        ) {
+          fail(
+            "TICKET_ISSUANCE_ITEMS_MISMATCH",
+            "Issuance items must exactly match the held ticket lines"
+          );
+        }
+        const version = line.ticketType.versions.find(
+          (candidate) => candidate.version === line.typeVersion
+        );
+        if (!version) {
+          fail(
+            "TICKET_VERSION_MISSING",
+            "The held ticket price version is unavailable",
+            500
+          );
+        }
+        const capacityUpdate = await tx.ticketType.updateMany({
+          where: {
+            id: line.ticketTypeId,
+            issuedQuantity: { lte: line.ticketType.capacity - line.quantity }
+          },
+          data: { issuedQuantity: { increment: line.quantity } }
+        });
+        if (capacityUpdate.count !== 1) {
+          fail(
+            "TICKET_INVENTORY_INVARIANT_VIOLATION",
+            "Ticket issuance would exceed the ticket type capacity",
+            409
+          );
+        }
+
+        for (let unitNumber = 1; unitNumber <= line.quantity; unitNumber += 1) {
+          ticketsToCreate.push({
+            id: randomUUID(),
+            publicReference: randomUUID(),
+            eventId: hold.eventId,
+            ticketTypeId: line.ticketTypeId,
+            holdId: hold.id,
+            holdLineId: line.id,
+            holderUserId: hold.userId,
+            commerceOrderReference: input.commerceOrderReference,
+            commerceReservationReference: input.commerceReservationReference,
+            commerceOrderItemReference: item.commerceOrderItemReference,
+            unitNumber,
+            ticketTypeVersion: version.version,
+            ticketNameSnapshot: version.name,
+            ticketDescriptionSnapshot: version.description,
+            admissionClassSnapshot: version.admissionClass,
+            benefitsSnapshot: version.benefits as Prisma.InputJsonValue,
+            unitPriceMinor: line.unitPriceMinor,
+            currency: line.currency,
+            credentialKeyVersion: keyVersion
+          });
+        }
+      }
+
+      const transition = await tx.ticketHold.updateMany({
+        where: {
+          id: hold.id,
+          status: "ACTIVE",
+          expiresAt: { gt: now }
+        },
+        data: {
+          status: "CONSUMED",
+          consumedAt: now,
+          consumptionReference: input.commerceReservationReference
+        }
+      });
+      if (transition.count !== 1) {
+        fail(
+          "TICKET_HOLD_NOT_CONSUMABLE",
+          "The ticket hold changed before it could be consumed"
+        );
+      }
+
+      await tx.issuedTicket.createMany({ data: ticketsToCreate });
+      await tx.auditLog.create({
+        data: {
+          actorType: "system",
+          action: "ticketing.hold.consumed_and_tickets_issued",
+          resourceType: "ticket_hold",
+          resourceId: hold.id,
+          metadata: {
+            eventId: hold.eventId,
+            commerceOrderReference: input.commerceOrderReference,
+            commerceReservationReference: input.commerceReservationReference,
+            ticketCount: ticketsToCreate.length,
+            ticketIds: ticketsToCreate.map((ticket) => ticket.id)
+          }
+        }
+      });
+      await tx.outboxMessage.create({
+        data: {
+          aggregateType: "ticket_hold",
+          aggregateId: hold.id,
+          eventType: "TicketIssued",
+          deduplicationKey: `ticket-issued:${hold.id}`,
+          payload: {
+            eventId: hold.eventId,
+            holdId: hold.id,
+            commerceOrderReference: input.commerceOrderReference,
+            commerceReservationReference: input.commerceReservationReference,
+            ticketIds: ticketsToCreate.map((ticket) => ticket.id)
+          }
+        }
+      });
+
+      return {
+        holdId: hold.id,
+        status: "CONSUMED" as const,
+        tickets: ticketsToCreate.map((ticket) => ({
+          id: ticket.id,
+          publicReference: ticket.publicReference,
+          eventId: ticket.eventId,
+          ticketTypeId: ticket.ticketTypeId,
+          unitNumber: ticket.unitNumber,
+          status: "ACTIVE" as const,
+          credential: createTicketCredential({
+            ticketId: ticket.id,
+            eventId: ticket.eventId,
+            ticketTypeId: ticket.ticketTypeId,
+            unitNumber: ticket.unitNumber,
+            keyVersion
+          })
+        }))
+      };
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+  );
+}
