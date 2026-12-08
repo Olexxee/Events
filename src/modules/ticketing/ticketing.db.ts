@@ -735,7 +735,6 @@ export async function listManagedTicketTypes(eventId: string, userId: string) {
   });
 }
 
-
 export async function consumeAndIssueTicketHold(input: {
   holdId: string;
   customerUserId: string;
@@ -765,7 +764,11 @@ export async function consumeAndIssueTicketHold(input: {
         !item.commerceOrderItemReference.trim()
     )
   ) {
-    fail("TICKET_ISSUANCE_REQUEST_INVALID", "Ticket issuance items are invalid", 400);
+    fail(
+      "TICKET_ISSUANCE_REQUEST_INVALID",
+      "Ticket issuance items are invalid",
+      400
+    );
   }
 
   const requestedItems = [...input.items].sort((a, b) =>
@@ -859,10 +862,11 @@ export async function consumeAndIssueTicketHold(input: {
           holdId: existing.id,
           status: existing.status,
           tickets: existing.issuedTickets
-            .sort((a, b) =>
-              a.commerceOrderItemReference.localeCompare(
-                b.commerceOrderItemReference
-              ) || a.unitNumber - b.unitNumber
+            .sort(
+              (a, b) =>
+                a.commerceOrderItemReference.localeCompare(
+                  b.commerceOrderItemReference
+                ) || a.unitNumber - b.unitNumber
             )
             .map((ticket) => ({
               id: ticket.id,
@@ -1008,7 +1012,8 @@ export async function consumeAndIssueTicketHold(input: {
             ticketNameSnapshot: version.name,
             ticketDescriptionSnapshot: version.description,
             admissionClassSnapshot: version.admissionClass,
-            benefitsSnapshot: version.benefits as unknown as Prisma.InputJsonValue,
+            benefitsSnapshot:
+              version.benefits as unknown as Prisma.InputJsonValue,
             unitPriceMinor: line.unitPriceMinor,
             currency: line.currency,
             credentialKeyVersion: keyVersion

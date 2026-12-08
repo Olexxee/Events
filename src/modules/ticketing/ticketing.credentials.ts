@@ -27,11 +27,7 @@ function readKeyring(): CredentialKeyring {
       500
     );
   }
-  if (
-    parsed === null ||
-    typeof parsed !== "object" ||
-    Array.isArray(parsed)
-  ) {
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new AppError(
       "TICKETING_CREDENTIAL_KEYRING_INVALID",
       "Ticket credential keyring configuration is invalid",

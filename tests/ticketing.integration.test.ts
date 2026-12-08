@@ -222,7 +222,9 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     expect(issued.status).toBe("CONSUMED");
     expect(issued.tickets).toHaveLength(2);
     expect(issued.tickets.map((ticket) => ticket.unitNumber)).toEqual([1, 2]);
-    expect(issued.tickets.every((ticket) => ticket.credential.startsWith("tk.1."))).toBe(true);
+    expect(
+      issued.tickets.every((ticket) => ticket.credential.startsWith("tk.1."))
+    ).toBe(true);
 
     const persisted = await prisma.ticketHold.findUniqueOrThrow({
       where: { id: hold.id },
@@ -232,8 +234,16 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     expect(persisted.consumedAt).toBeInstanceOf(Date);
     expect(persisted.consumptionReference).toBe(reservationReference);
     expect(persisted.issuedTickets).toHaveLength(2);
-    expect(persisted.issuedTickets.every((ticket) => ticket.ticketNameSnapshot === "Atomic Issue")).toBe(true);
-    expect(persisted.issuedTickets.every((ticket) => ticket.unitPriceMinor === 250000n)).toBe(true);
+    expect(
+      persisted.issuedTickets.every(
+        (ticket) => ticket.ticketNameSnapshot === "Atomic Issue"
+      )
+    ).toBe(true);
+    expect(
+      persisted.issuedTickets.every(
+        (ticket) => ticket.unitPriceMinor === 250000n
+      )
+    ).toBe(true);
     expect(
       await prisma.ticketType.findUniqueOrThrow({ where: { id: type.id } })
     ).toMatchObject({ issuedQuantity: 2 });
@@ -290,7 +300,9 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     await expect(
       consumeAndIssueTicketHold({
         ...input,
-        items: [{ ...input.items[0]!, commerceOrderItemReference: "changed-item" }]
+        items: [
+          { ...input.items[0]!, commerceOrderItemReference: "changed-item" }
+        ]
       })
     ).rejects.toMatchObject({ code: "TICKET_CONSUMPTION_REPLAY_CONFLICT" });
     expect(

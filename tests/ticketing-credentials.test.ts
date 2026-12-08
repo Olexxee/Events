@@ -40,10 +40,12 @@ describe("ticket credential signing", () => {
     expect(
       verifyTicketCredential(first, { ...ticket, eventId: "another-event" })
     ).toBe(false);
-    expect(
-      verifyTicketCredential(first, { ...ticket, unitNumber: 1 })
-    ).toBe(false);
-    expect(verifyTicketCredential(`${first.slice(0, -1)}x`, ticket)).toBe(false);
+    expect(verifyTicketCredential(first, { ...ticket, unitNumber: 1 })).toBe(
+      false
+    );
+    expect(verifyTicketCredential(`${first.slice(0, -1)}x`, ticket)).toBe(
+      false
+    );
   });
 
   it("supports verification with retained old keys after rotation", () => {
@@ -56,9 +58,9 @@ describe("ticket credential signing", () => {
     const oldCredential = createTicketCredential(ticket);
     expect(getActiveTicketCredentialKeyVersion()).toBe(2);
     expect(verifyTicketCredential(oldCredential, ticket)).toBe(true);
-    expect(
-      createTicketCredential({ ...ticket, keyVersion: 2 })
-    ).not.toBe(oldCredential);
+    expect(createTicketCredential({ ...ticket, keyVersion: 2 })).not.toBe(
+      oldCredential
+    );
   });
 
   it("fails closed when the requested signing key is unavailable", () => {

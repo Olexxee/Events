@@ -31,7 +31,11 @@ const environmentSchema = z
     SMTP_PASSWORD: z.string().min(1).optional(),
     EVENT_INVITATION_TOKEN_ENCRYPTION_KEY: z.string().min(1).optional(),
     TICKETING_CREDENTIAL_KEYS: z.string().min(1).optional(),
-    TICKETING_CREDENTIAL_ACTIVE_KEY_VERSION: z.coerce.number().int().positive().optional(),
+    TICKETING_CREDENTIAL_ACTIVE_KEY_VERSION: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
     OUTBOX_WORKER_ENABLED: z
       .enum(["true", "false"])
       .default("true")
