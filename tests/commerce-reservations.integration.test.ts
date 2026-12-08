@@ -8,6 +8,7 @@ import { createDraft, publishDraft } from "../src/modules/events/events.db.js";
 import { createTicketType } from "../src/modules/ticketing/ticketing.db.js";
 import * as commerce from "../src/modules/commerce/commerce.service.js";
 import * as reservations from "../src/modules/commerce/commerce.reservations.service.js";
+import { processCommerceReservationBatch } from "../src/modules/commerce/commerce.reservations.worker.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
@@ -234,6 +235,53 @@ describe.skipIf(!enabled)(
           where: { orderId: order.id }
         })
       ).toBe(2);
+    });
+
+    it("creates an idempotent Ticketing hold and persists its authoritative quote", async () => {
+      const order = await createIntent();
+      await reservations.initiateReservations({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
+
+      const result = await processCommerceReservationBatch();
+      expect(result).toMatchObject({ claimed: 1, completed: 1, retried: 0, failed: 0 });
+
+      const persisted = await prisma.commerceOrder.findUniqueOrThrow({
+        where: { id: order.id },
+        include: { items: true, reservationGroups: true, commands: true }
+      });
+      expect(persisted.status).toBe("RESERVED");
+      expect(persisted.reservationGroups[0]?.status).toBe("RESERVED");
+      expect(persisted.reservationGroups[0]?.sourceHoldReference).toBeTruthy();
+      expect(persisted.items[0]).toMatchObject({
+        status: "RESERVED",
+        unitAmountMinor: 250000n,
+        lineAmountMinor: 500000n,
+        currency: "NGN"
+      });
+      expect(persisted.subtotalMinor).toBe(500000n);
+      expect(persisted.totalMinor).toBe(500000n);
+      expect(persisted.commands[0]?.status).toBe("COMPLETED");
+
+      const hold = await prisma.ticketHold.findUniqueOrThrow({
+        where: { id: persisted.reservationGroups[0]!.sourceHoldReference! },
+        include: { lines: true }
+      });
+      expect(hold).toMatchObject({
+        userId: customerId,
+        eventId,
+        checkoutReference: order.id,
+        status: "ACTIVE"
+      });
+      expect(hold.lines).toHaveLength(1);
+      expect(hold.lines[0]).toMatchObject({
+        ticketTypeId,
+        quantity: 2,
+        unitPriceMinor: 250000n,
+        currency: "NGN"
+      });
     });
   }
 );
