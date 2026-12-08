@@ -242,7 +242,7 @@ async function persistReservation(
 
     if (!(await completeCommand(tx, command, holdSnapshot))) return;
 
-    if (order.status === "COMPENSATING" || order.status === "FAILED") {
+    if (order.status !== "RESERVING" && order.status !== "RESERVED") {
       await tx.commerceReservationGroup.update({
         where: { id: group.id },
         data: {
@@ -330,6 +330,9 @@ async function persistRelease(
   result: Awaited<ReturnType<typeof releaseHold>>
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`SELECT id FROM commerce_orders WHERE id = ${command.orderId}::uuid FOR UPDATE`
+    );
     if (!command.reservationGroupId) return;
     const group = await tx.commerceReservationGroup.findUnique({
       where: { id: command.reservationGroupId }
@@ -364,6 +367,9 @@ async function beginCompensation(
   failureCode: string
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`SELECT id FROM commerce_orders WHERE id = ${command.orderId}::uuid FOR UPDATE`
+    );
     const order = await tx.commerceOrder.findUnique({
       where: { id: command.orderId },
       select: { id: true, customerUserId: true, status: true }
