@@ -43,6 +43,7 @@ type BatchOptions = {
   batchSize?: number;
   leaseDurationSeconds?: number;
   logger?: WorkerLogger;
+  orderId?: string;
 };
 
 const DEFAULT_BATCH_SIZE = 10;
@@ -63,7 +64,8 @@ function errorCode(error: unknown): string {
 
 async function claimCommands(
   batchSize: number,
-  leaseDurationSeconds: number
+  leaseDurationSeconds: number,
+  orderId?: string
 ): Promise<ClaimedCommand[]> {
   return prisma.$transaction((tx) =>
     tx.$queryRaw<ClaimedCommand[]>(Prisma.sql`
@@ -71,6 +73,7 @@ async function claimCommands(
         SELECT id
         FROM commerce_saga_commands
         WHERE command_type IN ('RESERVE', 'RELEASE')
+          AND (${orderId ?? null}::uuid IS NULL OR order_id = ${orderId ?? null}::uuid)
           AND (
             (
               status IN ('PENDING', 'RETRY')
@@ -690,7 +693,8 @@ export async function processCommerceReservationBatch(
 }> {
   const commands = await claimCommands(
     options.batchSize ?? DEFAULT_BATCH_SIZE,
-    options.leaseDurationSeconds ?? DEFAULT_LEASE_SECONDS
+    options.leaseDurationSeconds ?? DEFAULT_LEASE_SECONDS,
+    options.orderId
   );
   let completed = 0;
   let retried = 0;
