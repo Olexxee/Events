@@ -51,21 +51,21 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Add the public event ticket-selection preview with local quantity selection and exact NGN subtotal; no holds or checkout. Merged in [frontend PR #48](https://github.com/Olexxee/event-frontend/pull/48), [CI run #153](https://github.com/Olexxee/event-frontend/actions/runs/46980099992).
 - [ ] Run production smoke tests after deployment; verify the actual deployed backend/frontend commits and organizer API journey before marking production verification complete.
 
-## Active phase: Commerce schema review (implementation remains gated)
+## Active phase: Ticketing–Commerce reservation lifecycle
 
-- [x] Audit current Ticketing, Vybe booking, order, and outbox foundations; record the file inventory, confirmed capabilities, gaps and contract decisions in [docs/COMMERCE_CONTRACT_REVIEW.md](COMMERCE_CONTRACT_REVIEW.md).
-- [x] Document the Commerce order/reservation saga boundary in [docs/COMMERCE_ORCHESTRATION_DESIGN.md](COMMERCE_ORCHESTRATION_DESIGN.md).
-- [x] Review the Commerce order, item, reservation-group, state and adapter contracts in [PR #103](https://github.com/Olexxee/Events/pull/103).
-- [ ] Review the proposed five-table Prisma blueprint, constraints, indexes, transaction boundaries, migration and rollback plan in [docs/COMMERCE_SCHEMA_REVIEW.md](COMMERCE_SCHEMA_REVIEW.md).
-- [ ] Implement customer-scoped order idempotency and immutable order-item snapshots.
-- [ ] Implement durable reservation groups and saga orchestration for Ticketing and supported Vybe hold types.
-- [ ] Implement compensation, expiry, retry and reconciliation; never treat a cross-domain basket as one DB transaction.
-- [ ] Add a server-side immutable quote snapshot contract to every supported Vybe booking adapter. The existing food/beverage stock quote does not yet prove quote coverage for quantity-pool, capacity-session and exclusive-resource booking.
-- [ ] Implement Ticketing hold consumption and ticket issuance only after the Commerce fulfilment contract is stable.
-- [ ] Wire the existing Vybe booking converter through a trusted Commerce confirmation adapter; keep accommodation booking excluded until its separate conversion design is approved.
-- [ ] Keep customer selection in preview-only mode until an order can complete free fulfilment or a trusted Payments handoff.
-- [ ] Define internal service authentication and authorization for Commerce-to-Ticketing/Vybe commands before fulfilment wiring.
-- [ ] Keep the Payments provider integration for the final phase.
+- [x] Audit Ticketing, Vybe booking, Commerce and outbox boundaries; preserve domain ownership and cross-domain saga constraints in [docs/COMMERCE_CONTRACT_REVIEW.md](COMMERCE_CONTRACT_REVIEW.md) and [docs/COMMERCE_ORCHESTRATION_DESIGN.md](COMMERCE_ORCHESTRATION_DESIGN.md).
+- [x] Review and implement the Commerce order, item, reservation-group, command and transition persistence foundation in [PR #105](https://github.com/Olexxee/Events/pull/105).
+- [x] Implement customer-scoped order idempotency, immutable item snapshots and order read APIs in [PR #106](https://github.com/Olexxee/Events/pull/106).
+- [x] Implement atomic, event-grouped Ticketing reservation initiation in [PR #107](https://github.com/Olexxee/Events/pull/107).
+- [x] Implement the dedicated leased reservation worker, stable Ticketing idempotency, authoritative quote persistence, retries and multi-event compensation in [PR #109](https://github.com/Olexxee/Events/pull/109).
+- [ ] Add bounded, concurrency-safe Ticketing hold expiry with one terminal audit record and deduplicated outbox event; reconcile expired event holds into Commerce and compensate other still-active event groups (current implementation branch).
+- [ ] Add operational visibility and an explicit operator recovery path for dead-lettered release commands before enabling reservation workers in production.
+- [ ] Implement Ticketing hold consumption and one admission credential per ticket only after the reservation and fulfilment contracts are stable.
+- [ ] Add admission validation and check-in lifecycle after ticket issuance.
+- [ ] Add a server-issued immutable quote snapshot contract to every supported Vybe booking adapter before adding Vybe reservation groups to Commerce. Current Commerce reservation worker is Ticketing-only; accommodation remains excluded.
+- [ ] Wire the existing Vybe booking converter through a trusted Commerce confirmation adapter only after its cross-domain contract is approved.
+- [ ] Keep customer selection preview-only until the complete free-order fulfilment path or trusted Payments handoff is implemented.
+- [ ] Keep Payments provider integration for the final phase; never treat a reservation or order intent as payment confirmation.
 
 ## Vybe marketplace scope expansion
 
