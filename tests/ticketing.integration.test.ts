@@ -8,6 +8,7 @@ import { createDraft, publishDraft } from "../src/modules/events/events.db.js";
 import {
   createHold,
   createTicketType,
+  expireTicketHolds,
   listManagedTicketTypes,
   listTicketTypes,
   releaseHold
@@ -265,7 +266,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     ).rejects.toMatchObject({ code: "EVENT_NOT_SELLABLE" });
   });
 
-  it("expires stale holds synchronously before allocating new inventory", async () => {
+  it("sweeps stale holds with one audit and outbox event while freeing inventory", async () => {
     const type = await ticketType(1);
     const old = await createHold({
       eventId,
@@ -284,10 +285,59 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       items: [{ ticketTypeId: type.id, quantity: 1 }]
     });
     expect(next.status).toBe("ACTIVE");
+
+    const result = await expireTicketHolds(10);
+    expect(result.expired).toBe(1);
     expect(
       await prisma.ticketHold.findUniqueOrThrow({ where: { id: old.id } })
-    ).toMatchObject({
-      status: "EXPIRED"
+    ).toMatchObject({ status: "EXPIRED" });
+    expect(
+      await prisma.auditLog.count({
+        where: {
+          resourceType: "ticket_hold",
+          resourceId: old.id,
+          action: "ticketing.hold.expired"
+        }
+      })
+    ).toBe(1);
+    expect(
+      await prisma.outboxMessage.count({
+        where: { deduplicationKey: `ticket-hold.terminal:${old.id}` }
+      })
+    ).toBe(1);
+  });
+
+  it("expires a hold once when concurrent bounded sweeps compete for it", async () => {
+    const type = await ticketType(1);
+    const hold = await createHold({
+      eventId,
+      userId: ownerId,
+      idempotencyKey: crypto.randomUUID(),
+      items: [{ ticketTypeId: type.id, quantity: 1 }]
     });
+    await prisma.ticketHold.update({
+      where: { id: hold.id },
+      data: { expiresAt: new Date(Date.now() - 1000) }
+    });
+
+    const results = await Promise.all([
+      expireTicketHolds(1),
+      expireTicketHolds(1)
+    ]);
+    expect(results.reduce((sum, result) => sum + result.expired, 0)).toBe(1);
+    expect(
+      await prisma.auditLog.count({
+        where: {
+          resourceType: "ticket_hold",
+          resourceId: hold.id,
+          action: "ticketing.hold.expired"
+        }
+      })
+    ).toBe(1);
+    expect(
+      await prisma.outboxMessage.count({
+        where: { deduplicationKey: `ticket-hold.terminal:${hold.id}` }
+      })
+    ).toBe(1);
   });
 });
