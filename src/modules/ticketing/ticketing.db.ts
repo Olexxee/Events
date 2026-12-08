@@ -547,7 +547,7 @@ export async function createHold(input: {
       });
       return hold;
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted }
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
   );
 }
 
