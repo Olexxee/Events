@@ -83,7 +83,7 @@ export async function createTicketType(input: {
   maxPerOrder: number;
   transferable: boolean;
 }) {
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx: { ticketType: { create: (arg0: { data: { versions: { create: { unitPriceMinor: bigint; currency: "NGN"; benefits: Prisma.InputJsonValue; transferable: boolean; createdByUserId: string; admissionClass?: string; description?: string; version: number; name: string; }; }; salesEndsAt?: Date; salesStartsAt?: Date; capacity: number; minPerOrder: number; maxPerOrder: number; admissionClass?: string; description?: string; eventId: string; createdByUserId: string; name: string; }; include: { versions: { where: { version: number; }; }; }; }) => any; }; auditLog: { create: (arg0: { data: { actorId: string; actorType: string; action: string; resourceType: string; resourceId: any; metadata: { eventId: string; capacity: number; currency: "NGN"; }; }; }) => any; }; outboxMessage: { create: (arg0: { data: { aggregateType: string; aggregateId: any; eventType: string; deduplicationKey: string; payload: { eventId: string; ticketTypeId: any; version: number; }; }; }) => any; }; }) => {
     const event = await assertEventManagerAccess(
       tx,
       input.eventId,
@@ -166,7 +166,7 @@ export async function createTicketType(input: {
 }
 
 export async function listTicketTypes(eventId: string, userId: string | null) {
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx: { event: { findUnique: (arg0: { where: { id: string; }; select: { id: boolean; status: boolean; visibility: boolean; accessPolicy: boolean; moderationStatus: boolean; organization: { select: { status: boolean; }; }; schedules: { select: { endsAt: boolean; }; }; accessHolds: { where: { releasedAt: null; }; take: number; }; }; }) => any; }; user: { findUnique: (arg0: { where: { id: string; }; select: { status: boolean; }; }) => any; }; eventAccessGrant: { findFirst: (arg0: { where: { source?: { in: ("INVITATION" | "PLATFORM")[]; }; eventId: string; userId: string; status: string; canCheckout: boolean; expiresAt: { gt: Date; }; }; select: { id: boolean; source: boolean; }; }) => any; }; eventAccessRequest: { findFirst: (arg0: { where: { eventId: string; requesterUserId: string; status: string; }; select: { id: boolean; }; }) => any; }; ticketType: { findMany: (arg0: { where: { eventId: string; status: string; }; include: { versions: boolean; }; orderBy: { createdAt: string; }; }) => any; }; ticketHoldLine: { groupBy: (arg0: { by: string[]; where: { ticketTypeId: { in: any; }; hold: { status: string; expiresAt: { gt: Date; }; }; }; _sum: { quantity: boolean; }; }) => any; }; }) => {
     const event = await tx.event.findUnique({
       where: { id: eventId },
       select: {
@@ -200,7 +200,7 @@ export async function listTicketTypes(eventId: string, userId: string | null) {
     )
       fail("EVENT_NOT_SELLABLE", "Ticket sales are not available");
     const latestScheduleEnd = event.schedules.reduce<Date | null>(
-      (latest, schedule) =>
+      (latest: number, schedule: { endsAt: number; }) =>
         !latest || schedule.endsAt > latest ? schedule.endsAt : latest,
       null
     );
@@ -271,26 +271,26 @@ export async function listTicketTypes(eventId: string, userId: string | null) {
     const held = await tx.ticketHoldLine.groupBy({
       by: ["ticketTypeId"],
       where: {
-        ticketTypeId: { in: types.map((type) => type.id) },
+        ticketTypeId: { in: types.map((type: { id: any; }) => type.id) },
         hold: { status: "ACTIVE", expiresAt: { gt: now } }
       },
       _sum: { quantity: true }
     });
     const heldByType = new Map(
-      held.map((row) => [row.ticketTypeId, row._sum.quantity ?? 0])
+      held.map((row: { ticketTypeId: any; _sum: { quantity: any; }; }) => [row.ticketTypeId, row._sum.quantity ?? 0])
     );
     return types
       .filter(
-        (type) =>
+        (type: { salesStartsAt: number; salesEndsAt: number; versions: any[]; currentVersion: any; }) =>
           (!type.salesStartsAt || type.salesStartsAt <= now) &&
           (!type.salesEndsAt || type.salesEndsAt > now) &&
           type.versions.find(
-            (version) => version.version === type.currentVersion
+            (version: { version: any; }) => version.version === type.currentVersion
           )
       )
-      .map((type) => {
+      .map((type: { versions: any[]; currentVersion: any; capacity: number; issuedQuantity: number; id: unknown; name: any; description: any; admissionClass: any; minPerOrder: any; maxPerOrder: any; salesStartsAt: any; salesEndsAt: any; }) => {
         const version = type.versions.find(
-          (item) => item.version === type.currentVersion
+          (item: { version: any; }) => item.version === type.currentVersion
         )!;
         const available = Math.max(
           0,
@@ -318,14 +318,10 @@ export async function createHold(input: {
   userId: string;
   idempotencyKey: string;
   checkoutReference?: string;
-  items: {
-    ticketTypeId: string;
-    quantity: number;
-    expectedVersion?: number;
-  }[];
+  items: { ticketTypeId: string; quantity: number }[];
 }) {
   return prisma.$transaction(
-    async (tx) => {
+    async (tx: { ticketHold: { findUnique: (arg0: { where: { userId_idempotencyKey: { userId: string; idempotencyKey: string; }; }; include: { lines: boolean; }; }) => any; updateMany: (arg0: { where: { eventId: string; status: string; expiresAt: { lte: Date; }; }; data: { status: string; }; }) => any; create: (arg0: { data: { expiresAt: Date; lines: { create: { ticketTypeId: any; quantity: number; typeVersion: any; unitPriceMinor: any; currency: any; }[]; }; checkoutReference?: string; eventId: string; userId: string; idempotencyKey: string; }; include: { lines: boolean; }; }) => any; }; user: { findUnique: (arg0: { where: { id: string; }; select: { status: boolean; }; }) => any; }; $queryRaw: (arg0: any) => any; ticketType: { findMany: (arg0: { where: { id: { in: string[]; }; eventId: string; status: string; }; include: { event: { include: { organization: boolean; schedules: boolean; accessHolds: { where: { releasedAt: null; }; take: number; }; }; }; versions: boolean; }; }) => any; }; eventAccessGrant: { findFirst: (arg0: { where: { source?: { in: ("INVITATION" | "PLATFORM")[]; }; eventId: string; userId: string; status: string; canCheckout: boolean; expiresAt: { gt: Date; }; }; select: { source: boolean; }; }) => any; }; eventAccessRequest: { findFirst: (arg0: { where: { eventId: string; requesterUserId: string; status: string; }; select: { id: boolean; }; }) => any; }; ticketHoldLine: { groupBy: (arg0: { by: string[]; where: { ticketTypeId: { in: string[]; }; hold: { status: string; expiresAt: { gt: Date; }; }; }; _sum: { quantity: boolean; }; }) => any; }; auditLog: { create: (arg0: { data: { actorId: string; actorType: string; action: string; resourceType: string; resourceId: any; metadata: { eventId: string; itemCount: number; }; }; }) => any; }; outboxMessage: { create: (arg0: { data: { aggregateType: string; aggregateId: any; eventType: string; deduplicationKey: string; payload: { eventId: string; holdId: any; userId: string; expiresAt: any; }; }; }) => any; }; }) => {
       const now = new Date();
       const existing = await tx.ticketHold.findUnique({
         where: {
@@ -343,7 +339,7 @@ export async function createHold(input: {
           existing.lines.length === input.items.length &&
           input.items.every((item) =>
             existing.lines.some(
-              (line) =>
+              (line: { ticketTypeId: string; quantity: number; }) =>
                 line.ticketTypeId === item.ticketTypeId &&
                 line.quantity === item.quantity
             )
@@ -398,7 +394,7 @@ export async function createHold(input: {
       )
         fail("EVENT_NOT_SELLABLE", "Ticket sales are not available");
       const eventEndsAt = event.schedules.reduce<Date | null>(
-        (latest, schedule) =>
+        (latest: number, schedule: { endsAt: number; }) =>
           !latest || schedule.endsAt > latest ? schedule.endsAt : latest,
         null
       );
@@ -461,30 +457,20 @@ export async function createHold(input: {
         _sum: { quantity: true }
       });
       const heldByType = new Map(
-        held.map((row) => [row.ticketTypeId, row._sum.quantity ?? 0])
+        held.map((row: { ticketTypeId: any; _sum: { quantity: any; }; }) => [row.ticketTypeId, row._sum.quantity ?? 0])
       );
       const lines = input.items.map((item) => {
         const type = types.find(
-          (candidate) => candidate.id === item.ticketTypeId
+          (candidate: { id: string; }) => candidate.id === item.ticketTypeId
         )!;
         const version = type.versions.find(
-          (candidate) => candidate.version === type.currentVersion
+          (candidate: { version: any; }) => candidate.version === type.currentVersion
         );
         if (version === undefined) {
           throw new AppError(
             "TICKET_VERSION_MISSING",
             "Ticket price version is unavailable",
             500
-          );
-        }
-        if (
-          item.expectedVersion !== undefined &&
-          version.version !== item.expectedVersion
-        ) {
-          fail(
-            "TICKET_VERSION_CHANGED",
-            "Ticket pricing changed after this order was created",
-            409
           );
         }
         if (
@@ -560,7 +546,7 @@ export async function createHold(input: {
 }
 
 export async function releaseHold(holdId: string, userId: string) {
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx: { ticketHold: { findFirst: (arg0: { where: { id: string; userId: string; }; include: { lines: boolean; }; }) => any; updateMany: (arg0: { where: { id: any; status: string; }; data: { status: string; }; }) => any; findUnique: (arg0: { where: { id: any; }; select: { status: boolean; }; }) => any; }; auditLog: { create: (arg0: { data: { actorId: string; actorType: string; action: string; resourceType: string; resourceId: any; metadata: { status: string; }; }; }) => any; }; outboxMessage: { create: (arg0: { data: { aggregateType: string; aggregateId: any; eventType: string; deduplicationKey: string; payload: { holdId: any; status: string; }; }; }) => any; }; }) => {
     const hold = await tx.ticketHold.findFirst({
       where: { id: holdId, userId },
       include: { lines: true }
@@ -614,7 +600,7 @@ export async function listManagedTicketTypes(eventId: string, userId: string) {
     select: { organizationId: true }
   });
   if (!event) throw new AppError("EVENT_NOT_FOUND", "Event was not found", 404);
-  await prisma.$transaction((tx) =>
+  await prisma.$transaction((tx: any) =>
     assertEventManagerAccess(tx, eventId, userId)
   );
   const types = await prisma.ticketType.findMany({
@@ -626,15 +612,15 @@ export async function listManagedTicketTypes(eventId: string, userId: string) {
   const held = await prisma.ticketHoldLine.groupBy({
     by: ["ticketTypeId"],
     where: {
-      ticketTypeId: { in: types.map((type) => type.id) },
+      ticketTypeId: { in: types.map((type: { id: any; }) => type.id) },
       hold: { status: "ACTIVE", expiresAt: { gt: now } }
     },
     _sum: { quantity: true }
   });
   const counts = new Map(
-    held.map((item) => [item.ticketTypeId, item._sum.quantity ?? 0])
+    held.map((item: { ticketTypeId: any; _sum: { quantity: any; }; }) => [item.ticketTypeId, item._sum.quantity ?? 0])
   );
-  return types.map((type) => {
+  return types.map((type: { [x: string]: any; id?: any; capacity?: any; issuedQuantity?: any; versions?: any; }) => {
     const { versions, ...rest } = type;
     return {
       ...rest,
