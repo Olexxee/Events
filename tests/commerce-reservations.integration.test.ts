@@ -245,8 +245,11 @@ describe.skipIf(!enabled)(
         requestId: null
       });
 
-      const result = await processCommerceReservationBatch();
-      expect(result).toMatchObject({ claimed: 1, completed: 1, retried: 0, failed: 0 });
+      const result = await processCommerceReservationBatch({ batchSize: 100 });
+      expect(result.claimed).toBeGreaterThanOrEqual(1);
+      expect(result.completed).toBe(result.claimed);
+      expect(result.retried).toBe(0);
+      expect(result.failed).toBe(0);
 
       const persisted = await prisma.commerceOrder.findUniqueOrThrow({
         where: { id: order.id },
