@@ -749,9 +749,14 @@ async function assertTicketConsumptionEligibility(
       visibility: true,
       accessPolicy: true,
       moderationStatus: true,
-      organization: { select: { status: true } },
+      organization: {
+        select: { status: true }
+      },
       schedules: { select: { endsAt: true } },
-      accessHolds: { where: { releasedAt: null }, take: 1 }
+      accessHolds: {
+        where: { releasedAt: null },
+        take: 1
+      }
     }
   });
   if (!event) {
