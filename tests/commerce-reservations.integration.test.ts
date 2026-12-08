@@ -305,9 +305,9 @@ describe.skipIf(!enabled)(
       expect(firstReserveResult.failed).toBe(0);
       const partiallyReservedOrder =
         await prisma.commerceOrder.findUniqueOrThrow({
-        where: { id: order.id },
-        select: { status: true, totalMinor: true, expiresAt: true }
-      });
+          where: { id: order.id },
+          select: { status: true, totalMinor: true, expiresAt: true }
+        });
       expect(partiallyReservedOrder).toMatchObject({
         status: "RESERVING",
         totalMinor: null
@@ -355,8 +355,7 @@ describe.skipIf(!enabled)(
       });
       expect(
         compensating.find((group) => group.id === expiringGroup.id)?.status
-      )
-        .toBe("EXPIRED");
+      ).toBe("EXPIRED");
       expect(
         compensating.some(
           (group) =>
