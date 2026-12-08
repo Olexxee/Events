@@ -464,7 +464,9 @@ describe.skipIf(!enabled)(
       });
     });
 
-    it("compensates a hold created while its order expires before reservation persistence", async () => {
+    it(
+      "compensates a hold created while its order expires before reservation persistence",
+      async () => {
       const order = await createIntent();
       await reservations.initiateReservations({
         orderId: order.id,
@@ -554,14 +556,19 @@ describe.skipIf(!enabled)(
       expect(terminalHold.status).toBe("EXPIRED");
     });
 
-    it("recovers only an active dead-lettered release and records operator audit", async () => {
+    it(
+      "recovers only an active dead-lettered release and records operator audit",
+      async () => {
       const order = await createIntent();
       await reservations.initiateReservations({
         orderId: order.id,
         customerUserId: customerId,
         requestId: null
       });
-      await processCommerceReservationBatch({ batchSize: 10, orderId: order.id });
+      await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
 
       const group = await prisma.commerceReservationGroup.findFirstOrThrow({
         where: { orderId: order.id }
@@ -632,7 +639,9 @@ describe.skipIf(!enabled)(
           requestId: null,
           reason: "Duplicate request must not reset command history"
         })
-      ).rejects.toMatchObject({ code: "COMMERCE_COMMAND_NOT_RECOVERABLE" });
+      ).rejects.toMatchObject({
+        code: "COMMERCE_COMMAND_NOT_RECOVERABLE"
+      });
     });
   }
 );
