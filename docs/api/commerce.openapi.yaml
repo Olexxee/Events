@@ -135,6 +135,41 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "422":
           $ref: "#/components/responses/ErrorResponse"
+  /orders/{orderId}/accept-zero-value:
+    post:
+      operationId: acceptZeroValueOrder
+      summary: Accept a fully reserved zero-value order for Ticketing fulfilment
+      description: >
+        Recomputes the total from persisted reserved line amounts using integer
+        arithmetic. Only an exact zero total is accepted. The operation atomically
+        records customer acceptance, moves the order to FULFILMENT_PENDING and
+        enqueues one idempotent fulfilment command per reservation group. A
+        successful response acknowledges enqueueing; it does not mean tickets
+        have already been issued. Positive totals return PAYMENT_REQUIRED.
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Acceptance recorded or idempotently replayed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderEnvelope"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          description: Order is not reserved, pricing is inconsistent, or a reservation expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /orders/{orderId}:
     get:
       operationId: getCustomerOrder
