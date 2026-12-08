@@ -5,6 +5,7 @@ import {
   allowedTicketGrantSources,
   requiresTicketAccessGrant
 } from "./ticketing.access.js";
+import { createTicketCredential } from "./ticketing.credentials.js";
 
 const prisma = getPrismaClient();
 const fail = (code: string, message: string, status = 409): never => {
@@ -1200,4 +1201,155 @@ export async function consumeAndIssueTicketHold(input: {
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted }
   );
+}
+
+
+type CustomerTicketCursor = {
+  holderUserId: string;
+  issuedAt: string;
+  id: string;
+};
+
+function encodeCustomerTicketCursor(cursor: CustomerTicketCursor): string {
+  return Buffer.from(JSON.stringify(cursor)).toString("base64url");
+}
+
+function decodeCustomerTicketCursor(
+  value: string,
+  holderUserId: string
+): CustomerTicketCursor {
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(value, "base64url").toString("utf8")
+    ) as Partial<CustomerTicketCursor>;
+    if (
+      parsed.holderUserId !== holderUserId ||
+      typeof parsed.issuedAt !== "string" ||
+      !Number.isFinite(Date.parse(parsed.issuedAt)) ||
+      typeof parsed.id !== "string" ||
+      !/^[0-9a-f-]{36}$/i.test(parsed.id)
+    ) {
+      throw new Error("Invalid cursor");
+    }
+    return parsed as CustomerTicketCursor;
+  } catch {
+    throw new AppError(
+      "CUSTOMER_TICKET_CURSOR_INVALID",
+      "The ticket pagination cursor is invalid",
+      400
+    );
+  }
+}
+
+export async function listCustomerTickets(input: {
+  holderUserId: string;
+  cursor?: string;
+  limit: number;
+}) {
+  const cursor = input.cursor
+    ? decodeCustomerTicketCursor(input.cursor, input.holderUserId)
+    : null;
+  const rows = await prisma.issuedTicket.findMany({
+    where: {
+      holderUserId: input.holderUserId,
+      ...(cursor
+        ? {
+            OR: [
+              { issuedAt: { lt: new Date(cursor.issuedAt) } },
+              {
+                issuedAt: new Date(cursor.issuedAt),
+                id: { lt: cursor.id }
+              }
+            ]
+          }
+        : {})
+    },
+    select: {
+      id: true,
+      publicReference: true,
+      eventId: true,
+      ticketNameSnapshot: true,
+      admissionClassSnapshot: true,
+      status: true,
+      issuedAt: true,
+      event: {
+        select: {
+          title: true,
+          schedules: {
+            select: { startsAt: true },
+            orderBy: { startsAt: "asc" },
+            take: 1
+          }
+        }
+      }
+    },
+    orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
+    take: input.limit + 1
+  });
+  const hasMore = rows.length > input.limit;
+  const items = hasMore ? rows.slice(0, input.limit) : rows;
+  const last = items.at(-1);
+  return {
+    items: items.map((ticket) => ({
+      id: ticket.id,
+      publicReference: ticket.publicReference,
+      eventId: ticket.eventId,
+      eventTitle: ticket.event.title,
+      eventStartsAt: ticket.event.schedules[0]?.startsAt ?? null,
+      ticketName: ticket.ticketNameSnapshot,
+      admissionClass: ticket.admissionClassSnapshot,
+      status: ticket.status,
+      issuedAt: ticket.issuedAt
+    })),
+    pageInfo: {
+      hasMore,
+      nextCursor:
+        hasMore && last
+          ? encodeCustomerTicketCursor({
+              holderUserId: input.holderUserId,
+              issuedAt: last.issuedAt.toISOString(),
+              id: last.id
+            })
+          : null
+    }
+  };
+}
+
+export async function getCustomerTicketCredential(input: {
+  ticketId: string;
+  holderUserId: string;
+}) {
+  const ticket = await prisma.issuedTicket.findFirst({
+    where: { id: input.ticketId, holderUserId: input.holderUserId },
+    select: {
+      id: true,
+      publicReference: true,
+      eventId: true,
+      ticketTypeId: true,
+      unitNumber: true,
+      credentialKeyVersion: true,
+      status: true
+    }
+  });
+  if (!ticket) {
+    throw new AppError("TICKET_NOT_FOUND", "Ticket was not found", 404);
+  }
+  if (ticket.status !== "ACTIVE") {
+    throw new AppError(
+      "TICKET_CREDENTIAL_UNAVAILABLE",
+      "A revoked ticket cannot receive an admission credential",
+      409
+    );
+  }
+  return {
+    ticketId: ticket.id,
+    publicReference: ticket.publicReference,
+    credential: createTicketCredential({
+      ticketId: ticket.id,
+      eventId: ticket.eventId,
+      ticketTypeId: ticket.ticketTypeId,
+      unitNumber: ticket.unitNumber,
+      keyVersion: ticket.credentialKeyVersion
+    })
+  };
 }
