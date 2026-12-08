@@ -210,7 +210,8 @@ async function finalizeCompensation(
 
 async function persistReservation(
   command: ClaimedCommand,
-  hold: Awaited<ReturnType<typeof createHold>>
+  hold: Awaited<ReturnType<typeof createHold>>,
+  payload: z.infer<typeof reservePayloadSchema>
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const order = await tx.commerceOrder.findUnique({
@@ -267,9 +268,43 @@ async function persistReservation(
         lastErrorCode: null
       }
     });
-    await tx.commerceOrderItem.updateMany({
-      where: { reservationGroupId: group.id },
-      data: { status: "RESERVED" }
+    for (const line of hold.lines) {
+      const orderItem = payload.items.find(
+        (item) => item.ticketTypeId === line.ticketTypeId
+      );
+      if (!orderItem) {
+        throw new Error("TICKETING_HOLD_LINE_MISMATCH");
+      }
+      const lineAmountMinor = line.unitPriceMinor * BigInt(line.quantity);
+      await tx.commerceOrderItem.update({
+        where: { id: orderItem.orderItemId },
+        data: {
+          status: "RESERVED",
+          quoteReference: hold.id,
+          quoteSnapshot: {
+            holdId: hold.id,
+            ticketTypeId: line.ticketTypeId,
+            quantity: line.quantity,
+            typeVersion: line.typeVersion,
+            unitPriceMinor: line.unitPriceMinor.toString(),
+            lineAmountMinor: lineAmountMinor.toString(),
+            currency: line.currency
+          },
+          unitAmountMinor: line.unitPriceMinor,
+          lineAmountMinor,
+          currency: line.currency
+        }
+      });
+    }
+
+    const totals = await tx.commerceOrderItem.aggregate({
+      where: { orderId: order.id },
+      _sum: { lineAmountMinor: true }
+    });
+    const orderTotal = totals._sum.lineAmountMinor ?? 0n;
+    await tx.commerceOrder.update({
+      where: { id: order.id },
+      data: { subtotalMinor: orderTotal, totalMinor: orderTotal }
     });
 
     const remaining = await tx.commerceReservationGroup.count({
@@ -516,7 +551,7 @@ async function processCommand(command: ClaimedCommand): Promise<void> {
         quantity: item.quantity
       }))
     });
-    await persistReservation(command, hold);
+    await persistReservation(command, hold, payload);
     return;
   }
 
