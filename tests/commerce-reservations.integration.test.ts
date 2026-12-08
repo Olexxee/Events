@@ -355,9 +355,13 @@ describe.skipIf(!enabled)(
       const compensating = await prisma.commerceReservationGroup.findMany({
         where: { orderId: order.id }
       });
-      expect(
-        compensating.find((group) => group.id === expiringGroup.id)?.status
-      ).toBe("EXPIRED");
+      const expiredGroup = compensating.find(
+        (group) => group.id === expiringGroup.id
+      );
+      expect(expiredGroup?.status).toBe("EXPIRED");
+      expect(expiredGroup?.expiresAt?.getTime()).toBe(
+        expiringGroup.expiresAt?.getTime()
+      );
       expect(
         compensating.some(
           (group) =>
