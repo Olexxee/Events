@@ -28,7 +28,6 @@ export const initiateReservationsController: RequestHandler = async (
   }
 };
 
-
 export const acceptZeroValueOrderController: RequestHandler = async (
   req,
   res,
