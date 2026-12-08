@@ -11,12 +11,19 @@ export const listDeadLetterReleasesController: RequestHandler = async (
 ) => {
   try {
     if (!req.auth) {
-      throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
+      throw new AppError(
+        "UNAUTHENTICATED",
+        "Authentication is required",
+        401
+      );
     }
     const { limit } = getValidatedRequest<{
       query: { limit: number };
     }>(res).query;
-    return successResponse(res, await recovery.listDeadLetterReleases({ limit }));
+    return successResponse(
+      res,
+      await recovery.listDeadLetterReleases({ limit })
+    );
   } catch (error) {
     return next(error);
   }
@@ -29,7 +36,11 @@ export const retryDeadLetterReleaseController: RequestHandler = async (
 ) => {
   try {
     if (!req.auth) {
-      throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
+      throw new AppError(
+        "UNAUTHENTICATED",
+        "Authentication is required",
+        401
+      );
     }
     const { commandId } = getValidatedRequest<{
       params: { commandId: string };
