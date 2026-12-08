@@ -62,7 +62,7 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [ ] Add operational visibility and an explicit operator recovery path for dead-lettered release commands before enabling reservation workers in production.
 - [ ] Add a deterministic PostgreSQL race test where a Ticketing reservation command is PROCESSING while another event's hold expires; verify any late-acquired hold is durably released and no order reaches a false terminal state.
 - [ ] Review and approve the Ticketing hold consumption and per-unit admission credential contract in [docs/TICKETING_ISSUANCE_DESIGN.md](TICKETING_ISSUANCE_DESIGN.md).
-- [ ] Implement Ticketing hold consumption and one admission credential per ticket only after the issuance schema and credential key-management contract are approved.
+- [ ] Implement Ticketing hold consumption and one admission credential per ticket using the approved contract; schema foundation is being added in the current implementation phase.
 - [ ] Add admission validation and check-in lifecycle after ticket issuance.
 - [ ] Add a server-issued immutable quote snapshot contract to every supported Vybe booking adapter before adding Vybe reservation groups to Commerce. Current Commerce reservation worker is Ticketing-only; accommodation remains excluded.
 - [ ] Wire the existing Vybe booking converter through a trusted Commerce confirmation adapter only after its cross-domain contract is approved.

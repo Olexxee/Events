@@ -175,6 +175,13 @@ enum TicketHoldStatus {
   @@map("ticket_hold_status")
 }
 
+enum IssuedTicketStatus {
+  ACTIVE
+  REVOKED
+
+  @@map("issued_ticket_status")
+}
+
 enum MediaResourceType {
   IMAGE
   VIDEO
@@ -495,6 +502,7 @@ model User {
   eventAccessHoldsReleased            EventAccessHold[]                       @relation("EventAccessHoldReleaser")
   ticketTypesCreated                  TicketType[]                            @relation("TicketTypeCreator")
   ticketHolds                         TicketHold[]
+  issuedTickets                       IssuedTicket[]
   vybeInventoryHolds                  VybeInventoryHold[]
   vybeTimeSlotHolds                   VybeTimeSlotHold[]
   vybeBookingsAsCustomer              VybeBooking[]                           @relation("VybeBookingCustomer")
@@ -692,6 +700,7 @@ model Event {
   accessHolds      EventAccessHold[]
   ticketTypes      TicketType[]
   ticketHolds      TicketHold[]
+  issuedTickets    IssuedTicket[]
   mediaAttachments MediaAttachment[]
 
   @@unique([organizationId, slug])
@@ -859,6 +868,7 @@ model TicketType {
   creator         User                @relation("TicketTypeCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   versions        TicketTypeVersion[]
   holdLines       TicketHoldLine[]
+  issuedTickets   IssuedTicket[]
 
   @@index([eventId, status, salesStartsAt, salesEndsAt])
   @@index([createdByUserId, createdAt])
@@ -893,17 +903,58 @@ model TicketHold {
   checkoutReference String?          @map("checkout_reference") @db.VarChar(160)
   status            TicketHoldStatus @default(ACTIVE)
   expiresAt         DateTime         @map("expires_at") @db.Timestamptz(6)
+  consumedAt        DateTime?        @map("consumed_at") @db.Timestamptz(6)
+  consumptionReference String?      @unique @map("consumption_reference") @db.VarChar(180)
   createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
   event             Event            @relation(fields: [eventId], references: [id], onDelete: Restrict)
   user              User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   lines             TicketHoldLine[]
+  issuedTickets     IssuedTicket[]
 
   @@unique([userId, idempotencyKey])
   @@index([eventId, status, expiresAt])
   @@index([userId, status, expiresAt])
   @@index([status, expiresAt])
   @@map("ticket_holds")
+}
+
+model IssuedTicket {
+  id                           String             @id @default(uuid()) @db.Uuid
+  publicReference              String             @unique @default(uuid()) @map("public_reference") @db.VarChar(64)
+  eventId                      String             @map("event_id") @db.Uuid
+  ticketTypeId                 String             @map("ticket_type_id") @db.Uuid
+  holdId                       String             @map("hold_id") @db.Uuid
+  holdLineId                   String             @map("hold_line_id") @db.Uuid
+  holderUserId                 String             @map("holder_user_id") @db.Uuid
+  commerceOrderReference       String             @map("commerce_order_reference") @db.VarChar(160)
+  commerceReservationReference String             @map("commerce_reservation_reference") @db.VarChar(180)
+  commerceOrderItemReference   String             @map("commerce_order_item_reference") @db.VarChar(180)
+  unitNumber                   Int                @map("unit_number")
+  ticketTypeVersion            Int                @map("ticket_type_version")
+  ticketNameSnapshot           String             @map("ticket_name_snapshot") @db.VarChar(120)
+  ticketDescriptionSnapshot    String?            @map("ticket_description_snapshot") @db.VarChar(2000)
+  admissionClassSnapshot       String?            @map("admission_class_snapshot") @db.VarChar(120)
+  benefitsSnapshot             Json               @default("[]") @map("benefits_snapshot")
+  unitPriceMinor               BigInt             @map("unit_price_minor")
+  currency                     String             @db.Char(3)
+  credentialKeyVersion         Int                @map("credential_key_version")
+  status                       IssuedTicketStatus @default(ACTIVE)
+  issuedAt                     DateTime           @default(now()) @map("issued_at") @db.Timestamptz(6)
+  revokedAt                    DateTime?          @map("revoked_at") @db.Timestamptz(6)
+  revocationReason             String?            @map("revocation_reason") @db.VarChar(500)
+  event                        Event              @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  ticketType                   TicketType         @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  hold                         TicketHold         @relation(fields: [holdId], references: [id], onDelete: Restrict)
+  holdLine                     TicketHoldLine     @relation(fields: [holdLineId], references: [id], onDelete: Restrict)
+  holder                       User               @relation(fields: [holderUserId], references: [id], onDelete: Restrict)
+
+  @@unique([holdLineId, unitNumber])
+  @@unique([commerceOrderItemReference, unitNumber])
+  @@index([eventId, status, issuedAt])
+  @@index([holderUserId, issuedAt])
+  @@index([holdId])
+  @@map("issued_tickets")
 }
 
 model TicketHoldLine {
@@ -917,6 +968,7 @@ model TicketHoldLine {
   createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   hold           TicketHold @relation(fields: [holdId], references: [id], onDelete: Restrict)
   ticketType     TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  issuedTickets  IssuedTicket[]
 
   @@unique([holdId, ticketTypeId])
   @@index([ticketTypeId, holdId])
