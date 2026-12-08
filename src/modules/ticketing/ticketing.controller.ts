@@ -231,3 +231,44 @@ export const listManagedTicketHoldsController: RequestHandler = async (
     return next(error);
   }
 };
+
+
+export const listCustomerTicketsController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const parsed = getValidatedRequest<{
+      query: Parameters<typeof service.listCustomerTickets>[0] extends infer T
+        ? Omit<T, "holderUserId">
+        : never;
+    }>(res);
+    return successResponse(res, {
+      tickets: await service.listCustomerTickets({
+        ...parsed.query,
+        holderUserId: actor(req)
+      })
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getCustomerTicketCredentialController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const { id } = getValidatedRequest<{ params: { id: string } }>(res).params;
+    return successResponse(res, {
+      ticket: await service.getCustomerTicketCredential({
+        ticketId: id,
+        holderUserId: actor(req)
+      })
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
