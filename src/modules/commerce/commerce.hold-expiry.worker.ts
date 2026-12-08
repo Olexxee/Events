@@ -271,8 +271,9 @@ async function processEvent(
   await tx.commerceReservationGroup.update({
     where: { id: group.id },
     data: {
-      sourceHoldReference: event.holdId,
-      expiresAt: new Date(event.expiresAt),
+      // Reservation persistence records the source hold and its expiry once.
+      // Reconciliation changes lifecycle state only; it must not rewrite the
+      // immutable source-hold snapshot from a later expiry event.
       status: "EXPIRED",
       lastErrorCode: "TICKET_HOLD_EXPIRED",
       version: { increment: 1 }
