@@ -781,9 +781,17 @@ export async function consumeAndIssueTicketHold(input: {
         FOR UPDATE
       `);
 
-      const [{ now }] = await tx.$queryRaw<Array<{ now: Date }>>(
+      const timeRows = await tx.$queryRaw<Array<{ now: Date }>>(
         Prisma.sql`SELECT clock_timestamp() AS "now"`
       );
+      const now = timeRows[0]?.now;
+      if (!now) {
+        throw new AppError(
+          "TICKETING_DATABASE_TIME_UNAVAILABLE",
+          "Database time could not be read",
+          500
+        );
+      }
 
       const existing = await tx.ticketHold.findUnique({
         where: { consumptionReference: input.commerceReservationReference },
@@ -942,8 +950,14 @@ export async function consumeAndIssueTicketHold(input: {
 
       for (const item of requestedItems) {
         const line = lineByType.get(item.ticketTypeId);
+        if (!line) {
+          throw new AppError(
+            "TICKET_ISSUANCE_ITEMS_MISMATCH",
+            "Issuance items must exactly match the held ticket lines",
+            409
+          );
+        }
         if (
-          !line ||
           line.quantity !== item.quantity ||
           line.ticketType.eventId !== hold.eventId
         ) {
@@ -956,7 +970,7 @@ export async function consumeAndIssueTicketHold(input: {
           (candidate) => candidate.version === line.typeVersion
         );
         if (!version) {
-          fail(
+          throw new AppError(
             "TICKET_VERSION_MISSING",
             "The held ticket price version is unavailable",
             500
@@ -994,7 +1008,7 @@ export async function consumeAndIssueTicketHold(input: {
             ticketNameSnapshot: version.name,
             ticketDescriptionSnapshot: version.description,
             admissionClassSnapshot: version.admissionClass,
-            benefitsSnapshot: version.benefits as Prisma.InputJsonValue,
+            benefitsSnapshot: version.benefits as unknown as Prisma.InputJsonValue,
             unitPriceMinor: line.unitPriceMinor,
             currency: line.currency,
             credentialKeyVersion: keyVersion
