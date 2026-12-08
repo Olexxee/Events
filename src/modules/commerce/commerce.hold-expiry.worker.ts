@@ -89,7 +89,9 @@ async function finalizeExpiredOrder(
     select: { status: true }
   });
   if (
-    groups.some((group) => !["RELEASED", "FAILED", "EXPIRED"].includes(group.status))
+    groups.some(
+      (group) => !["RELEASED", "FAILED", "EXPIRED"].includes(group.status)
+    )
   ) {
     return;
   }
