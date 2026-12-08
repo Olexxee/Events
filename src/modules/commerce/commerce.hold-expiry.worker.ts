@@ -62,8 +62,7 @@ async function addReleaseCommand(
     holdId: string;
   }
 ): Promise<void> {
-  const idempotencyKey =
-    `commerce:order:${input.orderId}:group:${input.groupId}:release:v1`;
+  const idempotencyKey = `commerce:order:${input.orderId}:group:${input.groupId}:release:v1`;
   await tx.commerceSagaCommand.upsert({
     where: { idempotencyKey },
     create: {
