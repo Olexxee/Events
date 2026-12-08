@@ -316,7 +316,8 @@ describe.skipIf(!enabled)(
       expect(partiallyReservedOrder.expiresAt).not.toBeNull();
 
       const reserveResult = await processCommerceReservationBatch({
-        batchSize: 1
+        batchSize: 1,
+        orderId: order.id
       });
       expect(reserveResult.claimed).toBe(1);
       expect(reserveResult.failed).toBe(0);
