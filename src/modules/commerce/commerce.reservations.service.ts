@@ -11,7 +11,6 @@ export async function initiateReservations(input: {
   return { order: detail.order };
 }
 
-
 export async function acceptZeroValue(input: {
   orderId: string;
   customerUserId: string;
