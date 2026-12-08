@@ -2,7 +2,11 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import type { createLogger } from "../../infrastructure/logging/logger.js";
-import { consumeAndIssueTicketHold, createHold, releaseHold } from "../ticketing/ticketing.db.js";
+import {
+  consumeAndIssueTicketHold,
+  createHold,
+  releaseHold
+} from "../ticketing/ticketing.db.js";
 
 type WorkerLogger = ReturnType<typeof createLogger>;
 
@@ -32,11 +36,15 @@ const fulfilPayloadSchema = z.object({
   holdId: z.string().uuid(),
   checkoutReference: z.string().min(1).max(160),
   commerceReservationReference: z.string().min(1).max(200),
-  items: z.array(z.object({
-    ticketTypeId: z.string().uuid(),
-    commerceOrderItemReference: z.string().uuid(),
-    quantity: z.number().int().positive()
-  })).min(1)
+  items: z
+    .array(
+      z.object({
+        ticketTypeId: z.string().uuid(),
+        commerceOrderItemReference: z.string().uuid(),
+        quantity: z.number().int().positive()
+      })
+    )
+    .min(1)
 });
 
 type ClaimedCommand = {
@@ -601,27 +609,55 @@ async function beginCompensation(
   });
 }
 
-
-async function finalizeFulfilment(tx: Prisma.TransactionClient, orderId: string): Promise<void> {
-  const order = await tx.commerceOrder.findUnique({ where: { id: orderId }, select: { status: true } });
+async function finalizeFulfilment(
+  tx: Prisma.TransactionClient,
+  orderId: string
+): Promise<void> {
+  const order = await tx.commerceOrder.findUnique({
+    where: { id: orderId },
+    select: { status: true }
+  });
   if (!order || order.status !== "FULFILMENT_PENDING") return;
   const active = await tx.commerceSagaCommand.count({
-    where: { orderId, commandType: "FULFIL", status: { in: ["PENDING", "RETRY", "PROCESSING"] } }
+    where: {
+      orderId,
+      commandType: "FULFIL",
+      status: { in: ["PENDING", "RETRY", "PROCESSING"] }
+    }
   });
   if (active > 0) return;
-  const groups = await tx.commerceReservationGroup.findMany({ where: { orderId }, select: { status: true } });
-  const fulfilled = groups.filter((group) => group.status === "CONSUMED").length;
+  const groups = await tx.commerceReservationGroup.findMany({
+    where: { orderId },
+    select: { status: true }
+  });
+  const fulfilled = groups.filter(
+    (group) => group.status === "CONSUMED"
+  ).length;
   const allFulfilled = groups.length > 0 && fulfilled === groups.length;
-  const nextStatus = allFulfilled ? "CONFIRMED" : fulfilled > 0 ? "PARTIALLY_FULFILLED" : "FAILED";
-  await tx.commerceOrder.update({ where: { id: orderId }, data: { status: nextStatus, version: { increment: 1 } } });
+  const nextStatus = allFulfilled
+    ? "CONFIRMED"
+    : fulfilled > 0
+      ? "PARTIALLY_FULFILLED"
+      : "FAILED";
+  await tx.commerceOrder.update({
+    where: { id: orderId },
+    data: { status: nextStatus, version: { increment: 1 } }
+  });
   await tx.commerceOrderTransition.create({
     data: {
       orderId,
       fromStatus: "FULFILMENT_PENDING",
       toStatus: nextStatus,
-      reasonCode: allFulfilled ? "TICKETING_FULFILMENT_COMPLETED" : fulfilled > 0 ? "TICKETING_FULFILMENT_PARTIAL" : "TICKETING_FULFILMENT_FAILED",
+      reasonCode: allFulfilled
+        ? "TICKETING_FULFILMENT_COMPLETED"
+        : fulfilled > 0
+          ? "TICKETING_FULFILMENT_PARTIAL"
+          : "TICKETING_FULFILMENT_FAILED",
       actorType: "SYSTEM",
-      metadata: { fulfilledReservationGroupCount: fulfilled, reservationGroupCount: groups.length }
+      metadata: {
+        fulfilledReservationGroupCount: fulfilled,
+        reservationGroupCount: groups.length
+      }
     }
   });
 }
@@ -631,45 +667,84 @@ async function persistFulfilment(
   result: Awaited<ReturnType<typeof consumeAndIssueTicketHold>>
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`SELECT id FROM commerce_orders WHERE id = ${command.orderId}::uuid FOR UPDATE`);
+    await tx.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`SELECT id FROM commerce_orders WHERE id = ${command.orderId}::uuid FOR UPDATE`
+    );
     if (!command.reservationGroupId) return;
-    const group = await tx.commerceReservationGroup.findUnique({ where: { id: command.reservationGroupId } });
+    const group = await tx.commerceReservationGroup.findUnique({
+      where: { id: command.reservationGroupId }
+    });
     if (!group || result.status !== "CONSUMED") return;
     const safeTickets = result.tickets.map((ticket) => ({
       ticketId: ticket.id,
       publicReference: ticket.publicReference,
       status: ticket.status
     }));
-    if (!(await completeCommand(tx, command, {
-      holdId: result.holdId,
-      status: result.status,
-      ticketCount: safeTickets.length,
-      tickets: safeTickets
-    }))) return;
+    if (
+      !(await completeCommand(tx, command, {
+        holdId: result.holdId,
+        status: result.status,
+        ticketCount: safeTickets.length,
+        tickets: safeTickets
+      }))
+    )
+      return;
     await tx.commerceReservationGroup.update({
       where: { id: group.id },
-      data: { status: "CONSUMED", version: { increment: 1 }, lastErrorCode: null }
+      data: {
+        status: "CONSUMED",
+        version: { increment: 1 },
+        lastErrorCode: null
+      }
     });
-    await tx.commerceOrderItem.updateMany({ where: { reservationGroupId: group.id }, data: { status: "FULFILLED" } });
+    await tx.commerceOrderItem.updateMany({
+      where: { reservationGroupId: group.id },
+      data: { status: "FULFILLED" }
+    });
     await finalizeFulfilment(tx, command.orderId);
   });
 }
 
-async function failFulfilment(command: ClaimedCommand, failureCode: string): Promise<void> {
+async function failFulfilment(
+  command: ClaimedCommand,
+  failureCode: string
+): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`SELECT id FROM commerce_orders WHERE id = ${command.orderId}::uuid FOR UPDATE`);
+    await tx.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`SELECT id FROM commerce_orders WHERE id = ${command.orderId}::uuid FOR UPDATE`
+    );
     if (!command.reservationGroupId) return;
     const owned = await tx.commerceSagaCommand.updateMany({
-      where: { id: command.id, status: "PROCESSING", leaseToken: command.leaseToken },
-      data: { status: "DEAD_LETTER", failedAt: new Date(), lastErrorCode: failureCode, leaseToken: null, leaseExpiresAt: null }
+      where: {
+        id: command.id,
+        status: "PROCESSING",
+        leaseToken: command.leaseToken
+      },
+      data: {
+        status: "DEAD_LETTER",
+        failedAt: new Date(),
+        lastErrorCode: failureCode,
+        leaseToken: null,
+        leaseExpiresAt: null
+      }
     });
     if (owned.count !== 1) return;
     await tx.commerceReservationGroup.updateMany({
-      where: { id: command.reservationGroupId, status: "CONSUMPTION_REQUESTED" },
-      data: { status: "FAILED", lastErrorCode: failureCode, version: { increment: 1 } }
+      where: {
+        id: command.reservationGroupId,
+        status: "CONSUMPTION_REQUESTED"
+      },
+      data: {
+        status: "FAILED",
+        lastErrorCode: failureCode,
+        version: { increment: 1 }
+      }
     });
     await tx.commerceOrderItem.updateMany({
-      where: { reservationGroupId: command.reservationGroupId, status: "FULFILMENT_PENDING" },
+      where: {
+        reservationGroupId: command.reservationGroupId,
+        status: "FULFILMENT_PENDING"
+      },
       data: { status: "FAILED" }
     });
     await finalizeFulfilment(tx, command.orderId);
