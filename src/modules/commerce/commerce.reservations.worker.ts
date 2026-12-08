@@ -397,14 +397,65 @@ async function beginCompensation(
     });
     if (owned.count !== 1) return;
 
-    await tx.commerceReservationGroup.update({
-      where: { id: command.reservationGroupId },
-      data: { status: "FAILED", lastErrorCode: failureCode, version: { increment: 1 } }
-    });
-    await tx.commerceOrderItem.updateMany({
-      where: { reservationGroupId: command.reservationGroupId },
-      data: { status: "FAILED" }
-    });
+    const reservePayload = reservePayloadSchema.safeParse(command.payload);
+    const existingHold =
+      command.commandType === "RESERVE" && reservePayload.success
+        ? await tx.ticketHold.findUnique({
+            where: {
+              userId_idempotencyKey: {
+                userId: reservePayload.data.customerUserId,
+                idempotencyKey: command.idempotencyKey
+              }
+            },
+            include: { lines: true }
+          })
+        : null;
+
+    if (existingHold?.status === "ACTIVE") {
+      await tx.commerceReservationGroup.update({
+        where: { id: command.reservationGroupId },
+        data: {
+          status: "COMPENSATION_REQUIRED",
+          sourceHoldReference: existingHold.id,
+          expiresAt: existingHold.expiresAt,
+          lastErrorCode: failureCode,
+          version: { increment: 1 }
+        }
+      });
+      await addReleaseCommand(tx, {
+        orderId: order.id,
+        groupId: command.reservationGroupId,
+        customerUserId: order.customerUserId,
+        holdId: existingHold.id
+      });
+    } else if (existingHold?.status === "CONSUMED") {
+      await tx.commerceReservationGroup.update({
+        where: { id: command.reservationGroupId },
+        data: {
+          status: "COMPENSATION_REQUIRED",
+          sourceHoldReference: existingHold.id,
+          expiresAt: existingHold.expiresAt,
+          lastErrorCode: "TICKET_HOLD_ALREADY_CONSUMED",
+          version: { increment: 1 }
+        }
+      });
+    } else {
+      await tx.commerceReservationGroup.update({
+        where: { id: command.reservationGroupId },
+        data: {
+          status: existingHold?.status === "EXPIRED" || existingHold?.status === "RELEASED"
+            ? existingHold.status
+            : "FAILED",
+          ...(existingHold ? { sourceHoldReference: existingHold.id, expiresAt: existingHold.expiresAt } : {}),
+          lastErrorCode: failureCode,
+          version: { increment: 1 }
+        }
+      });
+      await tx.commerceOrderItem.updateMany({
+        where: { reservationGroupId: command.reservationGroupId },
+        data: { status: existingHold ? "RELEASED" : "FAILED" }
+      });
+    }
 
     const unstarted = await tx.commerceSagaCommand.findMany({
       where: {
