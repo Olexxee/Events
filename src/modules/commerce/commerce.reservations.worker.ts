@@ -163,7 +163,7 @@ async function transitionOrder(
   input: {
     orderId: string;
     fromStatus: "RESERVING" | "RESERVED" | "COMPENSATING" | "FAILED";
-    toStatus: "RESERVED" | "COMPENSATING" | "FAILED";
+    toStatus: "RESERVED" | "COMPENSATING" | "FAILED" | "EXPIRED";
     reasonCode: string;
     metadata?: Prisma.InputJsonObject;
   }
