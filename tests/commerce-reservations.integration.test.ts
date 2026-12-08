@@ -382,6 +382,7 @@ describe.skipIf(!enabled)(
         include: { reservationGroups: true, transitions: true }
       });
       expect(finalOrder.status).toBe("EXPIRED");
+      expect(finalOrder.totalMinor).toBe(400000n);
       expect(
         finalOrder.reservationGroups.map((group) => group.status).sort()
       ).toEqual(["EXPIRED", "RELEASED"]);
