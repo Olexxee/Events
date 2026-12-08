@@ -42,7 +42,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
         createdById: ownerId,
         memberships: {
           create: { userId: ownerId, role: "OWNER", status: "ACTIVE" },
-        }
+        },
       }
     });
     organizationId = organization.id;
@@ -225,7 +225,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
             ticketTypeId: type.id,
             commerceOrderItemReference: `item-${crypto.randomUUID()}`,
             quantity: 1,
-          }
+          },
         ]
       });
       process.env.TICKETING_CREDENTIAL_ACTIVE_KEY_VERSION = "2";
@@ -245,7 +245,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       } else {
         process.env.TICKETING_CREDENTIAL_ACTIVE_KEY_VERSION =
           originalActiveVersion;
-      }
+      },
     }
   });
 
@@ -361,7 +361,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
           ticketTypeId: type.id,
           commerceOrderItemReference: orderItemReference,
           quantity: 2,
-        }
+        },
       ]
     };
 
@@ -438,7 +438,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
             ticketTypeId: type.id,
             commerceOrderItemReference: `item-${crypto.randomUUID()}`,
             quantity: 1,
-          }
+          },
         ]
       })
     ).resolves.toMatchObject({ status: "CONSUMED" });
@@ -470,7 +470,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
             ticketTypeId: type.id,
             commerceOrderItemReference: `item-${crypto.randomUUID()}`,
             quantity: 1,
-          }
+          },
         ]
       })
     ).rejects.toMatchObject({ code: "TICKET_EVENT_ADMISSION_UNAVAILABLE" });
@@ -515,7 +515,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
             ticketTypeId: type.id,
             commerceOrderItemReference: `item-${crypto.randomUUID()}`,
             quantity: 1,
-          }
+          },
         ]
       })
     ).rejects.toMatchObject({ code: "TICKET_EVENT_ADMISSION_UNAVAILABLE" });
@@ -544,7 +544,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
           ticketTypeId: type.id,
           commerceOrderItemReference: `item-${crypto.randomUUID()}`,
           quantity: 1,
-        }
+        },
       ]
     };
     await expect(
@@ -589,7 +589,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
           ticketTypeId: type.id,
           commerceOrderItemReference: `item-${crypto.randomUUID()}`,
           quantity: 1,
-        }
+        },
       ]
     };
     const [first, second] = await Promise.all([
