@@ -152,7 +152,6 @@ export const listManagedTicketHoldsSchema = z.object({
   })
 });
 
-
 export const listCustomerTicketsSchema = z.object({
   query: z.object({
     cursor: z.string().min(1).max(2048).optional(),
