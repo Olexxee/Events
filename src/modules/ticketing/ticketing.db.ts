@@ -1203,7 +1203,6 @@ export async function consumeAndIssueTicketHold(input: {
   );
 }
 
-
 type CustomerTicketCursor = {
   holderUserId: string;
   issuedAt: string;
