@@ -333,7 +333,11 @@ async function persistReservation(
     });
     const orderTotal = totals._sum.lineAmountMinor ?? 0n;
     const reservedGroups = await tx.commerceReservationGroup.findMany({
-      where: { orderId: order.id, status: "RESERVED", expiresAt: { not: null } },
+      where: {
+        orderId: order.id,
+        status: "RESERVED",
+        expiresAt: { not: null }
+      },
       select: { expiresAt: true }
     });
     const earliestExpiry = reservedGroups.reduce<Date | null>(
