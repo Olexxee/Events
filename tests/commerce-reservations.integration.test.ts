@@ -569,14 +569,22 @@ describe.skipIf(!enabled)(
         transferable: false
       });
       const order = await createIntent([
-        { domain: "TICKETING", eventId, ticketTypeId: freeTicketType.id, quantity: 1 }
+        {
+          domain: "TICKETING",
+          eventId,
+          ticketTypeId: freeTicketType.id,
+          quantity: 1
+        }
       ]);
       await reservations.initiateReservations({
         orderId: order.id,
         customerUserId: customerId,
         requestId: null
       });
-      await processCommerceReservationBatch({ batchSize: 10, orderId: order.id });
+      await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
       const group = await prisma.commerceReservationGroup.findFirstOrThrow({
         where: { orderId: order.id }
       });
@@ -748,8 +756,18 @@ describe.skipIf(!enabled)(
         })
       ]);
       const order = await createIntent([
-        { domain: "TICKETING", eventId, ticketTypeId: freeTicketTypes[0].id, quantity: 1 },
-        { domain: "TICKETING", eventId: secondEvent.eventId, ticketTypeId: freeTicketTypes[1].id, quantity: 1 }
+        {
+          domain: "TICKETING",
+          eventId,
+          ticketTypeId: freeTicketTypes[0].id,
+          quantity: 1
+        },
+        {
+          domain: "TICKETING",
+          eventId: secondEvent.eventId,
+          ticketTypeId: freeTicketTypes[1].id,
+          quantity: 1
+        }
       ]);
       await reservations.initiateReservations({
         orderId: order.id,
@@ -773,9 +791,10 @@ describe.skipIf(!enabled)(
       });
       expect(fulfilCommands).toHaveLength(2);
       const failedCommand = fulfilCommands[1]!;
-      const failedGroup = await prisma.commerceReservationGroup.findUniqueOrThrow({
-        where: { id: failedCommand.reservationGroupId! }
-      });
+      const failedGroup =
+        await prisma.commerceReservationGroup.findUniqueOrThrow({
+          where: { id: failedCommand.reservationGroupId! }
+        });
       await prisma.commerceSagaCommand.update({
         where: { id: failedCommand.id },
         data: {
@@ -804,14 +823,14 @@ describe.skipIf(!enabled)(
         include: { reservationGroups: true, items: true }
       });
       expect(partiallyFulfilled.status).toBe("PARTIALLY_FULFILLED");
-      expect(partiallyFulfilled.reservationGroups.map((group) => group.status).sort()).toEqual([
-        "CONSUMED",
-        "FAILED"
-      ]);
-      expect(partiallyFulfilled.items.map((item) => item.status).sort()).toEqual([
-        "FAILED",
-        "FULFILLED"
-      ]);
+      expect(
+        partiallyFulfilled.reservationGroups
+          .map((group) => group.status)
+          .sort()
+      ).toEqual(["CONSUMED", "FAILED"]);
+      expect(
+        partiallyFulfilled.items.map((item) => item.status).sort()
+      ).toEqual(["FAILED", "FULFILLED"]);
       expect(
         await prisma.issuedTicket.count({
           where: { commerceOrderReference: order.id }
