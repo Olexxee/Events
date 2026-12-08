@@ -62,7 +62,8 @@ async function addReleaseCommand(
     holdId: string;
   }
 ): Promise<void> {
-  const idempotencyKey = `commerce:order:${input.orderId}:group:${input.groupId}:release:v1`;
+  const idempotencyKey =
+    `commerce:order:${input.orderId}:group:${input.groupId}:release:v1`;
   await tx.commerceSagaCommand.upsert({
     where: { idempotencyKey },
     create: {
@@ -292,7 +293,10 @@ async function processEvent(
       }
     });
     for (const pending of pendingReserves) {
-      if (pending.reservationGroupId && pending.reservationGroupId !== group.id) {
+      if (
+        pending.reservationGroupId &&
+        pending.reservationGroupId !== group.id
+      ) {
         await tx.commerceReservationGroup.updateMany({
           where: {
             id: pending.reservationGroupId,
@@ -380,8 +384,16 @@ async function processEvent(
 
 export async function processTicketHoldExpiryEvents(
   options: { batchSize?: number } = {}
-): Promise<{ claimed: number; processed: number; deferred: number; failed: number }> {
-  const batchSize = Math.min(Math.max(Math.trunc(options.batchSize ?? DEFAULT_BATCH_SIZE), 1), 100);
+): Promise<{
+  claimed: number;
+  processed: number;
+  deferred: number;
+  failed: number;
+}> {
+  const batchSize = Math.min(
+    Math.max(Math.trunc(options.batchSize ?? DEFAULT_BATCH_SIZE), 1),
+    100
+  );
   return prisma.$transaction(async (tx) => {
     const messages = await tx.$queryRaw<ClaimedExpiryEvent[]>(Prisma.sql`
       SELECT id, aggregate_id AS "aggregateId", payload, attempts
