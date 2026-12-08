@@ -12,6 +12,8 @@ import {
   expireTicketHolds,
   listManagedTicketTypes,
   listTicketTypes,
+  listCustomerTickets,
+  getCustomerTicketCredential,
   releaseHold
 } from "../src/modules/ticketing/ticketing.db.js";
 
@@ -101,6 +103,95 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       transferable: false
     });
   }
+
+
+  it("lists only the authenticated customer's tickets without exposing credentials", async () => {
+    const type = await ticketType(3, "Customer Ticket");
+    const orderReference = `order-${crypto.randomUUID()}`;
+    const hold = await createHold({
+      eventId,
+      userId: ownerId,
+      idempotencyKey: crypto.randomUUID(),
+      checkoutReference: orderReference,
+      items: [{ ticketTypeId: type.id, quantity: 2 }]
+    });
+    const issued = await consumeAndIssueTicketHold({
+      holdId: hold.id,
+      customerUserId: ownerId,
+      commerceOrderReference: orderReference,
+      commerceReservationReference: `reservation-${crypto.randomUUID()}`,
+      items: [{
+        ticketTypeId: type.id,
+        commerceOrderItemReference: `item-${crypto.randomUUID()}`,
+        quantity: 2
+      }]
+    });
+
+    const page = await listCustomerTickets({ holderUserId: ownerId, limit: 1 });
+    expect(page.items).toHaveLength(1);
+    expect(page.pageInfo).toMatchObject({ hasMore: true });
+    expect(page.items[0]).toMatchObject({
+      eventId,
+      eventTitle: "Ticketing Inventory Test",
+      ticketName: "Customer Ticket",
+      status: "ACTIVE"
+    });
+    expect(page.items[0]).not.toHaveProperty("credential");
+
+    const nextPage = await listCustomerTickets({
+      holderUserId: ownerId,
+      cursor: page.pageInfo.nextCursor ?? undefined,
+      limit: 1
+    });
+    expect(nextPage.items).toHaveLength(1);
+    expect(nextPage.items[0].id).not.toBe(page.items[0].id);
+
+    const credential = await getCustomerTicketCredential({
+      ticketId: issued.tickets[0]!.id,
+      holderUserId: ownerId
+    });
+    expect(credential.credential).toMatch(/^tk\\.\\d+\\./);
+  });
+
+  it("does not disclose another customer's ticket and refuses credentials for revoked tickets", async () => {
+    const type = await ticketType(2, "Ownership Ticket");
+    const orderReference = `order-${crypto.randomUUID()}`;
+    const hold = await createHold({
+      eventId,
+      userId: ownerId,
+      idempotencyKey: crypto.randomUUID(),
+      checkoutReference: orderReference,
+      items: [{ ticketTypeId: type.id, quantity: 1 }]
+    });
+    const issued = await consumeAndIssueTicketHold({
+      holdId: hold.id,
+      customerUserId: ownerId,
+      commerceOrderReference: orderReference,
+      commerceReservationReference: `reservation-${crypto.randomUUID()}`,
+      items: [{
+        ticketTypeId: type.id,
+        commerceOrderItemReference: `item-${crypto.randomUUID()}`,
+        quantity: 1
+      }]
+    });
+    const otherUser = await prisma.user.create({
+      data: { email: `other-ticket-user-${crypto.randomUUID()}@events.test` }
+    });
+
+    await expect(getCustomerTicketCredential({
+      ticketId: issued.tickets[0]!.id,
+      holderUserId: otherUser.id
+    })).rejects.toMatchObject({ code: "TICKET_NOT_FOUND" });
+
+    await prisma.issuedTicket.update({
+      where: { id: issued.tickets[0]!.id },
+      data: { status: "REVOKED", revokedAt: new Date(), revocationReason: "Test revocation" }
+    });
+    await expect(getCustomerTicketCredential({
+      ticketId: issued.tickets[0]!.id,
+      holderUserId: ownerId
+    })).rejects.toMatchObject({ code: "TICKET_CREDENTIAL_UNAVAILABLE" });
+  });
 
   it("creates an immutable version-one price and benefit snapshot", async () => {
     const type = await ticketType(10);
