@@ -105,3 +105,16 @@ This is the implementation queue, not a statement that listed capabilities alrea
 ## Production verification
 
 - [ ] Run production smoke tests after deployment; verify the actual deployed backend/frontend commits and organizer API journey before marking production verification complete.
+
+## Customer ticket lifecycle hardening — active implementation
+
+**Scope:** backend PostgreSQL integration coverage for the already-merged zero-value fulfilment path. This is additive to the existing product backlog; it does not close the organizer dashboard, Vybe, event-builder, Guest Access, accessibility or production-verification work.
+
+The focused test PR adds coverage for:
+
+- Rejecting zero-value acceptance when any reservation has expired; no fulfilment command may be enqueued.
+- Concurrent customer acceptance; exactly one acceptance transition, audit event and fulfilment command per reservation group.
+- The worker-paused boundary after acceptance; the order remains `FULFILMENT_PENDING`, the fulfilment command remains pending and no ticket is issued until a worker processes it.
+- Partial fulfilment; the order must remain `PARTIALLY_FULFILLED`, preserve the successfully issued ticket, and enqueue/reconcile release of the failed reservation.
+
+**Status:** implementation committed to `test/commerce-zero-value-lifecycle-hardening`; PostgreSQL integration CI and exact-head review are pending. Do not mark these behaviours verified until the integration suite runs against PostgreSQL.
