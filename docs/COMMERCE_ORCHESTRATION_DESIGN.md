@@ -19,13 +19,13 @@ The public ticket page is currently a selection preview only. It does not create
 
 ## 2. Domain ownership — non-negotiable
 
-| Concern | Owner | Commerce interaction |
-|---|---|---|
-| Customer order, order items, checkout coordination, reservation saga | Commerce | Owns these records and the cross-domain workflow |
-| Ticket types, admission inventory, ticket holds, ticket issuance and admission | Ticketing | Commerce calls Ticketing service contracts and stores opaque hold references |
-| Vybe offerings, category-specific inventory, holds, bookings and service fulfilment | Vybe | Commerce calls Vybe service contracts and stores opaque hold/booking references |
-| Payment collection, payment verification and refund execution | Separate Payments system | Trusted server-to-server result/event only; no browser assertion |
-| Ledger, reconciliation, commissions, settlement and payouts | Finance | Consumes approved financial events; no Commerce balance table |
+| Concern                                                                             | Owner                    | Commerce interaction                                                            |
+| ----------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------- |
+| Customer order, order items, checkout coordination, reservation saga                | Commerce                 | Owns these records and the cross-domain workflow                                |
+| Ticket types, admission inventory, ticket holds, ticket issuance and admission      | Ticketing                | Commerce calls Ticketing service contracts and stores opaque hold references    |
+| Vybe offerings, category-specific inventory, holds, bookings and service fulfilment | Vybe                     | Commerce calls Vybe service contracts and stores opaque hold/booking references |
+| Payment collection, payment verification and refund execution                       | Separate Payments system | Trusted server-to-server result/event only; no browser assertion                |
+| Ledger, reconciliation, commissions, settlement and payouts                         | Finance                  | Consumes approved financial events; no Commerce balance table                   |
 
 Commerce must not read or mutate Ticketing/Vybe persistence tables directly. Ticketing and Vybe must not import Commerce database code. Each module owns its transaction, audit records, inventory invariants and outbox events.
 
@@ -187,11 +187,13 @@ Do not broaden the invitation worker by adding unrelated unvalidated event paylo
 ## 9. API surface — proposed, not yet implemented
 
 Customer-facing:
+
 - `POST /api/v1/orders`: create an order intent with customer idempotency key and selected items.
 - `GET /api/v1/orders/:orderId`: owner-scoped order and item/reservation status.
 - `POST /api/v1/orders/:orderId/cancel`: request cancellation/compensation under the order policy.
 
 Internal/service-to-service:
+
 - Reservation command and result contracts for Ticketing and Vybe.
 - Trusted free-order acceptance contract.
 - Future trusted Payments success/failure/late-payment events.

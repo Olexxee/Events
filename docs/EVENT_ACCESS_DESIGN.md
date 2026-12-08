@@ -36,10 +36,10 @@ A grant can authorize a user to view restricted event details and/or proceed to 
 
 Visibility controls who can discover or resolve an event. Access policy controls who can proceed to checkout after resolving the event. These dimensions remain independent.
 
-| Visibility | Discovery/detail resolution | Access-policy effect |
-|---|---|---|
-| PUBLIC | Public listing and public event summary are available | OPEN permits checkout; APPROVAL_REQUIRED requires an active grant; INVITATION_ONLY requires an invitation-backed grant |
-| UNLISTED | Not listed in search; link can resolve a safe event summary | Same checkout rules as above; an unlisted URL is not an access grant |
+| Visibility      | Discovery/detail resolution                                             | Access-policy effect                                                                                                                                                    |
+| --------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PUBLIC          | Public listing and public event summary are available                   | OPEN permits checkout; APPROVAL_REQUIRED requires an active grant; INVITATION_ONLY requires an invitation-backed grant                                                  |
+| UNLISTED        | Not listed in search; link can resolve a safe event summary             | Same checkout rules as above; an unlisted URL is not an access grant                                                                                                    |
 | INVITATION_ONLY | Full event detail is available only to users with an active event grant | OPEN means any granted viewer may proceed to checkout; APPROVAL_REQUIRED additionally requires an approved request; INVITATION_ONLY requires an invitation-backed grant |
 
 Recommended guardrails:
@@ -75,6 +75,7 @@ Recommended states:
 - WITHDRAWN: withdrawn by the requester before decision.
 
 Rules:
+
 - Only authenticated, active accounts can request access.
 - Only events with accessPolicy=APPROVAL_REQUIRED accept access requests.
 - One pending request per user/event.
@@ -194,7 +195,6 @@ The product owner approved all seven recommendations. They are binding implement
 7. **No attendee directory:** organizers see only the request/invitation information needed to decide access; attendees cannot browse the guest list.
 
 Schema and API implementation are authorized under these decisions. Background expiry processing is supplemental only; authorization checks enforce expiry synchronously.
-
 
 ## 12. Approved policy-transition semantics
 

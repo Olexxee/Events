@@ -18,40 +18,47 @@ The provider inventory backend is still incomplete. Existing writes and customer
 ### 1. Quantity-pool inventory
 
 Existing:
+
 - Create pool and adjust allocation.
 - Public/customer availability read.
 - Organization-scoped food/beverage location, variant, stock balance and movement reads.
 - Pause/resume controls for locations and sellable variants.
 
 Missing:
+
 - Organization-scoped pool configuration list/detail.
 - Pool allocation history with evidence metadata/status (never raw storage references).
 - A stable provider view that joins offering identity, pool status, allocated/held/committed/available quantities and recent allocation adjustments.
 
 Risks:
+
 - Providers cannot inspect the complete quantity-pool state from one authorized management contract.
 - Adjustment history exists in append-only rows but is not exposed as a provider-scoped read.
 
 ### 2. Time-slot supply
 
 Existing:
+
 - Provider-authorized create operations for occurrences, resource groups, resources and group memberships.
 - Public occurrence discovery and availability.
 - Capacity and exclusive-resource holds, shared occupancy protection and booking conversion support for the supported source types.
 - New supply writes attach private evidence through the shared inventory evidence ledger.
 
 Missing:
+
 - Organization-scoped list/detail reads for occurrences, groups, resources and memberships.
 - Update/deactivate/cancel lifecycle operations.
 - Expected-version protection for mutable provider configuration.
 - Safe rules for changes when future holds, active holds, committed occupancy or confirmed bookings exist.
 
 Risks:
+
 - Duplicate schedule/resource records cannot be managed cleanly.
 - Providers cannot inspect or reconcile their future supply.
 - A naive update/deactivation can invalidate customer commitments or break resource-group membership semantics.
 
 Design constraints:
+
 - Never move or shorten a held/committed occurrence interval in a way that violates existing occupancy.
 - Do not deactivate a resource or remove group membership while active holds/committed occupancy depend on it.
 - Cancellation of an occurrence with confirmed bookings must be a separate provider-cancellation workflow, not a supply edit.
@@ -60,12 +67,14 @@ Design constraints:
 ### 3. Accommodation supply
 
 Existing:
+
 - Property, room-category, allocation, per-night adjustment and release writes.
 - Customer-facing room-category discovery, nightly availability and multi-night holds.
 - Room-night allocation and hold guards.
 - Verified private evidence attachment for new capacity/allocation/adjustment operations.
 
 Missing:
+
 - Organization-scoped property reads; current `GET /api/v1/vybe/accommodation/properties/mine` is user/creator scoped.
 - Organization-scoped room-category reads.
 - Allocation batch and per-night supply reads.
@@ -73,11 +82,13 @@ Missing:
 - Complete lifecycle/status management for properties and room categories.
 
 Risks:
+
 - Another active organization OWNER/ADMIN cannot reliably manage supply created by a different administrator.
 - The current read surface does not provide enough information to reconcile allocated, committed and held room-night supply.
 - Adjustment history is stored append-only but unavailable through a scoped management contract.
 
 Design constraints:
+
 - Preserve property-local date and timezone semantics.
 - Never reduce a night's allocation below committed quantity plus active unexpired holds.
 - Releasing an allocation must remain guarded by its release cutoff and active commitments.
@@ -96,6 +107,7 @@ Historical time-slot raw references remain in historical audit/outbox metadata b
 Offering publication still does not consistently prove that category-specific supply is configured and usable. `PUBLISHED` is not equivalent to `BOOKABLE`.
 
 A readiness contract must be category-specific, read-only for preview, and rechecked inside the publish transaction. It must distinguish:
+
 - provider/category/location approval;
 - required supply configuration;
 - current usable availability;
@@ -134,11 +146,13 @@ Keep the first implementation PR limited to read contracts and tests. Do not com
 ## First implementation slice
 
 Deliver organization-scoped, cursor-paginated reads for:
+
 1. Quantity-pool configuration and append-only allocation history.
 2. Time-slot occurrences, resource groups, resources and group memberships.
 3. Accommodation properties, room categories, allocation batches, per-night allocations and adjustment history.
 
 All routes must:
+
 - require an authenticated active organization OWNER or ADMIN;
 - scope through the provider profile's organization ID, not creator user ID;
 - return not-found for cross-organization resource IDs;

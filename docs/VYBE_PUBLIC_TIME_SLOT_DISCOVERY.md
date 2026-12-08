@@ -17,6 +17,7 @@
 ## Public response
 
 Returns `data.occurrences` with only:
+
 - `id`
 - `inventoryMode` (`CAPACITY` or `EXCLUSIVE`)
 - `timezone` (IANA timezone configured by provider)
@@ -34,6 +35,7 @@ The response deliberately excludes internal resource-group IDs, resource IDs, pr
 ## Availability follow-up
 
 After discovery, clients use:
+
 - Capacity occurrence: `GET /api/v1/vybe/time-slots/:occurrenceId/availability`
 - Exclusive-resource occurrence: `GET /api/v1/vybe/time-slots/:occurrenceId/resource-availability`
 

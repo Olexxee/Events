@@ -22,12 +22,14 @@ Vybe enables customers to discover, reserve, pay for, and fulfil bookable experi
 Vybe supports attendee-led purchases and organizer-arranged purchases. The party placing the order is the payer unless an explicitly approved commercial arrangement says otherwise. Attendees pay for their selected items; organizers pay for hospitality they arrange for an event.
 
 Customer outcomes:
+
 - Discover by location, date/time, category, availability, price, and event context.
 - Understand inclusions, exclusions, supplier, location, restrictions, confirmation mode, and cancellation terms before committing.
 - See whether a booking is held, awaiting payment, awaiting provider confirmation, confirmed, or fulfilled.
 - Manage changes, cancellations, support requests, and refunds at booking-item level.
 
 Provider outcomes:
+
 - Apply for separate Vybe provider approval.
 - Publish only inventory they own, control, or are contractually authorized to sell.
 - Allocate and manage capacity, schedules, prices, restrictions, and fulfilment instructions.
@@ -38,6 +40,7 @@ Provider outcomes:
 Vybe owns provider profiles and Vybe-specific approval, offerings and immutable offering versions, inventory pools/resources/allocations, availability, holds, reservations/bookings, provider confirmation, fulfilment tasks, redemption records, and provider-side operational evidence.
 
 Vybe does not own:
+
 - User identity, sessions, or organization membership (Identity & Access / Organizations).
 - Event lifecycle, visibility, or access grants (Events / Event Access).
 - Ticket types, ticket inventory, issuance, or admission (Ticketing & Admission).
@@ -65,6 +68,7 @@ A provider profile is associated with an existing Organization. Do not create du
 Organizer approval does not grant Vybe provider approval. Every supplier must pass separate Vybe approval before publishing reservable inventory. **Approved default (VYBE-008): risk-based, category-scoped provider approval; no blanket heavy KYC for every provider.**
 
 The baseline application should establish:
+
 - A real, reachable applicant and verified account/contact channel.
 - The applicant's authority to act for the existing Organization (or the applicable sole-provider identity model, if later approved).
 - The categories, locations, and services the provider wants to offer.
@@ -110,27 +114,27 @@ Price is not a category identifier. Material changes to price, inclusions, capac
 
 ### 4.1 Catalogue families
 
-| Family | Examples | Scarce resource |
-|---|---|---|
-| Accommodation | Hotels, apartments, rooms, room categories | Room-night pool or specifically assigned room |
-| Dining | Restaurant reservations, dining packages, catering | Table/time capacity, seats, or prepared quantity |
-| Drinks | Beverage packages, bottle service, drink bundles | Quantity pool and service capacity/window |
-| Tables & lounges | VIP tables, lounges, cabanas | Specific resource or capacity pool over a time slot |
-| VIP & premium experiences | Hosted experiences, premium access | Capacity/slots; admission remains Ticketing-owned |
-| Other services | Transport, styling, photography, event support | Category-specific resource and fulfilment constraint |
+| Family                    | Examples                                           | Scarce resource                                      |
+| ------------------------- | -------------------------------------------------- | ---------------------------------------------------- |
+| Accommodation             | Hotels, apartments, rooms, room categories         | Room-night pool or specifically assigned room        |
+| Dining                    | Restaurant reservations, dining packages, catering | Table/time capacity, seats, or prepared quantity     |
+| Drinks                    | Beverage packages, bottle service, drink bundles   | Quantity pool and service capacity/window            |
+| Tables & lounges          | VIP tables, lounges, cabanas                       | Specific resource or capacity pool over a time slot  |
+| VIP & premium experiences | Hosted experiences, premium access                 | Capacity/slots; admission remains Ticketing-owned    |
+| Other services            | Transport, styling, photography, event support     | Category-specific resource and fulfilment constraint |
 
 **Approved rollout (VYBE-001): staged.** Vybe supports all six families architecturally, but a family or subcategory becomes bookable only after its operational launch gates are met. This is a phased activation strategy, not a permanent reduction of product scope. Shared descriptive metadata is acceptable; flattening every inventory type into one generic quantity counter is not.
 
 Before activating any family, require: (1) an approved provider and verified authority to sell; (2) a secured, correctly modelled inventory source; (3) enforceable capacity/availability and concurrency controls; (4) published pricing, inclusions, restrictions, cancellation and fulfilment terms; (5) trained operational ownership for provider/customer support and exceptions; and (6) category-appropriate safety, licensing, privacy and compliance review. A category must remain disabled if any critical gate is unmet.
 
-| Family | Minimum family-specific activation gate |
-|---|---|
-| Accommodation | Room-category definitions, per-night allocated capacity, occupancy limits, check-in/out rules, and a tested overbooking/reaccommodation process |
-| Dining | Service periods, table/seat or prepared-quantity capacity, party-size rules, and turnaround/buffer handling where relevant |
-| Drinks | Quantity and service-window controls, responsible-service procedures, and required age/licensing controls |
-| Tables & lounges | Defined resources or capacity pools, occupancy limits, reservation time windows, and overlap prevention |
-| VIP & premium experiences | Explicit inclusions/exclusions, capacity or slots, eligibility rules, and clear separation from Ticketing-owned admission |
-| Other services | A documented category-specific scarce resource, booking constraint, fulfilment proof, and exception process before listing is enabled |
+| Family                    | Minimum family-specific activation gate                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accommodation             | Room-category definitions, per-night allocated capacity, occupancy limits, check-in/out rules, and a tested overbooking/reaccommodation process |
+| Dining                    | Service periods, table/seat or prepared-quantity capacity, party-size rules, and turnaround/buffer handling where relevant                      |
+| Drinks                    | Quantity and service-window controls, responsible-service procedures, and required age/licensing controls                                       |
+| Tables & lounges          | Defined resources or capacity pools, occupancy limits, reservation time windows, and overlap prevention                                         |
+| VIP & premium experiences | Explicit inclusions/exclusions, capacity or slots, eligibility rules, and clear separation from Ticketing-owned admission                       |
+| Other services            | A documented category-specific scarce resource, booking constraint, fulfilment proof, and exception process before listing is enabled           |
 
 ### 4.2 Event association
 
@@ -307,6 +311,7 @@ Multi-unit benefits require atomic, quantity-bounded, booking-linked redemption.
 Conceptual operations (not final endpoint names): validate provider/offering; resolve terms version; quote; check availability with freshness metadata; create/consume/extend/release hold; create/accept/reject provider-confirmation request; confirm/cancel booking; assign/complete fulfilment; record/correct redemption.
 
 Candidate events:
+
 - vybe.provider.approved / suspended / revoked
 - vybe.offering.published / updated / unpublished
 - vybe.inventory.allocated / changed / reconciled
@@ -352,20 +357,20 @@ No real payment provider should be selected or embedded in Vybe. A test adapter 
 
 ## 15. Decisions required before implementation
 
-| ID | Decision | Proposed direction | Why it matters |
-|---|---|---|---|
-| VYBE-001 | Launch catalogue scope | **Approved: staged launch.** All six catalogue families remain in the architecture, but activation is phased by provider readiness, inventory controls, operational capacity, and safety/compliance readiness. | Defines MVP inventory models and launch sequencing |
-| VYBE-002 | Provider-confirmation payment | Prefer no capture before provider acceptance; evaluate authorization-only or pay-after-acceptance with Payments | Avoids charging for rejected requests |
-| VYBE-003 | Unused hotel allocation | Contractual release cutoff with per-night reconciliation | Prevents double-selling |
-| VYBE-004 | Room selection | Default room-category/quantity pool; specific-room only when explicitly offered | Determines inventory complexity |
-| VYBE-005 | Customer cancellation defaults | Category-specific templates bounded by platform policy and law | Categories have different costs |
-| VYBE-006 | Event-cancellation choice deadline | Explicit customer response window and safe no-response default | Avoids indefinite ambiguity |
-| VYBE-007 | Refund after settlement | Finance-approved recovery model; no automatic negative balance | Determines supplier contracts/exposure |
-| VYBE-008 | Provider approval evidence | **Approved: risk-based, category-scoped review.** Baseline identity/contact, organization authority, service scope, authority to supply inventory, and provider-term acceptance; additional documents only where category risk or law requires them. | Balances onboarding friction and safety |
-| VYBE-009 | External inventory certification | **Approved: strict certification.** Instant-bookable external inventory must provide fresh availability, atomic hold/reservation, idempotent operations, reliable confirmation/cancellation outcomes, and reconciliation. Read-only availability is never sufficient for instant confirmation. | Read-only availability cannot prevent overselling |
-| VYBE-010 | Vybe hold duration | **Approved: 10 minutes by default**, configurable by category within platform-defined minimum/maximum limits. Expiry is enforced synchronously during allocation; background workers perform cleanup/reconciliation only. | Controls inventory contention without allowing stale holds to block capacity |
-| VYBE-011 | Booking changes | Define amendment versus cancel/rebook for date/time/party-size changes | Impacts inventory and refund audit |
-| VYBE-012 | Standalone/event-linked discovery | Support both; decide launch prominence | Impacts navigation and event coupling |
+| ID       | Decision                           | Proposed direction                                                                                                                                                                                                                                                                             | Why it matters                                                               |
+| -------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| VYBE-001 | Launch catalogue scope             | **Approved: staged launch.** All six catalogue families remain in the architecture, but activation is phased by provider readiness, inventory controls, operational capacity, and safety/compliance readiness.                                                                                 | Defines MVP inventory models and launch sequencing                           |
+| VYBE-002 | Provider-confirmation payment      | Prefer no capture before provider acceptance; evaluate authorization-only or pay-after-acceptance with Payments                                                                                                                                                                                | Avoids charging for rejected requests                                        |
+| VYBE-003 | Unused hotel allocation            | Contractual release cutoff with per-night reconciliation                                                                                                                                                                                                                                       | Prevents double-selling                                                      |
+| VYBE-004 | Room selection                     | Default room-category/quantity pool; specific-room only when explicitly offered                                                                                                                                                                                                                | Determines inventory complexity                                              |
+| VYBE-005 | Customer cancellation defaults     | Category-specific templates bounded by platform policy and law                                                                                                                                                                                                                                 | Categories have different costs                                              |
+| VYBE-006 | Event-cancellation choice deadline | Explicit customer response window and safe no-response default                                                                                                                                                                                                                                 | Avoids indefinite ambiguity                                                  |
+| VYBE-007 | Refund after settlement            | Finance-approved recovery model; no automatic negative balance                                                                                                                                                                                                                                 | Determines supplier contracts/exposure                                       |
+| VYBE-008 | Provider approval evidence         | **Approved: risk-based, category-scoped review.** Baseline identity/contact, organization authority, service scope, authority to supply inventory, and provider-term acceptance; additional documents only where category risk or law requires them.                                           | Balances onboarding friction and safety                                      |
+| VYBE-009 | External inventory certification   | **Approved: strict certification.** Instant-bookable external inventory must provide fresh availability, atomic hold/reservation, idempotent operations, reliable confirmation/cancellation outcomes, and reconciliation. Read-only availability is never sufficient for instant confirmation. | Read-only availability cannot prevent overselling                            |
+| VYBE-010 | Vybe hold duration                 | **Approved: 10 minutes by default**, configurable by category within platform-defined minimum/maximum limits. Expiry is enforced synchronously during allocation; background workers perform cleanup/reconciliation only.                                                                      | Controls inventory contention without allowing stale holds to block capacity |
+| VYBE-011 | Booking changes                    | Define amendment versus cancel/rebook for date/time/party-size changes                                                                                                                                                                                                                         | Impacts inventory and refund audit                                           |
+| VYBE-012 | Standalone/event-linked discovery  | Support both; decide launch prominence                                                                                                                                                                                                                                                         | Impacts navigation and event coupling                                        |
 
 ### Approval gate
 
@@ -374,7 +379,6 @@ The product owner must approve or amend the proposed directions in Section 15 be
 ---
 
 **Document status:** Vybe branding, staged catalogue rollout (VYBE-001), risk-based category-scoped provider approval (VYBE-008), and strict external inventory certification (VYBE-009) are approved. The Provider Foundation is authorized as the first implementation slice: existing-Organization provider applications, verified-account and organization-authority checks, category/location scope, evidence references with recorded requirement reasons, independent platform review, category approvals, approval conditions/expiry, and audit history. The API records a server-assigned provider-terms version (`vybe-provider-v1`); the exact customer-facing/provider terms must be published and legally reviewed before production application intake is enabled. Provider document storage, listing publication, inventory, bookings, fulfilment, Commerce, Payments, and Finance implementation are outside this slice. Remaining marketplace policies must be resolved before their corresponding implementation.
-
 
 ## 16. Catalogue foundation implementation boundary
 
@@ -385,11 +389,13 @@ Publication requires both an active category-scoped provider approval covering t
 Material edits after publication create a new draft version. Publishing the new version advances the offering's current published version; previous published versions remain immutable so future bookings can snapshot the exact customer-facing terms. The catalogue stores descriptive price and policy terms only; it does not calculate checkout totals, reserve capacity, or guarantee availability.
 
 This implementation slice must not be interpreted as approval to launch a category. A category remains non-bookable until its inventory, capacity, operational, safety, and compliance systems are implemented and verified.
+
 ## 17. Inventory foundation design gate (authorized; design only)
 
 ### 17.1 Purpose and scope
 
 The next Vybe slice must turn catalogue supply into capacity that can be safely promised. It covers the inventory domain model and invariants for:
+
 - Quantity pools for interchangeable units and packages.
 - Time-slot capacity for dining, tables, lounges, and timed experiences.
 - Room-category allocations consumed per individual night for accommodation.
@@ -416,17 +422,20 @@ Expiry must be checked synchronously inside the transaction that attempts to all
 ### 17.4 Inventory archetypes and capacity rules
 
 **Quantity pools**
+
 - Model a defined sellable quantity for a specific offering/resource and validity window.
 - Available capacity is derived from the authorized allocation less active holds and committed quantity.
 - Atomic allocation must ensure active holds plus committed quantity never exceed the pool's sellable capacity.
 - Holds and commitments are quantity-bounded; release/consumption is idempotent.
 
 **Time-slot capacity**
+
 - A slot has a resource/service scope, start and end instants, local IANA timezone for customer display, capacity, and any required turnaround/buffer.
 - Overlapping slots must not bypass the underlying resource capacity. Where the same physical table/lounge/resource is exclusive, conflicting intervals must be rejected.
 - Party size or units consume capacity according to the offering's explicit capacity rule; no implicit conversion between seats, tables, and packages.
 
 **Accommodation room-night pools**
+
 - Default selection remains room category plus quantity, not a specific physical room.
 - Each reservation consumes the requested quantity on every night in the stay; availability must be validated and committed across the complete stay atomically.
 - A single unavailable night rejects the whole allocation attempt. Partial-night allocation is not permitted unless a later product decision explicitly introduces it.
@@ -460,6 +469,7 @@ Read-only availability, cached counts without atomic reservation, spreadsheets, 
 ### 17.7 Required database and test design before implementation
 
 The physical design review must demonstrate enforceable integrity, not rely on application-level read-then-write checks. Before any migration is authorized, the design proposal must specify:
+
 - Transaction boundaries and locking/constraint strategy for quantity pools.
 - A database-enforced strategy for overlapping exclusive resources and room-night conflicts.
 - Atomic all-night accommodation allocation.
@@ -475,6 +485,7 @@ Required PostgreSQL integration tests must include simultaneous requests competi
 ### 17.8 Explicit exclusions and approval gate
 
 This design gate does not authorize:
+
 - Booking records and customer booking lifecycle.
 - Commerce carts, orders, or mixed ticket/Vybe checkout.
 - Real Payments integration, payment authorization/capture, refunds, or Finance.
@@ -483,7 +494,6 @@ This design gate does not authorize:
 - External supplier adapters before certification and reconciliation are implemented.
 
 The design PR must update this document and the root README together, state any unresolved decisions, and include a schema/concurrency test plan. Only after explicit product-owner approval of the inventory design may a separate implementation plan and physical schema review begin.
-
 
 ## 18. Quantity-pool inventory implementation boundary
 
@@ -497,7 +507,6 @@ This slice exposes pool creation, evidence-backed allocation adjustment, availab
 
 PostgreSQL integration coverage must assert persisted capacity under simultaneous final-unit requests, synchronous expiry, idempotent retries and payload mismatch, and allocation reduction against active holds. The implementation must pass migration apply, Prisma validation/generation, typecheck, lint, formatting, integration tests, and build before merge.
 
-
 ## 19. Time-slot inventory design gate (VYBE-011)
 
 ### 19.1 Purpose and launch boundary
@@ -505,6 +514,7 @@ PostgreSQL integration coverage must assert persisted capacity under simultaneou
 Quantity pools (Section 18) represent a number of interchangeable units. They do not by themselves model a resource that is bookable only during a defined time interval. This slice defines controlled time-slot inventory for dining sessions, tables/lounges, and scheduled experiences. It is an inventory capability, not a booking or checkout implementation.
 
 The first time-slot implementation may support:
+
 - **Capacity sessions:** a defined service/experience interval with a finite number of seats, places, or service units.
 - **Exclusive resources:** a named table, lounge, room-like venue resource, or other individually controlled asset that cannot be allocated to overlapping intervals.
 - **Resource groups:** a provider-defined group of interchangeable exclusive resources, where allocation must still select and lock one actual resource before a hold is successful.
@@ -551,6 +561,7 @@ The initial scope is provider-allocated inventory controlled by Vybe. Certified 
 ### 19.6 Physical schema and PostgreSQL verification requirements
 
 Before migrations are authorized, the implementation proposal must specify:
+
 - Whether capacity sessions and exclusive resources share occurrence metadata while retaining distinct allocation/constraint models.
 - Database-enforced non-overlap for exclusive resources, including active-hold expiry/release semantics.
 - Atomic resource selection for resource groups and deterministic lock ordering.
@@ -562,6 +573,7 @@ Before migrations are authorized, the implementation proposal must specify:
 - Query/index strategy for time-range availability without making reads authoritative.
 
 Required PostgreSQL integration tests:
+
 - Two simultaneous requests competing for the final capacity unit: exactly one succeeds.
 - Multi-unit capacity hold racing with another hold: persisted totals never exceed capacity.
 - Two simultaneous overlapping holds on one exclusive resource: at most one succeeds.
@@ -580,6 +592,7 @@ Required PostgreSQL integration tests:
 This design gate approves the time-slot inventory model and invariants, but leaves the following values configurable and unresolved: category-specific maximum booking horizon, minimum notice, maximum duration, buffer defaults, recurrence materialization horizon, and the initial set of categories activated for time-slot booking. These must be set in a later category launch-readiness decision, not guessed in schema defaults.
 
 This gate does not authorize:
+
 - Customer booking records or booking lifecycle.
 - Commerce carts, orders, checkout, or mixed ticket/Vybe checkout.
 - Payment authorization/capture, real Payments integration, refunds, or Finance.
@@ -589,7 +602,6 @@ This gate does not authorize:
 - Automatic category activation.
 
 After product-owner approval, the next step is a separate physical schema review and implementation plan for time-slot inventory, with migrations and PostgreSQL tests. Booking/Commerce work remains blocked until time-slot and accommodation inventory are both implemented and verified.
-
 
 ## 20. Time-slot physical schema and implementation plan (VYBE-012)
 
@@ -649,7 +661,6 @@ This plan excludes booking records, Commerce, orders/checkout, payment authoriza
 
 Before Slice A, approve the proposed model boundary and whether capacity sessions and exclusive-resource holds launch together or separately. Recommendation: share occurrence metadata but release capacity and exclusive-resource holds in separate implementation slices. Category-specific booking horizon, minimum notice, maximum duration, and buffer defaults remain launch-policy configuration; do not invent universal schema constants.
 
-
 ### 20.8 Slice B implementation contract
 
 Slice B implements provider-side configuration only. The current implementation exposes:
@@ -666,7 +677,6 @@ Occurrence timestamps must be full ISO-8601 instants with an explicit UTC offset
 CAPACITY occurrence creation writes its capacity row in the same transaction. EXCLUSIVE occurrence creation requires an active resource group belonging to the same provider and offering, with a validity window covering the full blocked interval; it does not create a capacity row. Resource membership requires same-provider ownership and rejects overlapping validity windows for one physical resource across different groups.
 
 Each creation requires a supply-evidence reference. The reference is retained in the append-only audit metadata and transactional outbox payload; this is a reference to evidence, not a file upload or evidence-storage implementation. No public availability or hold operation is part of Slice B. Slice C and Slice D remain separate.
-
 
 ### 20.9 Slice C capacity-hold implementation contract
 
@@ -685,7 +695,6 @@ Hold duration reuses the existing category-level Vybe inventory policy: 600 seco
 Expiry, creation, and release each write audit and outbox records in the same transaction. Expiry is synchronous on the next allocation attempt; background cleanup is not required for capacity correctness. Release locks the occurrence, re-reads the hold, and performs one terminal transition. Only the owner can release. Customer holds do not require provider organization privileges; provider setup permissions remain limited to organization OWNER/ADMIN.
 
 Slice C excludes EXCLUSIVE occurrences, resource selection, booking/order records, Commerce, checkout, Payments, Finance, refunds, fulfilment, and room-night inventory. No category activation is implied.
-
 
 ### 20.10 Slice D exclusive-resource hold implementation contract
 
@@ -706,7 +715,6 @@ The hold duration reuses the category-level policy (600 seconds by default, 60â€
 PostgreSQL integration coverage includes same-resource concurrent requests, different-occurrence contention within one group, parallel resource selection, adjacent half-open intervals, overlapping service buffers, synchronous expiry, owner-only/concurrent release, and deactivation protection.
 
 Slice D does not create bookings or convert holds into commitments. Commerce, orders/checkout, Payments, Finance, refunds, fulfilment, cancellation, and accommodation room-night inventory remain excluded.
-
 
 ## 21. Accommodation room-night inventory design gate (VYBE-013)
 
@@ -761,6 +769,7 @@ The customer reserves a room category and quantity, not a specific physical room
 ### 21.7 Required physical schema review
 
 Before migrations, the implementation proposal must specify:
+
 - Property, room-category, offering-version, and provider ownership relationships.
 - Per-night allocation representation and unique property/category/stay-date keys.
 - Whether committed quantity is maintained transactionally or derived from confirmed bookings, with one authoritative accounting method.
@@ -773,6 +782,7 @@ Before migrations, the implementation proposal must specify:
 - Query/index strategy for date-range availability without treating reads as reservations.
 
 Required PostgreSQL integration tests:
+
 - Two concurrent requests competing for the final unit on one night: exactly one succeeds.
 - Multi-night holds with one overlapping constrained night: at most one complete hold succeeds.
 - Multi-room/multi-night holds never partially reserve inventory.
@@ -787,6 +797,7 @@ Required PostgreSQL integration tests:
 ### 21.8 Decisions and exclusions
 
 Approved by product owner:
+
 1. Customers reserve a room category and quantity pool; providers may assign physical rooms later.
 2. Hotels may independently sell unallocated inventory.
 3. Unused Vybe allocation is released only at a provider-agreed cutoff recorded per allocation.
@@ -794,7 +805,6 @@ Approved by product owner:
 5. A missing agreed cutoff blocks bookability; no universal default is invented.
 
 This gate does not authorize booking lifecycle, Commerce, checkout, payment authorization/capture, real Payments, Finance, refunds, fulfilment, cancellation/disputes, external inventory integrations, or category activation. Following approval of this design gate, the next step is a separate physical schema review and implementation plan. Accommodation inventory must pass PostgreSQL concurrency and migration tests before booking/Commerce orchestration is started.
-
 
 ## 22. Accommodation physical schema review and implementation plan (VYBE-014)
 
@@ -808,16 +818,16 @@ The accommodation slice will support provider-controlled, platform-allocated inv
 
 Use explicit property and room-category records rather than treating offering JSON as the source of truth:
 
-| Proposed model | Responsibility and key fields |
-|---|---|
-| `VybeAccommodationProperty` | Stable provider-owned property; `providerProfileId`, provider-scoped property key, name, public location fields, IANA `timezone`, status. Unique provider + provider property key. |
-| `VybeAccommodationRoomCategory` | Room category belonging to one property; provider-scoped category key, name, description, maximum occupancy, category attributes/specification snapshot, status, and one canonical `offeringId`. Unique property + provider category key; unique offering link for MVP. |
-| `VybeAccommodationAllocation` | Provider agreement for a category and half-open local-date range; actor, authority evidence reference, agreement reference/terms version, `releaseCutoffAt` (resolved instant), `releaseCutoffLocal` (the agreed local date-time), `releaseCutoffTimezone` (IANA zone), status and timestamps. |
-| `VybeAccommodationNightLock` | One serialization row per room category + local stay date. Unique `(roomCategoryId, stayDate)`. It is a lock anchor, not a second copy of capacity counters. |
-| `VybeAccommodationAllocationNight` | One allocation's quantity for one local night; FK to allocation and night lock, `allocatedQuantity`, `committedQuantity`. Unique `(allocationId, stayDate)`. This is the authoritative per-allocation capacity ledger. |
-| `VybeAccommodationAllocationAdjustment` | Append-only signed adjustment with actor, allocation-night, delta, reason, evidence reference and timestamp. The allocation-night counter is updated in the same transaction. |
-| `VybeAccommodationHold` | Multi-night hold header; customer, idempotency key, canonical request hash, property/category, local check-in/out dates, room quantity, immutable offering/category/price/terms snapshot, status, fixed expiry and timestamps. Unique `(userId, idempotencyKey)`. |
-| `VybeAccommodationHoldNight` | Hold allocation detail; hold, allocation-night, local stay date, quantity, and cutoff/timezone snapshot. A hold may draw from more than one allocation lot on a night; uniqueness is `(holdId, allocationNightId)`. |
+| Proposed model                          | Responsibility and key fields                                                                                                                                                                                                                                                                  |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VybeAccommodationProperty`             | Stable provider-owned property; `providerProfileId`, provider-scoped property key, name, public location fields, IANA `timezone`, status. Unique provider + provider property key.                                                                                                             |
+| `VybeAccommodationRoomCategory`         | Room category belonging to one property; provider-scoped category key, name, description, maximum occupancy, category attributes/specification snapshot, status, and one canonical `offeringId`. Unique property + provider category key; unique offering link for MVP.                        |
+| `VybeAccommodationAllocation`           | Provider agreement for a category and half-open local-date range; actor, authority evidence reference, agreement reference/terms version, `releaseCutoffAt` (resolved instant), `releaseCutoffLocal` (the agreed local date-time), `releaseCutoffTimezone` (IANA zone), status and timestamps. |
+| `VybeAccommodationNightLock`            | One serialization row per room category + local stay date. Unique `(roomCategoryId, stayDate)`. It is a lock anchor, not a second copy of capacity counters.                                                                                                                                   |
+| `VybeAccommodationAllocationNight`      | One allocation's quantity for one local night; FK to allocation and night lock, `allocatedQuantity`, `committedQuantity`. Unique `(allocationId, stayDate)`. This is the authoritative per-allocation capacity ledger.                                                                         |
+| `VybeAccommodationAllocationAdjustment` | Append-only signed adjustment with actor, allocation-night, delta, reason, evidence reference and timestamp. The allocation-night counter is updated in the same transaction.                                                                                                                  |
+| `VybeAccommodationHold`                 | Multi-night hold header; customer, idempotency key, canonical request hash, property/category, local check-in/out dates, room quantity, immutable offering/category/price/terms snapshot, status, fixed expiry and timestamps. Unique `(userId, idempotencyKey)`.                              |
+| `VybeAccommodationHoldNight`            | Hold allocation detail; hold, allocation-night, local stay date, quantity, and cutoff/timezone snapshot. A hold may draw from more than one allocation lot on a night; uniqueness is `(holdId, allocationNightId)`.                                                                            |
 
 The canonical offering link is deliberately one-to-one with a room category for the first accommodation inventory release. This prevents two separately published offerings from advertising and consuming the same category supply without a shared rate-plan model. Multiple rate plans or independently priced variants require a later explicit design for shared inventory consumption; do not solve that by duplicating allocation rows.
 
@@ -932,7 +942,6 @@ The proposal intentionally chooses allocation-night lots plus a lock-only room-n
 
 Before adding Prisma models or a migration, the product owner must approve this physical model, especially: one canonical offering per room category for MVP; provider-agreed cutoff as an absolute local date-time with explicit offset and IANA timezone; cutoff-bounded new holds; allocation-lot selection order; and the allocation-night committed-quantity field reserved for the later booking conversion. After approval, implement Slice A and run migration, schema validation, typecheck, lint, formatting, build, and PostgreSQL migration tests before Slice B.
 
-
 ## 23. Accommodation room-night schema implementation (VYBE-014, Slice A)
 
 The product owner approved the Section 22 physical model. Slice A adds the PostgreSQL/Prisma persistence foundation only.
@@ -961,7 +970,6 @@ The database stores local stay dates as PostgreSQL `date`; UTC timestamps must n
 
 The migration and Prisma schema must validate and apply against PostgreSQL 16 in CI. Integration tests cover provider-scope composite keys, date-range enforcement, positive capacity, hold-night cutoff snapshots, allocation capacity protection and immutable adjustment history. The next slice is provider supply management (property/category creation and evidence-backed allocation/adjustment); customer availability and atomic holds remain a separate slice.
 
-
 ## 24. Category-level physical room capacity guard (VYBE-015)
 
 A room category's `maxOccupancy` is the number of guests permitted per room; it is not the number of physical rooms. `physicalUnitCount` records the provider-evidenced total number of physical rooms/units in that category at the property.
@@ -974,7 +982,6 @@ A room category's `maxOccupancy` is the number of guests permitted per room; it 
 - Tests must cover split allocation lots, exact-capacity acceptance, aggregate overflow rejection, unknown-capacity rejection, physical-count reduction rejection, and concurrent allocation attempts for the same category/night.
 
 This guard closes an aggregate oversell path in the accommodation schema before provider allocation workflows are exposed. It does not implement bookings, payment, or room assignment.
-
 
 ## 25. Accommodation provider supply management (VYBE-016, Slice B)
 
@@ -1000,7 +1007,6 @@ Slice B exposes provider-owned property and room-category setup, evidence-backed
 - An entire allocation may be released only at/after its agreed cutoff and only when every allocation night has zero committed quantity and no ACTIVE hold details. Release preserves allocation and night history; it does not delete stock records.
 - Property/category/allocation changes write audit and transactional outbox records. This slice does not expose customer availability, holds, bookings, room assignment, Commerce, Payments, Finance, cancellation, or fulfilment.
 
-
 ## 26. Accommodation availability and atomic holds (VYBE-017, Slice C)
 
 Slice C exposes customer availability, idempotent temporary holds, owner read/release, and synchronous expiry. It does not confirm bookings or collect payment.
@@ -1017,6 +1023,7 @@ Slice C exposes customer availability, idempotent temporary holds, owner read/re
 - No stale availability response guarantees a hold. Hold creation always rechecks and may reject a quantity that another customer has just held.
 
 Customer API:
+
 - `GET /api/v1/vybe/accommodation/room-categories/:roomCategoryId/availability?checkInDate=YYYY-MM-DD&checkOutDate=YYYY-MM-DD&roomQuantity=N`
 - `POST /api/v1/vybe/accommodation/holds`
 - `GET /api/v1/vybe/accommodation/holds/:holdId`

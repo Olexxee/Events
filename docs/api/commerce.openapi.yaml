@@ -37,7 +37,7 @@ paths:
             type: string
             minLength: 8
             maxLength: 128
-            pattern: '^[!-~]{8,128}$'
+            pattern: "^[!-~]{8,128}$"
       requestBody:
         required: true
         content:
@@ -313,7 +313,8 @@ components:
                   type: [string, "null"]
     Order:
       type: object
-      required: [id, reference, status, currency, pricing, items, createdAt, updatedAt]
+      required:
+        [id, reference, status, currency, pricing, items, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -322,7 +323,19 @@ components:
           type: string
         status:
           type: string
-          enum: [CREATED, RESERVING, RESERVED, FULFILMENT_PENDING, CONFIRMED, COMPENSATING, PARTIALLY_FULFILLED, FAILED, CANCELLED, EXPIRED]
+          enum:
+            [
+              CREATED,
+              RESERVING,
+              RESERVED,
+              FULFILMENT_PENDING,
+              CONFIRMED,
+              COMPENSATING,
+              PARTIALLY_FULFILLED,
+              FAILED,
+              CANCELLED,
+              EXPIRED
+            ]
         currency:
           type: string
           const: NGN
@@ -335,10 +348,10 @@ components:
               enum: [PENDING_RESERVATION, LOCKED]
             subtotalMinor:
               type: [string, "null"]
-              pattern: '^[0-9]+$'
+              pattern: "^[0-9]+$"
             totalMinor:
               type: [string, "null"]
-              pattern: '^[0-9]+$'
+              pattern: "^[0-9]+$"
         items:
           type: array
           items:
@@ -359,7 +372,24 @@ components:
           format: date-time
     OrderItem:
       type: object
-      required: [id, lineNumber, domain, sellableType, sourceReference, eventId, title, description, quantity, pricingUnit, cataloguePreview, unitAmountMinor, lineAmountMinor, currency, status]
+      required:
+        [
+          id,
+          lineNumber,
+          domain,
+          sellableType,
+          sourceReference,
+          eventId,
+          title,
+          description,
+          quantity,
+          pricingUnit,
+          cataloguePreview,
+          unitAmountMinor,
+          lineAmountMinor,
+          currency,
+          status
+        ]
       properties:
         id:
           type: string
@@ -397,14 +427,22 @@ components:
           type: string
         status:
           type: string
-          enum: [PENDING_RESERVATION, RESERVED, FULFILMENT_PENDING, FULFILLED, RELEASED, FAILED]
+          enum:
+            [
+              PENDING_RESERVATION,
+              RESERVED,
+              FULFILMENT_PENDING,
+              FULFILLED,
+              RELEASED,
+              FAILED
+            ]
     CataloguePreview:
       type: object
       required: [unitAmountMinor, currency, sourceVersion]
       properties:
         unitAmountMinor:
           type: string
-          pattern: '^[0-9]+$'
+          pattern: "^[0-9]+$"
         currency:
           type: string
           const: NGN
@@ -425,7 +463,19 @@ components:
           enum: [EVENT, QUANTITY_POOL, CAPACITY_SESSION, EXCLUSIVE_RESOURCE]
         status:
           type: string
-          enum: [PENDING, RESERVING, RESERVED, RELEASE_REQUESTED, RELEASED, CONSUMPTION_REQUESTED, CONSUMED, EXPIRED, FAILED, COMPENSATION_REQUIRED]
+          enum:
+            [
+              PENDING,
+              RESERVING,
+              RESERVED,
+              RELEASE_REQUESTED,
+              RELEASED,
+              CONSUMPTION_REQUESTED,
+              CONSUMED,
+              EXPIRED,
+              FAILED,
+              COMPENSATION_REQUIRED
+            ]
         expiresAt:
           type: [string, "null"]
           format: date-time

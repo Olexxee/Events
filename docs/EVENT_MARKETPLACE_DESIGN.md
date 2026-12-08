@@ -21,13 +21,13 @@ This design defines the event record, publishing, discovery, schedule, venue dis
 
 Do not overload one `type` field with unrelated concepts.
 
-| Concern | Recommended field | Values / examples |
-|---|---|---|
-| Category | `category` | Music, nightlife, conference, workshop, sports, community, food, arts, education, other |
-| Delivery format | `format` | In-person, online, hybrid |
-| Visibility | `visibility` | Public, unlisted, invitation-only |
-| Purchase/access policy | `accessPolicy` | Open, approval-required, invitation-only |
-| Experience positioning | `experienceLevel` (optional) | Standard, premium |
+| Concern                | Recommended field            | Values / examples                                                                       |
+| ---------------------- | ---------------------------- | --------------------------------------------------------------------------------------- |
+| Category               | `category`                   | Music, nightlife, conference, workshop, sports, community, food, arts, education, other |
+| Delivery format        | `format`                     | In-person, online, hybrid                                                               |
+| Visibility             | `visibility`                 | Public, unlisted, invitation-only                                                       |
+| Purchase/access policy | `accessPolicy`               | Open, approval-required, invitation-only                                                |
+| Experience positioning | `experienceLevel` (optional) | Standard, premium                                                                       |
 
 Public/private is not an event category. It is handled through visibility and access policy. Premium is an experience/commercial positioning, not a separate event lifecycle or backend.
 
@@ -85,6 +85,7 @@ The initial permission recommendation is OWNER and ADMIN can create/manage event
 After an event is published, changes to date/time, venue, access policy, ticket benefits, or other customer-facing commitments must create an auditable event revision.
 
 After ticket sales begin:
+
 - Material changes trigger notification to affected customers.
 - Customers receive the applicable refund, transfer, or acceptance options under the policy for that change.
 - Organizers cannot silently remove or materially reduce purchased benefits.
@@ -95,6 +96,7 @@ Exact refund windows and financial allocation rules belong to Ticketing/Finance 
 ## 8. MVP scope and API boundaries
 
 The first Event module should cover:
+
 - Create and manage drafts.
 - Publish and unpublish/pause discovery where authorized.
 - Edit event details with revision history.
@@ -104,6 +106,7 @@ The first Event module should cover:
 - Record moderation restrictions and audit actions.
 
 Not included in this phase:
+
 - Ticket types, inventory, holds, checkout, payments, ticket issuance, QR admission, or refunds.
 - Hospitality offerings, room/table/drink inventory, or reservations.
 - Connect profiles, messaging, or attendee discovery.

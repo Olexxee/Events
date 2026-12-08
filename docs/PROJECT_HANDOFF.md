@@ -61,24 +61,24 @@ Initial market direction is Osun State, Nigeria, with wider Nigerian expansion a
 
 ### Implementation maturity
 
-| Domain | Status | Important qualification |
-|---|---|---|
-| Shared backend foundation | Implemented | Not equivalent to launch-ready operations |
-| Identity & Access | Foundation implemented | Verification, recovery, MFA and abuse controls remain |
-| Organizations / organizer applications | Foundation implemented | Broader organizer operations remain |
-| Events | Core implemented | Attendee operations and downstream integrations remain |
-| Event Access | Implemented foundation | Ticketing and Connect consumers remain |
-| Ticketing & Admission | Catalogue and holds | Issuance, transfers, QR and check-in remain |
-| Vybe providers and catalogue | Implemented foundation | Operational and staged activation gates remain |
-| Vybe inventory | Quantity, time-slot and exclusive-resource holds | Continue to protect concurrency and ownership boundaries |
-| Vybe accommodation | Supply, availability and atomic holds | Room-night booking lifecycle is explicitly excluded from current booking scope |
-| Vybe bookings | Conversion, customer reads and customer cancellation | Provider/platform cancellation proposal merged in PR #43; its product-owner decisions remain unapproved and no implementation is authorized |
-| Commerce | Not implemented | Required coordination layer for cart, checkout and orders |
-| Payments | Not implemented | Intentionally independent and deferred |
-| Finance | Not implemented | Separate ledger/reconciliation/settlement domain |
-| Connect | Not implemented | Design and policy work still required |
-| Notifications / support / trust operations | Partial foundations only | Delivery and operational workflows remain |
-| Frontend | Public discovery, browser identity, organizer onboarding, event drafts and backend-gated publishing implemented | Customer attendee access/registration, ticketing checkout/admission, provider dashboard and platform-admin experience remain |
+| Domain                                     | Status                                                                                                          | Important qualification                                                                                                                     |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared backend foundation                  | Implemented                                                                                                     | Not equivalent to launch-ready operations                                                                                                   |
+| Identity & Access                          | Foundation implemented                                                                                          | Verification, recovery, MFA and abuse controls remain                                                                                       |
+| Organizations / organizer applications     | Foundation implemented                                                                                          | Broader organizer operations remain                                                                                                         |
+| Events                                     | Core implemented                                                                                                | Attendee operations and downstream integrations remain                                                                                      |
+| Event Access                               | Implemented foundation                                                                                          | Ticketing and Connect consumers remain                                                                                                      |
+| Ticketing & Admission                      | Catalogue and holds                                                                                             | Issuance, transfers, QR and check-in remain                                                                                                 |
+| Vybe providers and catalogue               | Implemented foundation                                                                                          | Operational and staged activation gates remain                                                                                              |
+| Vybe inventory                             | Quantity, time-slot and exclusive-resource holds                                                                | Continue to protect concurrency and ownership boundaries                                                                                    |
+| Vybe accommodation                         | Supply, availability and atomic holds                                                                           | Room-night booking lifecycle is explicitly excluded from current booking scope                                                              |
+| Vybe bookings                              | Conversion, customer reads and customer cancellation                                                            | Provider/platform cancellation proposal merged in PR #43; its product-owner decisions remain unapproved and no implementation is authorized |
+| Commerce                                   | Not implemented                                                                                                 | Required coordination layer for cart, checkout and orders                                                                                   |
+| Payments                                   | Not implemented                                                                                                 | Intentionally independent and deferred                                                                                                      |
+| Finance                                    | Not implemented                                                                                                 | Separate ledger/reconciliation/settlement domain                                                                                            |
+| Connect                                    | Not implemented                                                                                                 | Design and policy work still required                                                                                                       |
+| Notifications / support / trust operations | Partial foundations only                                                                                        | Delivery and operational workflows remain                                                                                                   |
+| Frontend                                   | Public discovery, browser identity, organizer onboarding, event drafts and backend-gated publishing implemented | Customer attendee access/registration, ticketing checkout/admission, provider dashboard and platform-admin experience remain                |
 
 ## 3. Product and architecture invariants
 
@@ -124,28 +124,28 @@ This repository remains the backend API. The separate [event-frontend repository
 
 This table tracks real integration maturity, not merely whether two modules exist.
 
-| Integration / boundary | Current status | What exists | What remains |
-|---|---|---|---|
-| API ↔ PostgreSQL / Prisma | Implemented | Schema, migrations, database-backed CI | Continue migration review and production operations |
-| Identity ↔ Organizations / permissions | Foundation implemented | Users, sessions, memberships and permission resolution | Production identity hardening and complete role workflows |
-| Organizer applications ↔ Organizations / audit | Implemented foundation | Application and review workflow with audit boundaries | Publishing enforcement and operational notifications |
-| Events ↔ Event Access | Partially integrated | Event Access domain and scoped authorization foundation | Verify all required consumers and edge cases in current code |
-| Events ↔ Ticketing | Not integrated end-to-end | Ticket catalogue/hold foundation exists | Ticket issuance and event/order-item fulfilment contract |
-| Ticketing ↔ Commerce | Not integrated | Ticket inventory holds and documented checkout boundary | Stable hold/commit/release contract and order-item idempotency |
-| Vybe catalogue ↔ provider governance | Implemented foundation | Provider approval, category gates, offering drafts and immutable versions | Operational rollout and category-by-category readiness |
-| Vybe catalogue ↔ inventory | Implemented foundation | Inventory models and offering/source relationships | Verify complete public discovery and purchase path per category |
-| Vybe inventory ↔ Vybe bookings | Internal conversion implemented | Quantity-pool, capacity-session and exclusive-resource holds convert atomically through an internal verifier port | Commerce/Payments verifier adapter and service-to-service confirmation boundary are not implemented; no customer confirmation route |
-| Vybe accommodation supply ↔ availability/holds | Implemented read-only customer discovery | Allocation, per-night availability, public room-category discovery and atomic multi-night holds | Room-night booking remains excluded from the approved booking aggregate and requires a separate design gate |
-| Vybe bookings ↔ customer cancellation | Implemented | Customer read, immutable policy snapshot, atomic cancellation and inventory release | Provider/platform cancellation remains a separate design gate |
-| Vybe bookings ↔ provider/platform cancellation | Design proposal merged; implementation not approved | [PR #43 design proposal](https://github.com/Olexxee/Events/pull/43) | Explicitly approve all nine product decisions, then implement and test |
-| Frontend ↔ backend API | Partially integrated | Public event discovery/details, identity/session handling, organizer workspace, Vybe catalogue/detail, quantity-pool availability, time-slot availability and accommodation room-night availability are integrated through typed API clients | Customer hold/checkout/booking journeys remain blocked on Commerce integration; customer booking list/detail/cancellation UI is not implemented |
-| Ticketing / Vybe ↔ Payments | Not integrated | Architectural boundary and payment-verification requirements documented; internal Vybe booking verifier port exists | Identify the separate Commerce/Payments service and define authenticated verification, idempotency, late-payment compensation and order-item contracts |
-| Commerce ↔ Payments | Not implemented | Ownership boundary defined; no Commerce or Payments module/service configured in Events | Identify Commerce owner/repository and define checkout/payment orchestration and reconciliation contract outside Events |
-| Payments ↔ Finance | Not implemented | Independent ownership direction | Payment settlement facts, ledger posting and reconciliation contracts |
-| Commerce ↔ Finance | Not implemented | Domain ownership direction | Order-level financial allocations and immutable commercial snapshots |
-| Events / Vybe ↔ Notifications | Not implemented end-to-end | Transactional outbox foundations and domain event patterns | Notification service, templates, delivery providers, retries and preferences |
-| Events ↔ Connect | Not implemented | Event-scoped opt-in product direction | Participation eligibility contract, consent, blocking and reporting |
-| Support / Trust ↔ Events, Ticketing, Vybe | Partial foundation | Audit and platform role foundations | Case management, dispute workflows, moderation and incident operations |
+| Integration / boundary                         | Current status                                      | What exists                                                                                                                                                                                                                                  | What remains                                                                                                                                           |
+| ---------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API ↔ PostgreSQL / Prisma                      | Implemented                                         | Schema, migrations, database-backed CI                                                                                                                                                                                                       | Continue migration review and production operations                                                                                                    |
+| Identity ↔ Organizations / permissions         | Foundation implemented                              | Users, sessions, memberships and permission resolution                                                                                                                                                                                       | Production identity hardening and complete role workflows                                                                                              |
+| Organizer applications ↔ Organizations / audit | Implemented foundation                              | Application and review workflow with audit boundaries                                                                                                                                                                                        | Publishing enforcement and operational notifications                                                                                                   |
+| Events ↔ Event Access                          | Partially integrated                                | Event Access domain and scoped authorization foundation                                                                                                                                                                                      | Verify all required consumers and edge cases in current code                                                                                           |
+| Events ↔ Ticketing                             | Not integrated end-to-end                           | Ticket catalogue/hold foundation exists                                                                                                                                                                                                      | Ticket issuance and event/order-item fulfilment contract                                                                                               |
+| Ticketing ↔ Commerce                           | Not integrated                                      | Ticket inventory holds and documented checkout boundary                                                                                                                                                                                      | Stable hold/commit/release contract and order-item idempotency                                                                                         |
+| Vybe catalogue ↔ provider governance           | Implemented foundation                              | Provider approval, category gates, offering drafts and immutable versions                                                                                                                                                                    | Operational rollout and category-by-category readiness                                                                                                 |
+| Vybe catalogue ↔ inventory                     | Implemented foundation                              | Inventory models and offering/source relationships                                                                                                                                                                                           | Verify complete public discovery and purchase path per category                                                                                        |
+| Vybe inventory ↔ Vybe bookings                 | Internal conversion implemented                     | Quantity-pool, capacity-session and exclusive-resource holds convert atomically through an internal verifier port                                                                                                                            | Commerce/Payments verifier adapter and service-to-service confirmation boundary are not implemented; no customer confirmation route                    |
+| Vybe accommodation supply ↔ availability/holds | Implemented read-only customer discovery            | Allocation, per-night availability, public room-category discovery and atomic multi-night holds                                                                                                                                              | Room-night booking remains excluded from the approved booking aggregate and requires a separate design gate                                            |
+| Vybe bookings ↔ customer cancellation          | Implemented                                         | Customer read, immutable policy snapshot, atomic cancellation and inventory release                                                                                                                                                          | Provider/platform cancellation remains a separate design gate                                                                                          |
+| Vybe bookings ↔ provider/platform cancellation | Design proposal merged; implementation not approved | [PR #43 design proposal](https://github.com/Olexxee/Events/pull/43)                                                                                                                                                                          | Explicitly approve all nine product decisions, then implement and test                                                                                 |
+| Frontend ↔ backend API                         | Partially integrated                                | Public event discovery/details, identity/session handling, organizer workspace, Vybe catalogue/detail, quantity-pool availability, time-slot availability and accommodation room-night availability are integrated through typed API clients | Customer hold/checkout/booking journeys remain blocked on Commerce integration; customer booking list/detail/cancellation UI is not implemented        |
+| Ticketing / Vybe ↔ Payments                    | Not integrated                                      | Architectural boundary and payment-verification requirements documented; internal Vybe booking verifier port exists                                                                                                                          | Identify the separate Commerce/Payments service and define authenticated verification, idempotency, late-payment compensation and order-item contracts |
+| Commerce ↔ Payments                            | Not implemented                                     | Ownership boundary defined; no Commerce or Payments module/service configured in Events                                                                                                                                                      | Identify Commerce owner/repository and define checkout/payment orchestration and reconciliation contract outside Events                                |
+| Payments ↔ Finance                             | Not implemented                                     | Independent ownership direction                                                                                                                                                                                                              | Payment settlement facts, ledger posting and reconciliation contracts                                                                                  |
+| Commerce ↔ Finance                             | Not implemented                                     | Domain ownership direction                                                                                                                                                                                                                   | Order-level financial allocations and immutable commercial snapshots                                                                                   |
+| Events / Vybe ↔ Notifications                  | Not implemented end-to-end                          | Transactional outbox foundations and domain event patterns                                                                                                                                                                                   | Notification service, templates, delivery providers, retries and preferences                                                                           |
+| Events ↔ Connect                               | Not implemented                                     | Event-scoped opt-in product direction                                                                                                                                                                                                        | Participation eligibility contract, consent, blocking and reporting                                                                                    |
+| Support / Trust ↔ Events, Ticketing, Vybe      | Partial foundation                                  | Audit and platform role foundations                                                                                                                                                                                                          | Case management, dispute workflows, moderation and incident operations                                                                                 |
 
 | External inventory providers ↔ Vybe | Not implemented as a live adapter | Strict certification requirements are documented | Provider adapters, freshness, reservation confirmation, cancellation and reconciliation |
 
@@ -172,39 +172,39 @@ Never claim two modules are integrated merely because they share a database or i
 
 - [Vybe Customer Booking Readiness Audit](VYBE_CUSTOMER_BOOKING_READINESS_AUDIT.md) — current customer hold/booking API coverage, missing Commerce/Payments integration, accommodation exclusion and implementation order.
 
-| Document | Purpose / state |
-|---|---|
-| [Product blueprint](../README.md) | Product direction, decisions and delivery phases |
-| [Domain model](DOMAIN_MODEL.md) | Domain ownership, conceptual entities and boundaries |
-| [Event marketplace design](EVENT_MARKETPLACE_DESIGN.md) | Event marketplace policy |
-| [Event Access design](EVENT_ACCESS_DESIGN.md) | Invitations, requests, grants and access policy |
-| [Ticketing & Admission design](TICKETING_ADMISSION_DESIGN.md) | Ticket catalogue, inventory, fulfilment and admission requirements |
-| [Vybe marketplace design](VYBE_DESIGN.md) | Provider, catalogue, inventory and accommodation direction |
-| [Vybe booking lifecycle](VYBE_BOOKING_DESIGN.md) | Approved booking lifecycle |
-| [Vybe booking schema review](VYBE_BOOKING_SCHEMA_REVIEW.md) | Physical booking schema and migration decisions |
-| [Vybe customer cancellation design](VYBE_CUSTOMER_CANCELLATION_DESIGN.md) | Customer cancellation policy and implementation contract |
+| Document                                                                                      | Purpose / state                                                                                                                         |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [Product blueprint](../README.md)                                                             | Product direction, decisions and delivery phases                                                                                        |
+| [Domain model](DOMAIN_MODEL.md)                                                               | Domain ownership, conceptual entities and boundaries                                                                                    |
+| [Event marketplace design](EVENT_MARKETPLACE_DESIGN.md)                                       | Event marketplace policy                                                                                                                |
+| [Event Access design](EVENT_ACCESS_DESIGN.md)                                                 | Invitations, requests, grants and access policy                                                                                         |
+| [Ticketing & Admission design](TICKETING_ADMISSION_DESIGN.md)                                 | Ticket catalogue, inventory, fulfilment and admission requirements                                                                      |
+| [Vybe marketplace design](VYBE_DESIGN.md)                                                     | Provider, catalogue, inventory and accommodation direction                                                                              |
+| [Vybe booking lifecycle](VYBE_BOOKING_DESIGN.md)                                              | Approved booking lifecycle                                                                                                              |
+| [Vybe booking schema review](VYBE_BOOKING_SCHEMA_REVIEW.md)                                   | Physical booking schema and migration decisions                                                                                         |
+| [Vybe customer cancellation design](VYBE_CUSTOMER_CANCELLATION_DESIGN.md)                     | Customer cancellation policy and implementation contract                                                                                |
 | [Vybe provider/platform cancellation proposal](VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md) | Proposed provider/platform cancellation; merged as a proposal in PR #43; product-owner approval is still required before implementation |
 
 ## 7. Pull request and CI ledger
 
 The backend repository has merged PRs #1–#43, #45, #54 and #55; PR #44 was closed without merge. The following recent PRs are especially relevant to the current handoff:
 
-| PR | Scope | Status / evidence |
-|---|---|---|
-| [#34](https://github.com/Olexxee/Events/pull/34) | Booking lifecycle design gate | Merged |
-| [#35](https://github.com/Olexxee/Events/pull/35) | Booking physical schema review | Merged |
-| [#36](https://github.com/Olexxee/Events/pull/36) | Booking schema and exclusive occupancy | Merged |
-| [#37](https://github.com/Olexxee/Events/pull/37) | Atomic booking hold conversion | Merged |
-| [#38](https://github.com/Olexxee/Events/pull/38) | Customer booking/cancellation design gate | Merged |
-| [#39](https://github.com/Olexxee/Events/pull/39) | Customer booking reads | Merged |
-| [#40](https://github.com/Olexxee/Events/pull/40) | Immutable cancellation policy snapshot | Merged |
-| [#41](https://github.com/Olexxee/Events/pull/41) | Atomic customer cancellation and inventory release | Merged |
-| [#42](https://github.com/Olexxee/Events/pull/42) | Cancellation concurrency and regression hardening | Merged |
-| [#43](https://github.com/Olexxee/Events/pull/43) | Provider/platform cancellation design gate | Merged as proposal; exact-head CI run [#403 passed](https://github.com/Olexxee/Events/actions/runs/45989662103) |
-| [#45](https://github.com/Olexxee/Events/pull/45) | Refresh project handoff and integration register | Merged; exact-head CI run [#406 passed](https://github.com/Olexxee/Events/actions/runs/45994320701) |
-| [#54](https://github.com/Olexxee/Events/pull/54) | Public time-slot occurrence discovery | Merged |
-| [#55](https://github.com/Olexxee/Events/pull/55) | Public accommodation room-category discovery and eligibility gate | Merged; exact-head CI [#458 passed](https://github.com/Olexxee/Events/actions/runs/46582954526) |
-| [#58](https://github.com/Olexxee/Events/pull/58) | Server-managed Multer and Cloudinary multipart uploads | Merged; exact-head CI [#481 passed](https://github.com/Olexxee/Events/actions/runs/46601051396) |
+| PR                                               | Scope                                                             | Status / evidence                                                                                               |
+| ------------------------------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [#34](https://github.com/Olexxee/Events/pull/34) | Booking lifecycle design gate                                     | Merged                                                                                                          |
+| [#35](https://github.com/Olexxee/Events/pull/35) | Booking physical schema review                                    | Merged                                                                                                          |
+| [#36](https://github.com/Olexxee/Events/pull/36) | Booking schema and exclusive occupancy                            | Merged                                                                                                          |
+| [#37](https://github.com/Olexxee/Events/pull/37) | Atomic booking hold conversion                                    | Merged                                                                                                          |
+| [#38](https://github.com/Olexxee/Events/pull/38) | Customer booking/cancellation design gate                         | Merged                                                                                                          |
+| [#39](https://github.com/Olexxee/Events/pull/39) | Customer booking reads                                            | Merged                                                                                                          |
+| [#40](https://github.com/Olexxee/Events/pull/40) | Immutable cancellation policy snapshot                            | Merged                                                                                                          |
+| [#41](https://github.com/Olexxee/Events/pull/41) | Atomic customer cancellation and inventory release                | Merged                                                                                                          |
+| [#42](https://github.com/Olexxee/Events/pull/42) | Cancellation concurrency and regression hardening                 | Merged                                                                                                          |
+| [#43](https://github.com/Olexxee/Events/pull/43) | Provider/platform cancellation design gate                        | Merged as proposal; exact-head CI run [#403 passed](https://github.com/Olexxee/Events/actions/runs/45989662103) |
+| [#45](https://github.com/Olexxee/Events/pull/45) | Refresh project handoff and integration register                  | Merged; exact-head CI run [#406 passed](https://github.com/Olexxee/Events/actions/runs/45994320701)             |
+| [#54](https://github.com/Olexxee/Events/pull/54) | Public time-slot occurrence discovery                             | Merged                                                                                                          |
+| [#55](https://github.com/Olexxee/Events/pull/55) | Public accommodation room-category discovery and eligibility gate | Merged; exact-head CI [#458 passed](https://github.com/Olexxee/Events/actions/runs/46582954526)                 |
+| [#58](https://github.com/Olexxee/Events/pull/58) | Server-managed Multer and Cloudinary multipart uploads            | Merged; exact-head CI [#481 passed](https://github.com/Olexxee/Events/actions/runs/46601051396)                 |
 
 Separate frontend repository delivery is tracked in [event-frontend PR #7](https://github.com/Olexxee/event-frontend/pull/7) (session restoration resilience; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408034300)), [PR #8](https://github.com/Olexxee/event-frontend/pull/8) (lockfile and `npm ci`; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46408658551)), [PR #9](https://github.com/Olexxee/event-frontend/pull/9) (organizer onboarding; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46409552398)), [PR #10](https://github.com/Olexxee/event-frontend/pull/10) (organization context, managed events and gated publishing; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46410684169)), and [PR #11](https://github.com/Olexxee/event-frontend/pull/11) (event draft create/edit and timezone conversion; exact-head CI [passed](https://github.com/Olexxee/event-frontend/actions/runs/46411870700)). All five are merged. Frontend main CI [run #43](https://github.com/Olexxee/event-frontend/actions/runs/46411960248) also passed. Vybe customer time-slot discovery [PR #29](https://github.com/Olexxee/event-frontend/pull/29) and property-local accommodation availability [PR #30](https://github.com/Olexxee/event-frontend/pull/30) are also merged; PR #30 exact-head CI [run #89](https://github.com/Olexxee/event-frontend/actions/runs/46583600890) passed.
 
@@ -324,7 +324,6 @@ Copy this template into the Session log at the end of each working session:
 
 **Maintenance rule:** This file is the persistent handoff record, not a substitute for source code, tests or approved domain specifications. Keep it factual, append-only for the session history, and update the integration register whenever an actual contract is implemented, changed or retired.
 
-
 ### 2026-12-01 — Domain media attachment integration
 
 - **Focus:** Connect uploaded Cloudinary assets to Event, Vybe offering-version and Organization branding records with domain authorization.
@@ -341,7 +340,6 @@ Copy this template into the Session log at the end of each working session:
 - **Merged:** [PR #59](https://github.com/Olexxee/Events/pull/59), merge commit `53bbf02ee5377a31678447b637ad0028f8d42aa2`.
 - **Remaining:** Add Vybe draft-version attachment/published-version integration coverage and inactive-asset/non-admin denial tests; then implement frontend multipart upload and attachment controls. Backend attachment foundation is merged; frontend integration is not yet implemented.
 
-
 ### 2026-12-01 — Vybe provider workspace read contracts
 
 - **Focus:** Close the backend read prerequisites for the Vybe provider workspace and draft editor.
@@ -356,13 +354,11 @@ Copy this template into the Session log at the end of each working session:
 - **Merge at closeout:** PR #60 not yet merged.
 - **Exact next action:** Verify latest PR #60 head CI, merge only when all checks pass, then integrate these read contracts into the frontend provider workspace.
 
-
 ### 2026-12-01 — Provider read contract merge confirmation
 
 - **Merged:** [PR #60](https://github.com/Olexxee/Events/pull/60), merge commit `8c914949b4a12a2d3d2abccf1c6471225c83564d`.
 - **Exact-head CI:** Run [#525](https://github.com/Olexxee/Events/actions/runs/46617084900) passed Prisma validation/generation/migrations, typecheck, lint, format check, PostgreSQL-backed tests and build.
 - **Next:** Implement the provider application/status workspace and managed offering list/editor in the separate event-frontend repository, using the merged organization-scoped read contracts.
-
 
 ### 2026-12-01 — Category activation read and inventory audit
 

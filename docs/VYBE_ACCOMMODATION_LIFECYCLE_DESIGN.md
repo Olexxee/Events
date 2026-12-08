@@ -42,11 +42,13 @@ Allocation pause is deliberately stricter than property/category pause. It remov
 ## Optimistic concurrency
 
 Add a positive integer `version` (default 1) to:
+
 - `VybeAccommodationProperty`
 - `VybeAccommodationRoomCategory`
 - `VybeAccommodationAllocation`
 
 Every provider lifecycle transition must require `expectedVersion`. Under transaction-scoped row locks:
+
 1. Re-authorize the actor as an active OWNER/ADMIN of the resource's organization.
 2. Resolve the resource through the provider profile's organization scope.
 3. Lock in a consistent order: property, room category, allocation, then affected night locks, then allocation-night rows.
@@ -78,6 +80,7 @@ Authenticated OWNER/ADMIN provider endpoints:
 - `PATCH /vybe/provider/accommodation/allocations/:allocationId/status`
 
 Request body:
+
 - `organizationId`: UUID, used for explicit organization authorization.
 - `status`: `ACTIVE` or `PAUSED` (the release operation remains separate).
 - `expectedVersion`: positive integer.
