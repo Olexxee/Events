@@ -636,7 +636,10 @@ describe.skipIf(!enabled)(
         customerUserId: customerId,
         requestId: null
       });
-      await processCommerceReservationBatch({ batchSize: 10, orderId: order.id });
+      await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
 
       await expect(
         reservations.acceptZeroValue({
