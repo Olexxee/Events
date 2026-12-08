@@ -265,6 +265,112 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
     ).toMatchObject({ issuedQuantity: 2 });
   });
 
+  it("allows an existing valid hold to be issued while ticket sales are paused", async () => {
+    const type = await ticketType(2);
+    const orderReference = `order-${crypto.randomUUID()}`;
+    const hold = await createHold({
+      eventId,
+      userId: ownerId,
+      idempotencyKey: crypto.randomUUID(),
+      checkoutReference: orderReference,
+      items: [{ ticketTypeId: type.id, quantity: 1 }]
+    });
+    await prisma.event.update({
+      where: { id: eventId },
+      data: { status: "SALES_PAUSED" }
+    });
+
+    await expect(
+      consumeAndIssueTicketHold({
+        holdId: hold.id,
+        customerUserId: ownerId,
+        commerceOrderReference: orderReference,
+        commerceReservationReference: `reservation-${crypto.randomUUID()}`,
+        items: [{
+          ticketTypeId: type.id,
+          commerceOrderItemReference: `item-${crypto.randomUUID()}`,
+          quantity: 1
+        }]
+      })
+    ).resolves.toMatchObject({ status: "CONSUMED" });
+  });
+
+  it("blocks issuance after event cancellation without consuming the hold or inventory", async () => {
+    const type = await ticketType(2);
+    const orderReference = `order-${crypto.randomUUID()}`;
+    const hold = await createHold({
+      eventId,
+      userId: ownerId,
+      idempotencyKey: crypto.randomUUID(),
+      checkoutReference: orderReference,
+      items: [{ ticketTypeId: type.id, quantity: 1 }]
+    });
+    await prisma.event.update({
+      where: { id: eventId },
+      data: { status: "CANCELLED" }
+    });
+
+    await expect(
+      consumeAndIssueTicketHold({
+        holdId: hold.id,
+        customerUserId: ownerId,
+        commerceOrderReference: orderReference,
+        commerceReservationReference: `reservation-${crypto.randomUUID()}`,
+        items: [{
+          ticketTypeId: type.id,
+          commerceOrderItemReference: `item-${crypto.randomUUID()}`,
+          quantity: 1
+        }]
+      })
+    ).rejects.toMatchObject({ code: "TICKET_EVENT_ADMISSION_UNAVAILABLE" });
+
+    expect(
+      await prisma.ticketHold.findUniqueOrThrow({ where: { id: hold.id } })
+    ).toMatchObject({ status: "ACTIVE", consumedAt: null });
+    expect(
+      await prisma.ticketType.findUniqueOrThrow({ where: { id: type.id } })
+    ).toMatchObject({ issuedQuantity: 0 });
+    expect(
+      await prisma.issuedTicket.count({ where: { holdId: hold.id } })
+    ).toBe(0);
+  });
+
+  it("blocks issuance when the event has an active access hold", async () => {
+    const type = await ticketType(2);
+    const orderReference = `order-${crypto.randomUUID()}`;
+    const hold = await createHold({
+      eventId,
+      userId: ownerId,
+      idempotencyKey: crypto.randomUUID(),
+      checkoutReference: orderReference,
+      items: [{ ticketTypeId: type.id, quantity: 1 }]
+    });
+    await prisma.eventAccessHold.create({
+      data: {
+        eventId,
+        reason: "Admission restriction integration test",
+        createdByUserId: ownerId
+      }
+    });
+
+    await expect(
+      consumeAndIssueTicketHold({
+        holdId: hold.id,
+        customerUserId: ownerId,
+        commerceOrderReference: orderReference,
+        commerceReservationReference: `reservation-${crypto.randomUUID()}`,
+        items: [{
+          ticketTypeId: type.id,
+          commerceOrderItemReference: `item-${crypto.randomUUID()}`,
+          quantity: 1
+        }]
+      })
+    ).rejects.toMatchObject({ code: "TICKET_EVENT_ADMISSION_UNAVAILABLE" });
+    expect(
+      await prisma.ticketHold.findUniqueOrThrow({ where: { id: hold.id } })
+    ).toMatchObject({ status: "ACTIVE" });
+  });
+
   it("rejects changed issuance replay and mismatched order without mutating inventory", async () => {
     const type = await ticketType(5);
     const orderReference = `order-${crypto.randomUUID()}`;
