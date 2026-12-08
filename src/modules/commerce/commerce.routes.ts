@@ -8,6 +8,8 @@ import {
   getOrderController,
   listOrdersController
 } from "./commerce.controller.js";
+import { initiateReservationsController } from "./commerce.reservations.controller.js";
+import { initiateReservationsSchema } from "./commerce.reservations.validators.js";
 import {
   createOrderSchema,
   listOrdersSchema,
@@ -36,6 +38,13 @@ commerceRouter.get(
   requireAuthenticated,
   validateRequest(listOrdersSchema),
   listOrdersController
+);
+commerceRouter.post(
+  "/orders/:orderId/reservations",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(initiateReservationsSchema),
+  initiateReservationsController
 );
 commerceRouter.get(
   "/orders/:orderId",

@@ -3,8 +3,9 @@ info:
   title: Events Commerce Customer API
   version: 1.0.0
   description: >
-    Customer order-intent API. This release supports Ticketing order intents only.
-    Order intent creation does not reserve inventory, fulfil admission or collect payment.
+    Customer order and reservation API. This release supports Ticketing only.
+    Reservation initiation durably queues source-domain commands; it does not itself
+    guarantee a ticket hold, admission fulfilment or payment collection.
 servers:
   - url: /api/v1
 security:
@@ -98,6 +99,41 @@ paths:
         "400":
           $ref: "#/components/responses/ErrorResponse"
         "401":
+          $ref: "#/components/responses/ErrorResponse"
+  /orders/{orderId}/reservations:
+    post:
+      operationId: initiateOrderReservations
+      summary: Atomically queue Ticketing reservation commands for a customer-owned order
+      description: >
+        Idempotently changes an eligible CREATED order to RESERVING, moves each
+        event reservation group to RESERVING and creates one durable RESERVE
+        command per event group in the same database transaction. This response
+        acknowledges command enqueueing only; it does not confirm a ticket hold.
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Reservation initiation accepted or safely replayed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderEnvelope"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          description: Order not found for the authenticated customer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
           $ref: "#/components/responses/ErrorResponse"
   /orders/{orderId}:
     get:
