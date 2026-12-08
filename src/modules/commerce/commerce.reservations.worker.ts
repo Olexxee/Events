@@ -214,6 +214,9 @@ async function persistReservation(
   payload: z.infer<typeof reservePayloadSchema>
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`SELECT id FROM commerce_orders WHERE id = ${command.orderId}::uuid FOR UPDATE`
+    );
     const order = await tx.commerceOrder.findUnique({
       where: { id: command.orderId },
       select: { id: true, customerUserId: true, status: true }
