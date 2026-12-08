@@ -6,7 +6,6 @@ export const initiateReservationsSchema = z.object({
   query: z.object({})
 });
 
-
 export const acceptZeroValueOrderSchema = z.object({
   body: z.preprocess((value) => value ?? {}, z.object({}).strict()),
   params: z.object({ orderId: z.string().uuid() }),
