@@ -10,14 +10,16 @@ const reservePayloadSchema = z.object({
   customerUserId: z.string().uuid(),
   eventId: z.string().uuid(),
   checkoutReference: z.string().min(1).max(160),
-  items: z.array(
-    z.object({
-      orderItemId: z.string().uuid(),
-      ticketTypeId: z.string().uuid(),
-      quantity: z.number().int().positive(),
-      sourceVersion: z.number().int().positive()
-    })
-  ).min(1)
+  items: z
+    .array(
+      z.object({
+        orderItemId: z.string().uuid(),
+        ticketTypeId: z.string().uuid(),
+        quantity: z.number().int().positive(),
+        sourceVersion: z.number().int().positive()
+      })
+    )
+    .min(1)
 });
 
 const releasePayloadSchema = z.object({
@@ -199,13 +201,17 @@ async function finalizeCompensation(
       status: { in: ["PENDING", "RETRY", "PROCESSING"] }
     }
   });
-  if (unresolved || activeCommands > 0) return;
+  if (unresolved || activeCommands > 0) {
+    return;
+  }
 
   const order = await tx.commerceOrder.findUnique({
     where: { id: orderId },
     select: { status: true }
   });
-  if (!order || order.status !== "COMPENSATING") return;
+  if (!order || order.status !== "COMPENSATING") {
+    return;
+  }
   await transitionOrder(tx, {
     orderId,
     fromStatus: "COMPENSATING",
@@ -227,11 +233,15 @@ async function persistReservation(
       where: { id: command.orderId },
       select: { id: true, customerUserId: true, status: true }
     });
-    if (!order || !command.reservationGroupId) return;
+    if (!order || !command.reservationGroupId) {
+      return;
+    }
     const group = await tx.commerceReservationGroup.findUnique({
       where: { id: command.reservationGroupId }
     });
-    if (!group) return;
+    if (!group) {
+      return;
+    }
 
     const holdSnapshot: Prisma.InputJsonObject = {
       holdId: hold.id,
@@ -246,7 +256,9 @@ async function persistReservation(
       }))
     };
 
-    if (!(await completeCommand(tx, command, holdSnapshot))) return;
+    if (!(await completeCommand(tx, command, holdSnapshot))) {
+      return;
+    }
 
     if (order.status !== "RESERVING" && order.status !== "RESERVED") {
       await tx.commerceReservationGroup.update({
@@ -339,7 +351,9 @@ async function persistRelease(
     await tx.$queryRaw<Array<{ id: string }>>(
       Prisma.sql`SELECT id FROM commerce_orders WHERE id = ${command.orderId}::uuid FOR UPDATE`
     );
-    if (!command.reservationGroupId) return;
+    if (!command.reservationGroupId) {
+      return;
+    }
     const group = await tx.commerceReservationGroup.findUnique({
       where: { id: command.reservationGroupId }
     });
@@ -395,7 +409,9 @@ async function beginCompensation(
         leaseExpiresAt: null
       }
     });
-    if (owned.count !== 1) return;
+    if (owned.count !== 1) {
+      return;
+    }
 
     const reservePayload = reservePayloadSchema.safeParse(command.payload);
     const existingHold =
@@ -443,10 +459,16 @@ async function beginCompensation(
       await tx.commerceReservationGroup.update({
         where: { id: command.reservationGroupId },
         data: {
-          status: existingHold?.status === "EXPIRED" || existingHold?.status === "RELEASED"
-            ? existingHold.status
-            : "FAILED",
-          ...(existingHold ? { sourceHoldReference: existingHold.id, expiresAt: existingHold.expiresAt } : {}),
+          status:
+            existingHold?.status === "EXPIRED" || existingHold?.status === "RELEASED"
+              ? existingHold.status
+              : "FAILED",
+          ...(existingHold
+            ? {
+                sourceHoldReference: existingHold.id,
+                expiresAt: existingHold.expiresAt
+              }
+            : {}),
           lastErrorCode: failureCode,
           version: { increment: 1 }
         }
@@ -583,7 +605,12 @@ async function processCommand(command: ClaimedCommand): Promise<void> {
       where: { id: command.orderId },
       select: { status: true }
     });
-    if (!order || order.status === "COMPENSATING" || order.status === "FAILED" || order.status === "CANCELLED") {
+    if (
+      !order ||
+      order.status === "COMPENSATING" ||
+      order.status === "FAILED" ||
+      order.status === "CANCELLED"
+    ) {
       await beginCompensation(command, "ORDER_NO_LONGER_RESERVABLE");
       return;
     }
@@ -609,13 +636,21 @@ async function processCommand(command: ClaimedCommand): Promise<void> {
     await retryOrCompensate(command, "INVALID_RELEASE_COMMAND_PAYLOAD");
     return;
   }
-  const result = await releaseHold(parsed.data.holdId, parsed.data.customerUserId);
+  const result = await releaseHold(
+    parsed.data.holdId,
+    parsed.data.customerUserId
+  );
   await persistRelease(command, result);
 }
 
 export async function processCommerceReservationBatch(
   options: BatchOptions = {}
-): Promise<{ claimed: number; completed: number; retried: number; failed: number }> {
+): Promise<{
+  claimed: number;
+  completed: number;
+  retried: number;
+  failed: number;
+}> {
   const commands = await claimCommands(
     options.batchSize ?? DEFAULT_BATCH_SIZE,
     options.leaseDurationSeconds ?? DEFAULT_LEASE_SECONDS
@@ -631,7 +666,11 @@ export async function processCommerceReservationBatch(
     } catch (error) {
       const code = errorCode(error);
       options.logger?.error(
-        { commandId: command.id, commandType: command.commandType, errorCode: code },
+        {
+          commandId: command.id,
+          commandType: command.commandType,
+          errorCode: code
+        },
         "Commerce reservation command failed"
       );
       const permanentReservationErrors = new Set([
