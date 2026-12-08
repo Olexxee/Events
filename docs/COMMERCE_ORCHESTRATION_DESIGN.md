@@ -184,6 +184,19 @@ Commerce must have a dedicated typed consumer/worker (or a reviewed event-consum
 
 Do not broaden the invitation worker by adding unrelated unvalidated event payloads to it.
 
+## 8.1 Ticketing hold expiry and Commerce reconciliation
+
+The current Ticketing–Commerce implementation uses a dedicated expiry path; it does not broaden the invitation email worker.
+
+1. Ticketing's bounded expiry sweep selects due ACTIVE holds with FOR UPDATE SKIP LOCKED, changes each hold to EXPIRED, and writes its system audit record plus a deduplicated TicketHoldExpired outbox event in the same transaction.
+2. The Commerce expiry consumer validates that event and resolves its checkoutReference and eventId to the owning Commerce order and event reservation group. It never queries Ticketing tables.
+3. The consumer marks the expired reservation group terminal, transitions an active order into COMPENSATING, cancels reserve commands that have not started, and creates durable customer-scoped RELEASE commands for every other still-reserved event group.
+4. The existing Commerce reservation worker executes those releases through Ticketing's releaseHold(holdId, customerUserId) service contract. A consumed hold is never released.
+5. The order reaches EXPIRED only after all reservation groups are terminal and no reserve/release command remains active. If release compensation dead-letters, the order remains unresolved rather than being falsely marked expired.
+6. Ticketing expiry is bounded and independently scheduled. Commerce event consumption and reservation command processing share COMMERCE_RESERVATION_WORKER_ENABLED, which remains false by default until target-environment verification.
+
+The existing event/user indexes do not efficiently support a global expiry scan, so this slice adds a composite TicketHold status/expiry index through a Prisma migration. The event outbox row remains pending when its Commerce reservation group is temporarily unavailable and is retried with a bounded retry count.
+
 ## 9. API surface — proposed, not yet implemented
 
 Customer-facing:

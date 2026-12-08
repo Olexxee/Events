@@ -902,6 +902,7 @@ model TicketHold {
   @@unique([userId, idempotencyKey])
   @@index([eventId, status, expiresAt])
   @@index([userId, status, expiresAt])
+  @@index([status, expiresAt])
   @@map("ticket_holds")
 }
 

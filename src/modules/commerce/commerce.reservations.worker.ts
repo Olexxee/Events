@@ -43,6 +43,7 @@ type BatchOptions = {
   batchSize?: number;
   leaseDurationSeconds?: number;
   logger?: WorkerLogger;
+  orderId?: string;
 };
 
 const DEFAULT_BATCH_SIZE = 10;
@@ -63,7 +64,8 @@ function errorCode(error: unknown): string {
 
 async function claimCommands(
   batchSize: number,
-  leaseDurationSeconds: number
+  leaseDurationSeconds: number,
+  orderId?: string
 ): Promise<ClaimedCommand[]> {
   return prisma.$transaction((tx) =>
     tx.$queryRaw<ClaimedCommand[]>(Prisma.sql`
@@ -71,6 +73,7 @@ async function claimCommands(
         SELECT id
         FROM commerce_saga_commands
         WHERE command_type IN ('RESERVE', 'RELEASE')
+          AND (${orderId ?? null}::uuid IS NULL OR order_id = ${orderId ?? null}::uuid)
           AND (
             (
               status IN ('PENDING', 'RETRY')
@@ -163,7 +166,7 @@ async function transitionOrder(
   input: {
     orderId: string;
     fromStatus: "RESERVING" | "RESERVED" | "COMPENSATING" | "FAILED";
-    toStatus: "RESERVED" | "COMPENSATING" | "FAILED";
+    toStatus: "RESERVED" | "COMPENSATING" | "FAILED" | "EXPIRED";
     reasonCode: string;
     metadata?: Prisma.InputJsonObject;
   }
@@ -213,11 +216,19 @@ async function finalizeCompensation(
   if (!order || order.status !== "COMPENSATING") {
     return;
   }
+  const compensation = await tx.commerceOrderTransition.findFirst({
+    where: { orderId, toStatus: "COMPENSATING" },
+    orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+    select: { reasonCode: true }
+  });
+  const expired = compensation?.reasonCode === "TICKETING_RESERVATION_EXPIRED";
   await transitionOrder(tx, {
     orderId,
     fromStatus: "COMPENSATING",
-    toStatus: "FAILED",
-    reasonCode: "TICKETING_RESERVATION_COMPENSATION_COMPLETED"
+    toStatus: expired ? "EXPIRED" : "FAILED",
+    reasonCode: expired
+      ? "TICKETING_RESERVATION_EXPIRY_RECONCILED"
+      : "TICKETING_RESERVATION_COMPENSATION_COMPLETED"
   });
 }
 
@@ -324,13 +335,32 @@ async function persistReservation(
       _sum: { lineAmountMinor: true }
     });
     const orderTotal = totals._sum.lineAmountMinor ?? 0n;
-    await tx.commerceOrder.update({
-      where: { id: order.id },
-      data: { subtotalMinor: orderTotal, totalMinor: orderTotal }
+    const reservedGroups = await tx.commerceReservationGroup.findMany({
+      where: {
+        orderId: order.id,
+        status: "RESERVED",
+        expiresAt: { not: null }
+      },
+      select: { expiresAt: true }
     });
-
+    const earliestExpiry = reservedGroups.reduce<Date | null>(
+      (earliest, item) =>
+        item.expiresAt && (!earliest || item.expiresAt < earliest)
+          ? item.expiresAt
+          : earliest,
+      null
+    );
     const remaining = await tx.commerceReservationGroup.count({
       where: { orderId: order.id, status: { not: "RESERVED" } }
+    });
+    await tx.commerceOrder.update({
+      where: { id: order.id },
+      data: {
+        ...(earliestExpiry ? { expiresAt: earliestExpiry } : {}),
+        ...(remaining === 0
+          ? { subtotalMinor: orderTotal, totalMinor: orderTotal }
+          : {})
+      }
     });
     if (remaining === 0 && order.status === "RESERVING") {
       await transitionOrder(tx, {
@@ -338,7 +368,7 @@ async function persistReservation(
         fromStatus: "RESERVING",
         toStatus: "RESERVED",
         reasonCode: "TICKETING_RESERVATIONS_ACQUIRED",
-        metadata: { reservationGroupCount: 1 }
+        metadata: { reservationGroupCount: reservedGroups.length }
       });
     }
   });
@@ -663,7 +693,8 @@ export async function processCommerceReservationBatch(
 }> {
   const commands = await claimCommands(
     options.batchSize ?? DEFAULT_BATCH_SIZE,
-    options.leaseDurationSeconds ?? DEFAULT_LEASE_SECONDS
+    options.leaseDurationSeconds ?? DEFAULT_LEASE_SECONDS,
+    options.orderId
   );
   let completed = 0;
   let retried = 0;
