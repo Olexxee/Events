@@ -18,6 +18,7 @@ type ClaimedExpiryEvent = {
   id: string;
   aggregateId: string;
   payload: Prisma.JsonValue;
+  attempts: number;
 };
 
 const prisma = getPrismaClient();
@@ -28,7 +29,7 @@ async function transitionOrderToCompensating(
   tx: Prisma.TransactionClient,
   input: {
     orderId: string;
-    fromStatus: "RESERVING" | "RESERVED";
+    fromStatus: "RESERVING" | "RESERVED" | "FULFILMENT_PENDING";
     holdId: string;
     reservationGroupId: string;
   }
@@ -190,26 +191,41 @@ async function processEvent(
     }
   });
   if (!group) {
+    const exhausted = message.attempts + 1 >= 8;
     await tx.outboxMessage.update({
       where: { id: message.id },
       data: {
         attempts: { increment: 1 },
         availableAt: new Date(Date.now() + 60_000),
-        lastError: "COMMERCE_RESERVATION_GROUP_NOT_YET_AVAILABLE"
+        ...(exhausted
+          ? {
+              failedAt: new Date(),
+              processedAt: new Date(),
+              lastError: "COMMERCE_RESERVATION_GROUP_NOT_FOUND"
+            }
+          : { lastError: "COMMERCE_RESERVATION_GROUP_NOT_YET_AVAILABLE" })
       }
     });
-    return "deferred";
+    return exhausted ? "failed" : "deferred";
   }
 
-  if (
-    group.status === "CONSUMED" ||
-    ["CONFIRMED", "PARTIALLY_FULFILLED"].includes(order.status)
-  ) {
+  if (group.status === "CONSUMED") {
     await tx.outboxMessage.update({
       where: { id: message.id },
       data: { processedAt: new Date(), lastError: null }
     });
     return "processed";
+  }
+  if (["CONFIRMED", "PARTIALLY_FULFILLED"].includes(order.status)) {
+    await tx.outboxMessage.update({
+      where: { id: message.id },
+      data: {
+        failedAt: new Date(),
+        processedAt: new Date(),
+        lastError: "FULFILLED_ORDER_HAS_UNCONSUMED_TICKET_HOLD"
+      }
+    });
+    return "failed";
   }
   if (["EXPIRED", "RELEASED", "FAILED"].includes(group.status)) {
     await tx.outboxMessage.update({
@@ -245,7 +261,11 @@ async function processEvent(
     data: { status: "RELEASED" }
   });
 
-  if (order.status === "RESERVING" || order.status === "RESERVED") {
+  if (
+    order.status === "RESERVING" ||
+    order.status === "RESERVED" ||
+    order.status === "FULFILMENT_PENDING"
+  ) {
     await transitionOrderToCompensating(tx, {
       orderId: order.id,
       fromStatus: order.status,
@@ -364,7 +384,7 @@ export async function processTicketHoldExpiryEvents(
   const batchSize = Math.min(Math.max(Math.trunc(options.batchSize ?? DEFAULT_BATCH_SIZE), 1), 100);
   return prisma.$transaction(async (tx) => {
     const messages = await tx.$queryRaw<ClaimedExpiryEvent[]>(Prisma.sql`
-      SELECT id, aggregate_id AS "aggregateId", payload
+      SELECT id, aggregate_id AS "aggregateId", payload, attempts
       FROM outbox_messages
       WHERE event_type = 'TicketHoldExpired'
         AND processed_at IS NULL
