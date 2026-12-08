@@ -9,9 +9,11 @@ export const listDeadLetterReleasesSchema = z.object({
 });
 
 export const retryDeadLetterReleaseSchema = z.object({
-  body: z.object({
-    reason: z.string().trim().min(8).max(500)
-  }).strict(),
+  body: z
+    .object({
+      reason: z.string().trim().min(8).max(500)
+    })
+    .strict(),
   params: z.object({ commandId: z.string().uuid() }),
   query: z.object({})
 });
