@@ -547,7 +547,7 @@ export async function createHold(input: {
       });
       return hold;
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted }
   );
 }
 
@@ -778,6 +778,13 @@ export async function consumeAndIssueTicketHold(input: {
         Prisma.sql`SELECT CURRENT_TIMESTAMP AS "now"`
       );
 
+      await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+        SELECT id
+        FROM ticket_holds
+        WHERE id = ${input.holdId}::uuid
+        FOR UPDATE
+      `);
+
       const existing = await tx.ticketHold.findUnique({
         where: { consumptionReference: input.commerceReservationReference },
         include: {
@@ -798,7 +805,10 @@ export async function consumeAndIssueTicketHold(input: {
             "The reservation reference is already bound to a different consumption"
           );
         }
-        if (existing.issuedTickets.length === 0) {
+        if (
+          existing.issuedTickets.length !==
+          requestedItems.reduce((total, item) => total + item.quantity, 0)
+        ) {
           fail(
             "TICKET_ISSUANCE_INCONSISTENT",
             "The consumed hold has no issued tickets",
@@ -818,7 +828,12 @@ export async function consumeAndIssueTicketHold(input: {
                 ticket.commerceOrderItemReference ===
                   item.commerceOrderItemReference
             );
-            return tickets.length === item.quantity;
+            return (
+              tickets.length === item.quantity &&
+              tickets.every(
+                (ticket) => ticket.ticketTypeId === item.ticketTypeId
+              )
+            );
           }) &&
           existing.issuedTickets.every(
             (ticket) =>
@@ -858,13 +873,6 @@ export async function consumeAndIssueTicketHold(input: {
             }))
         };
       }
-
-      await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-        SELECT id
-        FROM ticket_holds
-        WHERE id = ${input.holdId}::uuid
-        FOR UPDATE
-      `);
 
       const hold = await tx.ticketHold.findUnique({
         where: { id: input.holdId },
