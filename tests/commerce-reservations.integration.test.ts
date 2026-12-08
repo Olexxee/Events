@@ -298,9 +298,25 @@ describe.skipIf(!enabled)(
         customerUserId: customerId,
         requestId: null
       });
-      const reserveResult = await processCommerceReservationBatch({
-        batchSize: 100
+      const firstReserveResult = await processCommerceReservationBatch({
+        batchSize: 1
       });
+      expect(firstReserveResult.claimed).toBe(1);
+      expect(firstReserveResult.failed).toBe(0);
+      const partiallyReservedOrder = await prisma.commerceOrder.findUniqueOrThrow({
+        where: { id: order.id },
+        select: { status: true, totalMinor: true, expiresAt: true }
+      });
+      expect(partiallyReservedOrder).toMatchObject({
+        status: "RESERVING",
+        totalMinor: null
+      });
+      expect(partiallyReservedOrder.expiresAt).not.toBeNull();
+
+      const reserveResult = await processCommerceReservationBatch({
+        batchSize: 1
+      });
+      expect(reserveResult.claimed).toBe(1);
       expect(reserveResult.failed).toBe(0);
       expect(reserveResult.retried).toBe(0);
 
