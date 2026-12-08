@@ -811,7 +811,7 @@ async function assertTicketConsumptionEligibility(
     }
     if (
       event.accessPolicy === "APPROVAL_REQUIRED" &&
-      grant.source === "INVITATION"
+      grant?.source === "INVITATION"
     ) {
       const request = await tx.eventAccessRequest.findFirst({
         where: {
