@@ -7,10 +7,10 @@ type WorkerLogger = ReturnType<typeof createLogger>;
 
 const expiryEventSchema = z.object({
   holdId: z.string().uuid(),
-  eventId: z.string().uuid(),
-  userId: z.string().uuid(),
+  eventId: z.string().uuid().optional(),
+  userId: z.string().uuid().optional(),
   checkoutReference: z.string().min(1).max(160).optional(),
-  expiresAt: z.string().datetime(),
+  expiresAt: z.string().datetime().optional(),
   status: z.literal("EXPIRED")
 });
 
@@ -162,6 +162,18 @@ async function processEvent(
       data: { processedAt: new Date(), lastError: null }
     });
     return "processed";
+  }
+
+  if (!event.eventId || !event.expiresAt) {
+    await tx.outboxMessage.update({
+      where: { id: message.id },
+      data: {
+        failedAt: new Date(),
+        processedAt: new Date(),
+        lastError: "INCOMPLETE_TICKET_HOLD_EXPIRY_EVENT"
+      }
+    });
+    return "failed";
   }
 
   await tx.$queryRaw<Array<{ id: string }>>(
