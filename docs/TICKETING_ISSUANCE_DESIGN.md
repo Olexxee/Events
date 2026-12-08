@@ -21,16 +21,17 @@ No public browser endpoint may consume a hold or issue tickets. Commerce can cal
 
 ## 2. Existing implementation confirmed
 
-The current schema already provides:
+The current implementation provides:
 
-- `TicketHold` with customer, event, checkout reference, expiry and lifecycle status.
+- `TicketHold` with customer, event, checkout reference, expiry, consumed-at timestamp and unique consumption reference.
 - `TicketHoldLine` with ticket type, quantity, type version, unit price and currency snapshots.
-- `TicketType.issuedQuantity`, which is included in the capacity invariant.
-- `TicketHoldStatus.CONSUMED`.
-- Ticket hold creation with customer-scoped idempotency and a serializable transaction.
+- `TicketType.issuedQuantity`, included in the capacity invariant.
+- `IssuedTicket` with one row per ticket unit, immutable source snapshots, stable public reference and credential key version.
+- Customer-scoped hold creation and atomic consume-and-issue in `src/modules/ticketing/ticketing.db.ts`.
+- Versioned HMAC credentials with deterministic regeneration and constant-time verification.
 - Ticket hold expiry with bounded row locking, audit and a deduplicated outbox event (PR #112).
 
-The missing pieces are the consumed-at/reference snapshot, issued-ticket records, per-unit credentials, and the atomic consume-and-issue service. No admission credential or check-in aggregate currently exists.
+The remaining gaps are the consumption-time event/customer eligibility recheck, owner-scoped customer ticket retrieval, and the Commerce fulfilment adapter/eligibility gate. Admission scanning/check-in, transfer, refund and revocation remain separate lifecycle work.
 
 ## 3. Domain ownership and authorization
 
