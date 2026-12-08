@@ -11,11 +11,7 @@ export const listDeadLetterReleasesController: RequestHandler = async (
 ) => {
   try {
     if (!req.auth) {
-      throw new AppError(
-        "UNAUTHENTICATED",
-        "Authentication is required",
-        401
-      );
+      throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
     }
     const { limit } = getValidatedRequest<{
       query: { limit: number };
