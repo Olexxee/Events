@@ -107,7 +107,10 @@ export async function retryDeadLetterRelease(input: {
       );
     }
 
-    await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`\n      SELECT id FROM ticket_holds WHERE id = ${holdId}::uuid FOR UPDATE\n    `);\n    const hold = await tx.ticketHold.findUnique({
+    await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT id FROM ticket_holds WHERE id = ${holdId}::uuid FOR UPDATE
+    `);
+    const hold = await tx.ticketHold.findUnique({
       where: { id: holdId },
       select: { id: true, userId: true, status: true }
     });
