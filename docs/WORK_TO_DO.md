@@ -59,10 +59,10 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Implement atomic, event-grouped Ticketing reservation initiation in [PR #107](https://github.com/Olexxee/Events/pull/107).
 - [x] Implement the dedicated leased reservation worker, stable Ticketing idempotency, authoritative quote persistence, retries and multi-event compensation in [PR #109](https://github.com/Olexxee/Events/pull/109).
 - [x] Add bounded, concurrency-safe Ticketing hold expiry with one terminal audit record and deduplicated outbox event; reconcile expired event holds into Commerce and compensate other still-active event groups in [PR #112](https://github.com/Olexxee/Events/pull/112). Exact-head CI and main CI passed.
-- [ ] Add operational visibility and an explicit operator recovery path for dead-lettered release commands before enabling reservation workers in production.
-- [ ] Add a deterministic PostgreSQL race test where a Ticketing reservation command is PROCESSING while another event's hold expires; verify any late-acquired hold is durably released and no order reaches a false terminal state.
-- [ ] Review and approve the Ticketing hold consumption and per-unit admission credential contract in [docs/TICKETING_ISSUANCE_DESIGN.md](TICKETING_ISSUANCE_DESIGN.md).
-- [ ] Implement Ticketing hold consumption and one admission credential per ticket using the approved contract; schema foundation is being added in the current implementation phase.
+- [ ] Implement the operator visibility and audited dead-letter RELEASE recovery contract in [docs/COMMERCE_RESERVATION_RECOVERY_DESIGN.md](COMMERCE_RESERVATION_RECOVERY_DESIGN.md); keep workers disabled until verified.
+- [ ] Add the deterministic PostgreSQL multi-event reserve/expiry race test specified in [docs/COMMERCE_RESERVATION_RECOVERY_DESIGN.md](COMMERCE_RESERVATION_RECOVERY_DESIGN.md); prove late-acquired holds are durably released and terminalization is blocked.
+- [x] Approve the Ticketing hold consumption and per-unit admission credential contract in [docs/TICKETING_ISSUANCE_DESIGN.md](TICKETING_ISSUANCE_DESIGN.md), merged in [PR #114](https://github.com/Olexxee/Events/pull/114).
+- [x] Add the per-unit issued-ticket schema foundation in [PR #115](https://github.com/Olexxee/Events/pull/115) and atomic hold consumption/credential issuance in [PR #116](https://github.com/Olexxee/Events/pull/116).
 - [ ] Add admission validation and check-in lifecycle after ticket issuance.
 - [ ] Add a server-issued immutable quote snapshot contract to every supported Vybe booking adapter before adding Vybe reservation groups to Commerce. Current Commerce reservation worker is Ticketing-only; accommodation remains excluded.
 - [ ] Wire the existing Vybe booking converter through a trusted Commerce confirmation adapter only after its cross-domain contract is approved.
