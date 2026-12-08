@@ -151,3 +151,15 @@ export const listManagedTicketHoldsSchema = z.object({
     limit: z.coerce.number().int().min(1).max(100).default(25)
   })
 });
+
+
+export const listCustomerTicketsSchema = z.object({
+  query: z.object({
+    cursor: z.string().min(1).max(2048).optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(25)
+  })
+});
+
+export const customerTicketCredentialSchema = z.object({
+  params: z.object({ id: uuid })
+});
