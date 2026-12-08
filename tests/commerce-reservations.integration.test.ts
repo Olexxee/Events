@@ -299,7 +299,8 @@ describe.skipIf(!enabled)(
         requestId: null
       });
       const firstReserveResult = await processCommerceReservationBatch({
-        batchSize: 1
+        batchSize: 1,
+        orderId: order.id
       });
       expect(firstReserveResult.claimed).toBe(1);
       expect(firstReserveResult.failed).toBe(0);
@@ -374,7 +375,8 @@ describe.skipIf(!enabled)(
       ).toBe(1);
 
       const releaseResult = await processCommerceReservationBatch({
-        batchSize: 100
+        batchSize: 100,
+        orderId: order.id
       });
       expect(releaseResult.failed).toBe(0);
       expect(releaseResult.retried).toBe(0);
