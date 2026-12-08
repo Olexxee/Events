@@ -56,7 +56,8 @@ function errorCode(error: unknown): string {
     error !== null &&
     "code" in error &&
     typeof error.code === "string"
-  ) return error.code.slice(0, 100);
+  )
+    return error.code.slice(0, 100);
   return "COMMERCE_RESERVATION_WORKER_FAILED";
 }
 
@@ -362,10 +363,13 @@ async function persistRelease(
     if (result.status !== "RELEASED" && result.status !== "EXPIRED") {
       throw new Error("TICKET_HOLD_NOT_RELEASED");
     }
-    if (!(await completeCommand(tx, command, {
-      holdId: result.id,
-      status: result.status
-    }))) return;
+    if (
+      !(await completeCommand(tx, command, {
+        holdId: result.id,
+        status: result.status
+      }))
+    )
+      return;
 
     await tx.commerceReservationGroup.update({
       where: { id: group.id },
@@ -460,7 +464,8 @@ async function beginCompensation(
         where: { id: command.reservationGroupId },
         data: {
           status:
-            existingHold?.status === "EXPIRED" || existingHold?.status === "RELEASED"
+            existingHold?.status === "EXPIRED" ||
+            existingHold?.status === "RELEASED"
               ? existingHold.status
               : "FAILED",
           ...(existingHold
@@ -519,7 +524,11 @@ async function beginCompensation(
     }
 
     const reserved = await tx.commerceReservationGroup.findMany({
-      where: { orderId: order.id, status: "RESERVED", sourceHoldReference: { not: null } },
+      where: {
+        orderId: order.id,
+        status: "RESERVED",
+        sourceHoldReference: { not: null }
+      },
       select: { id: true, sourceHoldReference: true }
     });
     for (const item of reserved) {
@@ -538,7 +547,8 @@ async function beginCompensation(
     if (order.status !== "COMPENSATING" && order.status !== "FAILED") {
       await transitionOrder(tx, {
         orderId: order.id,
-        fromStatus: order.status as "RESERVING" | "RESERVED" | "COMPENSATING" | "FAILED",
+        fromStatus: order.status as
+          "RESERVING" | "RESERVED" | "COMPENSATING" | "FAILED",
         toStatus: "COMPENSATING",
         reasonCode: "TICKETING_RESERVATION_FAILED",
         metadata: { failureCode }
