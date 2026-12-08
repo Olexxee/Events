@@ -232,7 +232,6 @@ export const listManagedTicketHoldsController: RequestHandler = async (
   }
 };
 
-
 export const listCustomerTicketsController: RequestHandler = async (
   req,
   res,
