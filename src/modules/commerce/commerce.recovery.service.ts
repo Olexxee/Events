@@ -59,7 +59,9 @@ export async function retryDeadLetterRelease(input: {
     const command = await tx.commerceSagaCommand.findUniqueOrThrow({
       where: { id: input.commandId },
       include: {
-        order: { select: { id: true, status: true, customerUserId: true } },
+        order: {
+          select: { id: true, status: true, customerUserId: true }
+        },
         reservationGroup: {
           select: { id: true, status: true, sourceHoldReference: true }
         }
