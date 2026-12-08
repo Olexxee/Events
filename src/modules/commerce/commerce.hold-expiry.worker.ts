@@ -89,10 +89,7 @@ async function finalizeExpiredOrder(
     select: { status: true }
   });
   if (
-    groups.some(
-      (group) =>
-        !["RELEASED", "FAILED", "EXPIRED"].includes(group.status)
-    )
+    groups.some((group) => !["RELEASED", "FAILED", "EXPIRED"].includes(group.status))
   ) {
     return;
   }
@@ -285,10 +282,7 @@ async function processEvent(
     data: { status: "RELEASED" }
   });
 
-  if (
-    order.status === "RESERVING" ||
-    order.status === "RESERVED"
-  ) {
+  if (order.status === "RESERVING" || order.status === "RESERVED") {
     await transitionOrderToCompensating(tx, {
       orderId: order.id,
       fromStatus: order.status,
