@@ -774,16 +774,16 @@ export async function consumeAndIssueTicketHold(input: {
 
   return prisma.$transaction(
     async (tx) => {
-      const [{ now }] = await tx.$queryRaw<Array<{ now: Date }>>(
-        Prisma.sql`SELECT CURRENT_TIMESTAMP AS "now"`
-      );
-
       await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
         SELECT id
         FROM ticket_holds
         WHERE id = ${input.holdId}::uuid
         FOR UPDATE
       `);
+
+      const [{ now }] = await tx.$queryRaw<Array<{ now: Date }>>(
+        Prisma.sql`SELECT clock_timestamp() AS "now"`
+      );
 
       const existing = await tx.ticketHold.findUnique({
         where: { consumptionReference: input.commerceReservationReference },
