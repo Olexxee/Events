@@ -418,9 +418,9 @@ export function startTicketHoldExpiryReconciliationWorker(options: {
   let activeRun: Promise<void> | undefined;
   const run = () => {
     if (activeRun) return activeRun;
-    activeRun = processTicketHoldExpiryEvents({
-      batchSize: options.batchSize
-    })
+    activeRun = processTicketHoldExpiryEvents(
+      options.batchSize === undefined ? {} : { batchSize: options.batchSize }
+    )
       .then((result) => {
         if (result.claimed > 0) {
           options.logger.info(result, "Processed Ticketing hold expiry events");
