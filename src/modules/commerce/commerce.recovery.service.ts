@@ -68,10 +68,7 @@ export async function retryDeadLetterRelease(input: {
       }
     });
 
-    if (
-      command.commandType !== "RELEASE" ||
-      command.status !== "DEAD_LETTER"
-    ) {
+    if (command.commandType !== "RELEASE" || command.status !== "DEAD_LETTER") {
       throw new AppError(
         "COMMERCE_COMMAND_NOT_RECOVERABLE",
         "Only dead-lettered release commands can be retried",
@@ -133,29 +130,47 @@ export async function retryDeadLetterRelease(input: {
       );
     }
 
-    const updated = await tx.commerceSagaCommand.updateMany({
+    const recoveryIdempotencyKey = `commerce-release-recovery:${command.id}`;
+    const activeRelease = await tx.commerceSagaCommand.findFirst({
       where: {
-        id: command.id,
+        reservationGroupId: command.reservationGroupId,
         commandType: "RELEASE",
-        status: "DEAD_LETTER"
+        status: { in: ["PENDING", "PROCESSING", "RETRY"] }
       },
-      data: {
-        status: "RETRY",
-        maxAttempts: { increment: 1 },
-        availableAt: new Date(),
-        failedAt: null,
-        lastErrorCode: null,
-        leaseToken: null,
-        leaseExpiresAt: null
-      }
+      select: { id: true }
     });
-    if (updated.count !== 1) {
+    if (activeRelease) {
       throw new AppError(
-        "COMMERCE_COMMAND_RECOVERY_CONFLICT",
-        "The release command changed while recovery was being applied",
+        "COMMERCE_RELEASE_RECOVERY_ALREADY_QUEUED",
+        "A release command is already active for this reservation",
         409
       );
     }
+
+    const existingRecovery = await tx.commerceSagaCommand.findUnique({
+      where: { idempotencyKey: recoveryIdempotencyKey },
+      select: { id: true }
+    });
+    if (existingRecovery) {
+      throw new AppError(
+        "COMMERCE_RELEASE_RECOVERY_ALREADY_CREATED",
+        "This dead-letter command has already been recovered",
+        409
+      );
+    }
+
+    const recoveryCommand = await tx.commerceSagaCommand.create({
+      data: {
+        orderId: command.orderId,
+        reservationGroupId: command.reservationGroupId,
+        commandType: "RELEASE",
+        idempotencyKey: recoveryIdempotencyKey,
+        status: "RETRY",
+        payload: { holdId, customerUserId },
+        maxAttempts: command.maxAttempts,
+        availableAt: new Date()
+      }
+    });
 
     await tx.auditLog.create({
       data: {
@@ -166,10 +181,11 @@ export async function retryDeadLetterRelease(input: {
         resourceId: command.id,
         requestId: input.requestId,
         metadata: {
+          recoveryCommandId: recoveryCommand.id,
           orderId: command.orderId,
           reservationGroupId: command.reservationGroupId,
-          attempts: command.attempts,
-          maxAttemptsBeforeRecovery: command.maxAttempts,
+          sourceAttempts: command.attempts,
+          sourceMaxAttempts: command.maxAttempts,
           reason: input.reason
         }
       }
@@ -186,12 +202,17 @@ export async function retryDeadLetterRelease(input: {
         requestId: input.requestId,
         metadata: {
           commandId: command.id,
+          recoveryCommandId: recoveryCommand.id,
           reservationGroupId: command.reservationGroupId,
           reason: input.reason
         }
       }
     });
 
-    return { commandId: command.id, status: "RETRY" as const };
+    return {
+      commandId: recoveryCommand.id,
+      sourceCommandId: command.id,
+      status: "RETRY" as const
+    };
   });
 }
