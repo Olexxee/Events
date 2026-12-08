@@ -670,11 +670,18 @@ async function persistFulfilment(
     await tx.$queryRaw<Array<{ id: string }>>(
       Prisma.sql`SELECT id FROM commerce_orders WHERE id = ${command.orderId}::uuid FOR UPDATE`
     );
-    if (!command.reservationGroupId) return;
+    if (!command.reservationGroupId) {
+      throw new Error("FULFILMENT_RESERVATION_GROUP_REQUIRED");
+    }
     const group = await tx.commerceReservationGroup.findUnique({
       where: { id: command.reservationGroupId }
     });
-    if (!group || result.status !== "CONSUMED") return;
+    if (!group) {
+      throw new Error("FULFILMENT_RESERVATION_GROUP_NOT_FOUND");
+    }
+    if (result.status !== "CONSUMED") {
+      throw new Error("TICKET_HOLD_NOT_CONSUMED");
+    }
     const safeTickets = result.tickets.map((ticket) => ({
       ticketId: ticket.id,
       publicReference: ticket.publicReference,
@@ -713,7 +720,6 @@ async function failFulfilment(
     await tx.$queryRaw<Array<{ id: string }>>(
       Prisma.sql`SELECT id FROM commerce_orders WHERE id = ${command.orderId}::uuid FOR UPDATE`
     );
-    if (!command.reservationGroupId) return;
     const owned = await tx.commerceSagaCommand.updateMany({
       where: {
         id: command.id,
@@ -729,24 +735,54 @@ async function failFulfilment(
       }
     });
     if (owned.count !== 1) return;
-    await tx.commerceReservationGroup.updateMany({
-      where: {
-        id: command.reservationGroupId,
-        status: "CONSUMPTION_REQUESTED"
-      },
-      data: {
-        status: "FAILED",
-        lastErrorCode: failureCode,
-        version: { increment: 1 }
+
+    if (command.reservationGroupId) {
+      const [order, group] = await Promise.all([
+        tx.commerceOrder.findUnique({
+          where: { id: command.orderId },
+          select: { customerUserId: true }
+        }),
+        tx.commerceReservationGroup.findUnique({
+          where: { id: command.reservationGroupId },
+          select: { id: true, sourceHoldReference: true }
+        })
+      ]);
+
+      await tx.commerceReservationGroup.updateMany({
+        where: {
+          id: command.reservationGroupId,
+          status: "CONSUMPTION_REQUESTED"
+        },
+        data: {
+          status: "FAILED",
+          lastErrorCode: failureCode,
+          version: { increment: 1 }
+        }
+      });
+      await tx.commerceOrderItem.updateMany({
+        where: {
+          reservationGroupId: command.reservationGroupId,
+          status: "FULFILMENT_PENDING"
+        },
+        data: { status: "FAILED" }
+      });
+
+      if (order && group?.sourceHoldReference) {
+        const hold = await tx.ticketHold.findUnique({
+          where: { id: group.sourceHoldReference },
+          select: { status: true }
+        });
+        if (hold?.status === "ACTIVE") {
+          await addReleaseCommand(tx, {
+            orderId: command.orderId,
+            groupId: group.id,
+            customerUserId: order.customerUserId,
+            holdId: group.sourceHoldReference
+          });
+        }
       }
-    });
-    await tx.commerceOrderItem.updateMany({
-      where: {
-        reservationGroupId: command.reservationGroupId,
-        status: "FULFILMENT_PENDING"
-      },
-      data: { status: "FAILED" }
-    });
+    }
+
     await finalizeFulfilment(tx, command.orderId);
   });
 }
