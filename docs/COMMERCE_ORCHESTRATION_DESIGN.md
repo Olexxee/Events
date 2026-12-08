@@ -195,7 +195,7 @@ The current Ticketing–Commerce implementation uses a dedicated expiry path; it
 5. The order reaches EXPIRED only after all reservation groups are terminal and no reserve/release command remains active. If release compensation dead-letters, the order remains unresolved rather than being falsely marked expired.
 6. Ticketing expiry is bounded and independently scheduled. Commerce event consumption and reservation command processing share COMMERCE_RESERVATION_WORKER_ENABLED, which remains false by default until target-environment verification.
 
-The Ticketing and Commerce schema already contain the required status values and expiry indexes; this slice requires no Prisma migration. The event outbox row remains pending when its Commerce reservation group is temporarily unavailable and is retried with a bounded retry count.
+The existing event/user indexes do not efficiently support a global expiry scan, so this slice adds a composite TicketHold status/expiry index through a Prisma migration. The event outbox row remains pending when its Commerce reservation group is temporarily unavailable and is retried with a bounded retry count.
 
 ## 9. API surface — proposed, not yet implemented
 
