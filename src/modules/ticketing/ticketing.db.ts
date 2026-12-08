@@ -1073,6 +1073,6 @@ export async function consumeAndIssueTicketHold(input: {
         }))
       };
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted }
   );
 }
