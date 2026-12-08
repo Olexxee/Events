@@ -677,8 +677,12 @@ export function startCommerceReservationWorker(options: {
     if (activeRun) return activeRun;
     activeRun = processCommerceReservationBatch({
       logger: options.logger,
-      batchSize: options.batchSize,
-      leaseDurationSeconds: options.leaseDurationSeconds
+      ...(options.batchSize === undefined
+        ? {}
+        : { batchSize: options.batchSize }),
+      ...(options.leaseDurationSeconds === undefined
+        ? {}
+        : { leaseDurationSeconds: options.leaseDurationSeconds })
     })
       .then((result) => {
         if (result.claimed > 0) {
