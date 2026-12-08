@@ -29,7 +29,7 @@ async function transitionOrderToCompensating(
   tx: Prisma.TransactionClient,
   input: {
     orderId: string;
-    fromStatus: "RESERVING" | "RESERVED" | "FULFILMENT_PENDING";
+    fromStatus: "RESERVING" | "RESERVED";
     holdId: string;
     reservationGroupId: string;
   }
@@ -228,6 +228,17 @@ async function processEvent(
     });
     return "failed";
   }
+  if (order.status === "FULFILMENT_PENDING") {
+    await tx.outboxMessage.update({
+      where: { id: message.id },
+      data: {
+        failedAt: new Date(),
+        processedAt: new Date(),
+        lastError: "HOLD_EXPIRED_AFTER_FULFILMENT_PENDING"
+      }
+    });
+    return "failed";
+  }
   if (["EXPIRED", "RELEASED", "FAILED"].includes(group.status)) {
     await tx.outboxMessage.update({
       where: { id: message.id },
@@ -264,8 +275,7 @@ async function processEvent(
 
   if (
     order.status === "RESERVING" ||
-    order.status === "RESERVED" ||
-    order.status === "FULFILMENT_PENDING"
+    order.status === "RESERVED"
   ) {
     await transitionOrderToCompensating(tx, {
       orderId: order.id,
