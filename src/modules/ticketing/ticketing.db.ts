@@ -735,6 +735,103 @@ export async function listManagedTicketTypes(eventId: string, userId: string) {
   });
 }
 
+async function assertTicketConsumptionEligibility(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+  customerUserId: string,
+  now: Date
+) {
+  const event = await tx.event.findUnique({
+    where: { id: eventId },
+    select: {
+      id: true,
+      status: true,
+      visibility: true,
+      accessPolicy: true,
+      moderationStatus: true,
+      organization: { select: { status: true } },
+      schedules: { select: { endsAt: true } },
+      accessHolds: { where: { releasedAt: null }, take: 1 }
+    }
+  });
+  if (!event) {
+    throw new AppError("EVENT_NOT_FOUND", "Event was not found", 404);
+  }
+  if (
+    !["PUBLISHED", "SALES_PAUSED", "ONGOING"].includes(event.status) ||
+    event.moderationStatus !== "CLEAR" ||
+    event.organization.status !== "ACTIVE" ||
+    event.accessHolds.length > 0
+  ) {
+    fail(
+      "TICKET_EVENT_ADMISSION_UNAVAILABLE",
+      "Event admission is not currently available"
+    );
+  }
+
+  const latestScheduleEnd = event.schedules.reduce<Date | null>(
+    (latest, schedule) =>
+      !latest || schedule.endsAt > latest ? schedule.endsAt : latest,
+    null
+  );
+  if (!latestScheduleEnd || latestScheduleEnd <= now) {
+    fail(
+      "EVENT_ADMISSION_CLOSED",
+      "The event admission window has ended"
+    );
+  }
+
+  const customer = await tx.user.findUnique({
+    where: { id: customerUserId },
+    select: { status: true }
+  });
+  if (!customer || customer.status !== "ACTIVE") {
+    fail("ACCOUNT_INACTIVE", "An active account is required", 403);
+  }
+
+  if (requiresTicketAccessGrant(event)) {
+    const allowedSources = allowedTicketGrantSources(event);
+    const grant = await tx.eventAccessGrant.findFirst({
+      where: {
+        eventId,
+        userId: customerUserId,
+        status: "ACTIVE",
+        canCheckout: true,
+        expiresAt: { gt: now },
+        ...(allowedSources ? { source: { in: [...allowedSources] } } : {})
+      },
+      select: { source: true }
+    });
+    if (!grant) {
+      fail(
+        "EVENT_CHECKOUT_ACCESS_REQUIRED",
+        "Approved event access is required",
+        403
+      );
+    }
+    if (
+      event.accessPolicy === "APPROVAL_REQUIRED" &&
+      grant.source === "INVITATION"
+    ) {
+      const request = await tx.eventAccessRequest.findFirst({
+        where: {
+          eventId,
+          requesterUserId: customerUserId,
+          status: "APPROVED"
+        },
+        select: { id: true }
+      });
+      if (!request) {
+        fail(
+          "EVENT_CHECKOUT_ACCESS_REQUIRED",
+          "Organizer checkout approval is required",
+          403
+        );
+      }
+    }
+  }
+}
+
 export async function consumeAndIssueTicketHold(input: {
   holdId: string;
   customerUserId: string;
@@ -926,6 +1023,13 @@ export async function consumeAndIssueTicketHold(input: {
         ORDER BY id
         FOR UPDATE
       `);
+
+      await assertTicketConsumptionEligibility(
+        tx,
+        hold.eventId,
+        input.customerUserId,
+        now
+      );
 
       const lineByType = new Map(
         hold.lines.map((line) => [line.ticketTypeId, line])
