@@ -464,186 +464,191 @@ describe.skipIf(!enabled)(
       });
     });
 
-    it(
-      "compensates a hold created while its order expires before reservation persistence",
-      async () => {
-        const order = await createIntent();
-        await reservations.initiateReservations({
-          orderId: order.id,
-          customerUserId: customerId,
-          requestId: null
-        });
+    it("compensates a hold created while its order expires before reservation persistence", async () => {
+      const order = await createIntent();
+      await reservations.initiateReservations({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
 
-        let signalHoldCreated!: (holdId: string) => void;
-        let resumePersistence!: () => void;
-        const holdCreated = new Promise<string>((resolve) => {
-          signalHoldCreated = resolve;
-        });
-        const persistenceGate = new Promise<void>((resolve) => {
-          resumePersistence = resolve;
-        });
+      let signalHoldCreated!: (holdId: string) => void;
+      let resumePersistence!: () => void;
+      const holdCreated = new Promise<string>((resolve) => {
+        signalHoldCreated = resolve;
+      });
+      const persistenceGate = new Promise<void>((resolve) => {
+        resumePersistence = resolve;
+      });
 
-        const reserveRun = processCommerceReservationBatch({
-          batchSize: 1,
-          orderId: order.id,
-          afterHoldCreated: async (holdId) => {
-            signalHoldCreated(holdId);
-            await persistenceGate;
-          }
-        });
-
-        const holdId = await holdCreated;
-        await prisma.ticketHold.update({
-          where: { id: holdId },
-          data: { expiresAt: new Date(Date.now() - 1000) }
-        });
-        const sweep = await expireTicketHolds(10, eventId);
-        expect(sweep.expired).toBe(1);
-
-        for (let attempt = 0; attempt < 10; attempt += 1) {
-          const message = await prisma.outboxMessage.findUnique({
-            where: { deduplicationKey: `ticket-hold.terminal:${holdId}` },
-            select: { processedAt: true }
-          });
-          if (message?.processedAt) break;
-          await processTicketHoldExpiryEvents({ batchSize: 100 });
+      const reserveRun = processCommerceReservationBatch({
+        batchSize: 1,
+        orderId: order.id,
+        afterHoldCreated: async (holdId) => {
+          signalHoldCreated(holdId);
+          await persistenceGate;
         }
-        const expiryMessage = await prisma.outboxMessage.findUniqueOrThrow({
+      });
+
+      const holdId = await holdCreated;
+      await prisma.ticketHold.update({
+        where: { id: holdId },
+        data: { expiresAt: new Date(Date.now() - 1000) }
+      });
+      const sweep = await expireTicketHolds(10, eventId);
+      expect(sweep.expired).toBe(1);
+
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const message = await prisma.outboxMessage.findUnique({
           where: { deduplicationKey: `ticket-hold.terminal:${holdId}` },
           select: { processedAt: true }
         });
-        expect(expiryMessage.processedAt).not.toBeNull();
-
-        resumePersistence();
-        const reserveResult = await reserveRun;
-        expect(reserveResult.claimed).toBe(1);
-        expect(reserveResult.failed).toBe(0);
-
-        const group = await prisma.commerceReservationGroup.findFirstOrThrow({
-          where: { orderId: order.id }
-        });
-        expect(group.status).toBe("COMPENSATION_REQUIRED");
-        expect(group.sourceHoldReference).toBe(holdId);
-        expect(
-          await prisma.commerceSagaCommand.count({
-            where: {
-              orderId: order.id,
-              commandType: "RELEASE",
-              status: "PENDING"
-            }
-          })
-        ).toBe(1);
-        const compensatingOrder = await prisma.commerceOrder.findUniqueOrThrow({
-          where: { id: order.id },
-          select: { status: true }
-        });
-        expect(compensatingOrder.status).toBe("COMPENSATING");
-
-        const releaseResult = await processCommerceReservationBatch({
-          batchSize: 10,
-          orderId: order.id
-        });
-        expect(releaseResult.failed).toBe(0);
-        const finalOrder = await prisma.commerceOrder.findUniqueOrThrow({
-          where: { id: order.id },
-          select: { status: true }
-        });
-        expect(finalOrder.status).toBe("EXPIRED");
-        const terminalHold = await prisma.ticketHold.findUniqueOrThrow({
-          where: { id: holdId },
-          select: { status: true }
-        });
-        expect(terminalHold.status).toBe("EXPIRED");
+        if (message?.processedAt) break;
+        await processTicketHoldExpiryEvents({ batchSize: 100 });
       }
-    );
+      const expiryMessage = await prisma.outboxMessage.findUniqueOrThrow({
+        where: { deduplicationKey: `ticket-hold.terminal:${holdId}` },
+        select: { processedAt: true }
+      });
+      expect(expiryMessage.processedAt).not.toBeNull();
 
-    it(
-      "recovers only an active dead-lettered release and records operator audit",
-      async () => {
-        const order = await createIntent();
-        await reservations.initiateReservations({
-          orderId: order.id,
-          customerUserId: customerId,
-          requestId: null
-        });
-        await processCommerceReservationBatch({
-          batchSize: 10,
-          orderId: order.id
-        });
+      resumePersistence();
+      const reserveResult = await reserveRun;
+      expect(reserveResult.claimed).toBe(1);
+      expect(reserveResult.failed).toBe(0);
 
-        const group = await prisma.commerceReservationGroup.findFirstOrThrow({
-          where: { orderId: order.id }
-        });
-        const holdId = group.sourceHoldReference!;
-        await prisma.commerceOrder.update({
-          where: { id: order.id },
-          data: { status: "COMPENSATING" }
-        });
-        await prisma.commerceReservationGroup.update({
-          where: { id: group.id },
-          data: { status: "COMPENSATION_REQUIRED" }
-        });
-        const command = await prisma.commerceSagaCommand.create({
-          data: {
+      const group = await prisma.commerceReservationGroup.findFirstOrThrow({
+        where: { orderId: order.id }
+      });
+      expect(group.status).toBe("COMPENSATION_REQUIRED");
+      expect(group.sourceHoldReference).toBe(holdId);
+      expect(
+        await prisma.commerceSagaCommand.count({
+          where: {
             orderId: order.id,
-            reservationGroupId: group.id,
             commandType: "RELEASE",
-            idempotencyKey: `test:dead-letter-release:${crypto.randomUUID()}`,
-            status: "DEAD_LETTER",
-            payload: { customerUserId: customerId, holdId },
-            attempts: 8,
-            maxAttempts: 8,
-            failedAt: new Date(),
-            lastErrorCode: "TICKET_RELEASE_TEMPORARILY_UNAVAILABLE"
+            status: "PENDING"
           }
-        });
+        })
+      ).toBe(1);
+      const compensatingOrder = await prisma.commerceOrder.findUniqueOrThrow({
+        where: { id: order.id },
+        select: { status: true }
+      });
+      expect(compensatingOrder.status).toBe("COMPENSATING");
 
-        const result = await recovery.retryDeadLetterRelease({
+      const releaseResult = await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
+      expect(releaseResult.failed).toBe(0);
+      const finalOrder = await prisma.commerceOrder.findUniqueOrThrow({
+        where: { id: order.id },
+        select: { status: true }
+      });
+      expect(finalOrder.status).toBe("EXPIRED");
+      const terminalHold = await prisma.ticketHold.findUniqueOrThrow({
+        where: { id: holdId },
+        select: { status: true }
+      });
+      expect(terminalHold.status).toBe("EXPIRED");
+    });
+
+    it("recovers only an active dead-lettered release and records operator audit", async () => {
+      const order = await createIntent();
+      await reservations.initiateReservations({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
+      await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
+
+      const group = await prisma.commerceReservationGroup.findFirstOrThrow({
+        where: { orderId: order.id }
+      });
+      const holdId = group.sourceHoldReference!;
+      await prisma.commerceOrder.update({
+        where: { id: order.id },
+        data: { status: "COMPENSATING" }
+      });
+      await prisma.commerceReservationGroup.update({
+        where: { id: group.id },
+        data: { status: "COMPENSATION_REQUIRED" }
+      });
+      const command = await prisma.commerceSagaCommand.create({
+        data: {
+          orderId: order.id,
+          reservationGroupId: group.id,
+          commandType: "RELEASE",
+          idempotencyKey: `test:dead-letter-release:${crypto.randomUUID()}`,
+          status: "DEAD_LETTER",
+          payload: { customerUserId: customerId, holdId },
+          attempts: 8,
+          maxAttempts: 8,
+          failedAt: new Date(),
+          lastErrorCode: "TICKET_RELEASE_TEMPORARILY_UNAVAILABLE"
+        }
+      });
+
+      const result = await recovery.retryDeadLetterRelease({
+        commandId: command.id,
+        actorUserId: ownerId,
+        requestId: crypto.randomUUID(),
+        reason: "Verified the upstream hold remains active"
+      });
+      expect(result).toMatchObject({
+        sourceCommandId: command.id,
+        status: "RETRY"
+      });
+
+      const retried = await prisma.commerceSagaCommand.findUniqueOrThrow({
+        where: { id: result.commandId }
+      });
+      expect(retried).toMatchObject({
+        commandType: "RELEASE",
+        status: "RETRY",
+        attempts: 0,
+        maxAttempts: 8,
+        payload: { customerUserId: customerId, holdId }
+      });
+      const original = await prisma.commerceSagaCommand.findUniqueOrThrow({
+        where: { id: command.id }
+      });
+      expect(original).toMatchObject({
+        status: "DEAD_LETTER",
+        attempts: 8,
+        maxAttempts: 8
+      });
+      expect(
+        await prisma.auditLog.count({
+          where: {
+            action: "COMMERCE_RELEASE_COMMAND_RETRIED",
+            resourceId: command.id
+          }
+        })
+      ).toBe(1);
+      expect(
+        await prisma.commerceOrderTransition.count({
+          where: {
+            orderId: order.id,
+            reasonCode: "OPERATOR_RELEASE_RECOVERY_QUEUED",
+            actorId: ownerId
+          }
+        })
+      ).toBe(1);
+      await expect(
+        recovery.retryDeadLetterRelease({
           commandId: command.id,
           actorUserId: ownerId,
-          requestId: crypto.randomUUID(),
-          reason: "Verified the upstream hold remains active"
-        });
-        expect(result).toEqual({ commandId: command.id, status: "RETRY" });
-
-        const retried = await prisma.commerceSagaCommand.findUniqueOrThrow({
-          where: { id: command.id }
-        });
-        expect(retried).toMatchObject({
-          status: "RETRY",
-          attempts: 8,
-          maxAttempts: 9,
-          failedAt: null,
-          lastErrorCode: null
-        });
-        expect(
-          await prisma.auditLog.count({
-            where: {
-              action: "COMMERCE_RELEASE_COMMAND_RETRIED",
-              resourceId: command.id
-            }
-          })
-        ).toBe(1);
-        expect(
-          await prisma.commerceOrderTransition.count({
-            where: {
-              orderId: order.id,
-              reasonCode: "OPERATOR_RELEASE_RECOVERY_QUEUED",
-              actorId: ownerId
-            }
-          })
-        ).toBe(1);
-        await expect(
-          recovery.retryDeadLetterRelease({
-            commandId: command.id,
-            actorUserId: ownerId,
-            requestId: null,
-            reason: "Duplicate request must not reset command history"
-          })
-        ).rejects.toMatchObject({
-          code: "COMMERCE_COMMAND_NOT_RECOVERABLE"
-        });
-      }
-    );
+          requestId: null,
+          reason: "Duplicate request must not reset command history"
+        })
+      ).rejects.toMatchObject({
+        code: "COMMERCE_RELEASE_RECOVERY_ALREADY_QUEUED"
+      });
+    });
   }
 );
