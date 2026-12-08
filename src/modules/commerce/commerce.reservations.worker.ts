@@ -213,11 +213,19 @@ async function finalizeCompensation(
   if (!order || order.status !== "COMPENSATING") {
     return;
   }
+  const compensation = await tx.commerceOrderTransition.findFirst({
+    where: { orderId, toStatus: "COMPENSATING" },
+    orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+    select: { reasonCode: true }
+  });
+  const expired = compensation?.reasonCode === "TICKETING_RESERVATION_EXPIRED";
   await transitionOrder(tx, {
     orderId,
     fromStatus: "COMPENSATING",
-    toStatus: "FAILED",
-    reasonCode: "TICKETING_RESERVATION_COMPENSATION_COMPLETED"
+    toStatus: expired ? "EXPIRED" : "FAILED",
+    reasonCode: expired
+      ? "TICKETING_RESERVATION_EXPIRY_RECONCILED"
+      : "TICKETING_RESERVATION_COMPENSATION_COMPLETED"
   });
 }
 
@@ -324,9 +332,24 @@ async function persistReservation(
       _sum: { lineAmountMinor: true }
     });
     const orderTotal = totals._sum.lineAmountMinor ?? 0n;
+    const reservedGroups = await tx.commerceReservationGroup.findMany({
+      where: { orderId: order.id, status: "RESERVED", expiresAt: { not: null } },
+      select: { expiresAt: true }
+    });
+    const earliestExpiry = reservedGroups.reduce<Date | null>(
+      (earliest, item) =>
+        item.expiresAt && (!earliest || item.expiresAt < earliest)
+          ? item.expiresAt
+          : earliest,
+      null
+    );
     await tx.commerceOrder.update({
       where: { id: order.id },
-      data: { subtotalMinor: orderTotal, totalMinor: orderTotal }
+      data: {
+        subtotalMinor: orderTotal,
+        totalMinor: orderTotal,
+        ...(earliestExpiry ? { expiresAt: earliestExpiry } : {})
+      }
     });
 
     const remaining = await tx.commerceReservationGroup.count({
@@ -338,7 +361,7 @@ async function persistReservation(
         fromStatus: "RESERVING",
         toStatus: "RESERVED",
         reasonCode: "TICKETING_RESERVATIONS_ACQUIRED",
-        metadata: { reservationGroupCount: 1 }
+        metadata: { reservationGroupCount: reservedGroups.length }
       });
     }
   });
