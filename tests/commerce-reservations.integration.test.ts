@@ -29,7 +29,9 @@ describe.skipIf(!enabled)(
         data: { email: `reservation-owner-${crypto.randomUUID()}@events.test` }
       });
       const customer = await prisma.user.create({
-        data: { email: `reservation-customer-${crypto.randomUUID()}@events.test` }
+        data: {
+          email: `reservation-customer-${crypto.randomUUID()}@events.test`
+        }
       });
       ownerId = owner.id;
       customerId = customer.id;
@@ -55,7 +57,8 @@ describe.skipIf(!enabled)(
         title: "Commerce Reservation Event",
         slug: `reservation-event-${crypto.randomUUID()}`,
         summary: "An event used to test reservation initiation.",
-        description: "A published event fixture for Commerce reservation initiation.",
+        description:
+          "A published event fixture for Commerce reservation initiation.",
         format: "ONLINE",
         visibility: "PUBLIC",
         accessPolicy: "OPEN",

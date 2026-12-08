@@ -83,8 +83,7 @@ export async function initiateTicketingReservations(input: {
       order.reservationGroups.length === 0 ||
       order.items.some((item) => item.domain !== "TICKETING") ||
       order.reservationGroups.some(
-        (group) =>
-          group.domain !== "TICKETING" || group.sourceType !== "EVENT"
+        (group) => group.domain !== "TICKETING" || group.sourceType !== "EVENT"
       )
     ) {
       throw new AppError(
