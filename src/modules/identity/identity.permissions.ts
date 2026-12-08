@@ -8,7 +8,8 @@ const ROLE_PERMISSIONS: Record<PlatformRole, readonly string[]> = {
     "platform:organizers:review",
     "platform:vybe:providers:review",
     "platform:vybe:catalogue:manage",
-    "platform:events:access:intervene"
+    "platform:events:access:intervene",
+    "platform:commerce:reservation-recover"
   ],
   FINANCE_ADMIN: ["finance:read", "finance:reconcile"],
   SUPER_ADMIN: [
@@ -22,7 +23,8 @@ const ROLE_PERMISSIONS: Record<PlatformRole, readonly string[]> = {
     "finance:reconcile",
     "platform:configuration:manage",
     "platform:roles:manage",
-    "platform:events:access:intervene"
+    "platform:events:access:intervene",
+    "platform:commerce:reservation-recover"
   ]
 };
 

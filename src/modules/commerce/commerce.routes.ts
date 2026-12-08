@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authenticateRequest } from "../identity/identity.authentication.js";
 import { requireAuthenticated } from "../../shared/middleware/authentication.js";
+import { requirePermission } from "../../shared/middleware/authorization.js";
 import { validateRequest } from "../../shared/middleware/validate-request.js";
 import {
   commerceCapabilitiesController,
@@ -9,6 +10,14 @@ import {
   listOrdersController
 } from "./commerce.controller.js";
 import { initiateReservationsController } from "./commerce.reservations.controller.js";
+import {
+  listDeadLetterReleasesController,
+  retryDeadLetterReleaseController
+} from "./commerce.recovery.controller.js";
+import {
+  listDeadLetterReleasesSchema,
+  retryDeadLetterReleaseSchema
+} from "./commerce.recovery.validators.js";
 import { initiateReservationsSchema } from "./commerce.reservations.validators.js";
 import {
   createOrderSchema,
@@ -52,4 +61,21 @@ commerceRouter.get(
   requireAuthenticated,
   validateRequest(orderIdSchema),
   getOrderController
+);
+
+commerceRouter.get(
+  "/platform/commerce/reservation-recovery/dead-letters",
+  authenticateRequest,
+  requireAuthenticated,
+  requirePermission("platform:commerce:reservation-recover"),
+  validateRequest(listDeadLetterReleasesSchema),
+  listDeadLetterReleasesController
+);
+commerceRouter.post(
+  "/platform/commerce/reservation-recovery/:commandId/retry",
+  authenticateRequest,
+  requireAuthenticated,
+  requirePermission("platform:commerce:reservation-recover"),
+  validateRequest(retryDeadLetterReleaseSchema),
+  retryDeadLetterReleaseController
 );

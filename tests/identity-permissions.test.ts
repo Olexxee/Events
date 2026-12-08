@@ -72,3 +72,17 @@ describe("Vybe provider review permission", () => {
     ).not.toContain("platform:vybe:providers:review");
   });
 });
+
+describe("Commerce reservation recovery permission", () => {
+  it("is restricted to platform admins and super admins", () => {
+    expect(resolvePlatformPermissions(["PLATFORM_ADMIN"])).toContain(
+      "platform:commerce:reservation-recover"
+    );
+    expect(resolvePlatformPermissions(["SUPER_ADMIN"])).toContain(
+      "platform:commerce:reservation-recover"
+    );
+    expect(
+      resolvePlatformPermissions(["SUPPORT", "FINANCE_ADMIN"])
+    ).not.toContain("platform:commerce:reservation-recover");
+  });
+});

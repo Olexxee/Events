@@ -44,6 +44,7 @@ type BatchOptions = {
   leaseDurationSeconds?: number;
   logger?: WorkerLogger;
   orderId?: string;
+  afterHoldCreated?: (holdId: string) => Promise<void>;
 };
 
 const DEFAULT_BATCH_SIZE = 10;
@@ -633,7 +634,10 @@ async function retryOrCompensate(
   });
 }
 
-async function processCommand(command: ClaimedCommand): Promise<void> {
+async function processCommand(
+  command: ClaimedCommand,
+  afterHoldCreated?: (holdId: string) => Promise<void>
+): Promise<void> {
   if (command.commandType === "RESERVE") {
     const parsed = reservePayloadSchema.safeParse(command.payload);
     if (!parsed.success) {
@@ -667,6 +671,7 @@ async function processCommand(command: ClaimedCommand): Promise<void> {
         expectedVersion: item.sourceVersion
       }))
     });
+    await afterHoldCreated?.(hold.id);
     await persistReservation(command, hold, payload);
     return;
   }
@@ -702,7 +707,7 @@ export async function processCommerceReservationBatch(
 
   for (const command of commands) {
     try {
-      await processCommand(command);
+      await processCommand(command, options.afterHoldCreated);
       completed += 1;
     } catch (error) {
       const code = errorCode(error);
