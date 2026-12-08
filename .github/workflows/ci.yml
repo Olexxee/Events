@@ -45,6 +45,18 @@ jobs:
         run: npm run prisma:migrate:deploy
       - run: npm run typecheck
       - run: npm run lint
+      - name: Print canonical Prettier output (temporary diagnostic)
+        run: |
+          for file in \
+            src/modules/commerce/commerce.reservations.controller.ts \
+            src/modules/commerce/commerce.reservations.repository.ts \
+            src/modules/commerce/commerce.reservations.service.ts \
+            src/modules/commerce/commerce.reservations.validators.ts \
+            src/modules/commerce/commerce.reservations.worker.ts \
+            tests/commerce-reservations.integration.test.ts; do
+            echo "===== PRETTIER OUTPUT: $file ====="
+            ./node_modules/.bin/prettier "$file"
+          done
       - run: npm run format:check
       - run: npm test
       - run: npm run build
