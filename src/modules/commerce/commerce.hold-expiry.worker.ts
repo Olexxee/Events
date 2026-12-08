@@ -9,7 +9,7 @@ const expiryEventSchema = z.object({
   holdId: z.string().uuid(),
   eventId: z.string().uuid(),
   userId: z.string().uuid(),
-  checkoutReference: z.string().uuid().optional(),
+  checkoutReference: z.string().min(1).max(160).optional(),
   expiresAt: z.string().datetime(),
   status: z.literal("EXPIRED")
 });
@@ -151,7 +151,10 @@ async function processEvent(
   }
 
   const event = parsed.data;
-  if (!event.checkoutReference) {
+  if (
+    !event.checkoutReference ||
+    !z.string().uuid().safeParse(event.checkoutReference).success
+  ) {
     await tx.outboxMessage.update({
       where: { id: message.id },
       data: { processedAt: new Date(), lastError: null }
@@ -286,6 +289,38 @@ async function processEvent(
           data: { status: "FAILED" }
         });
       }
+    }
+  }
+
+  const stillReservingGroups = await tx.commerceReservationGroup.findMany({
+    where: {
+      orderId: order.id,
+      id: { not: group.id },
+      status: { in: ["PENDING", "RESERVING"] }
+    },
+    select: { id: true }
+  });
+  for (const pendingGroup of stillReservingGroups) {
+    const inFlight = await tx.commerceSagaCommand.count({
+      where: {
+        reservationGroupId: pendingGroup.id,
+        commandType: "RESERVE",
+        status: "PROCESSING"
+      }
+    });
+    if (inFlight === 0) {
+      await tx.commerceReservationGroup.update({
+        where: { id: pendingGroup.id },
+        data: {
+          status: "FAILED",
+          lastErrorCode: "ORDER_COMPENSATION_STARTED",
+          version: { increment: 1 }
+        }
+      });
+      await tx.commerceOrderItem.updateMany({
+        where: { reservationGroupId: pendingGroup.id },
+        data: { status: "FAILED" }
+      });
     }
   }
 
