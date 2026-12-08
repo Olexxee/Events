@@ -631,14 +631,22 @@ describe.skipIf(!enabled)(
         transferable: false
       });
       const order = await createIntent([
-        { domain: "TICKETING", eventId, ticketTypeId: freeTicketType.id, quantity: 1 }
+        {
+          domain: "TICKETING",
+          eventId,
+          ticketTypeId: freeTicketType.id,
+          quantity: 1
+        }
       ]);
       await reservations.initiateReservations({
         orderId: order.id,
         customerUserId: customerId,
         requestId: null
       });
-      await processCommerceReservationBatch({ batchSize: 10, orderId: order.id });
+      await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
 
       const [first, replay] = await Promise.all([
         reservations.acceptZeroValue({
@@ -692,14 +700,22 @@ describe.skipIf(!enabled)(
         transferable: false
       });
       const order = await createIntent([
-        { domain: "TICKETING", eventId, ticketTypeId: freeTicketType.id, quantity: 2 }
+        {
+          domain: "TICKETING",
+          eventId,
+          ticketTypeId: freeTicketType.id,
+          quantity: 2
+        }
       ]);
       await reservations.initiateReservations({
         orderId: order.id,
         customerUserId: customerId,
         requestId: null
       });
-      await processCommerceReservationBatch({ batchSize: 10, orderId: order.id });
+      await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
       const accepted = await reservations.acceptZeroValue({
         orderId: order.id,
         customerUserId: customerId,
