@@ -69,10 +69,16 @@ async function claimCommands(
         FROM commerce_saga_commands
         WHERE command_type IN ('RESERVE', 'RELEASE')
           AND (
-            (status IN ('PENDING', 'RETRY') AND available_at <= CURRENT_TIMESTAMP)
-            OR (status = 'PROCESSING' AND lease_expires_at <= CURRENT_TIMESTAMP)
+            (
+              status IN ('PENDING', 'RETRY')
+              AND available_at <= CURRENT_TIMESTAMP
+              AND attempts < max_attempts
+            )
+            OR (
+              status = 'PROCESSING'
+              AND lease_expires_at <= CURRENT_TIMESTAMP
+            )
           )
-          AND attempts < max_attempts
         ORDER BY available_at ASC, created_at ASC, id ASC
         LIMIT ${batchSize}
         FOR UPDATE SKIP LOCKED
