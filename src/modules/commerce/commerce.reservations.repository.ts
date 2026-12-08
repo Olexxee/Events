@@ -259,6 +259,10 @@ export async function acceptZeroValueOrder(input: {
           item.domain !== "TICKETING" ||
           item.status !== "RESERVED" ||
           item.lineAmountMinor === null ||
+          item.unitAmountMinor === null ||
+          item.lineAmountMinor < 0n ||
+          item.unitAmountMinor < 0n ||
+          item.lineAmountMinor !== item.unitAmountMinor * BigInt(item.quantity) ||
           item.reservationGroupId === null
       ) ||
       order.reservationGroups.some(
