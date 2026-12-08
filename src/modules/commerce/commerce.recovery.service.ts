@@ -4,9 +4,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 
 const prisma = getPrismaClient();
 
-export async function listDeadLetterReleases(input: {
-  limit: number;
-}) {
+export async function listDeadLetterReleases(input: { limit: number }) {
   const commands = await prisma.commerceSagaCommand.findMany({
     where: { commandType: "RELEASE", status: "DEAD_LETTER" },
     orderBy: [{ failedAt: "asc" }, { id: "asc" }],
@@ -51,7 +49,11 @@ export async function retryDeadLetterRelease(input: {
       FOR UPDATE
     `);
     if (!rows.length) {
-      throw new AppError("COMMERCE_COMMAND_NOT_FOUND", "Command was not found", 404);
+      throw new AppError(
+        "COMMERCE_COMMAND_NOT_FOUND",
+        "Command was not found",
+        404
+      );
     }
 
     const command = await tx.commerceSagaCommand.findUniqueOrThrow({
@@ -64,7 +66,10 @@ export async function retryDeadLetterRelease(input: {
       }
     });
 
-    if (command.commandType !== "RELEASE" || command.status !== "DEAD_LETTER") {
+    if (
+      command.commandType !== "RELEASE" ||
+      command.status !== "DEAD_LETTER"
+    ) {
       throw new AppError(
         "COMMERCE_COMMAND_NOT_RECOVERABLE",
         "Only dead-lettered release commands can be retried",
@@ -114,7 +119,11 @@ export async function retryDeadLetterRelease(input: {
       where: { id: holdId },
       select: { id: true, userId: true, status: true }
     });
-    if (!hold || hold.userId !== customerUserId || hold.status !== "ACTIVE") {
+    if (
+      !hold ||
+      hold.userId !== customerUserId ||
+      hold.status !== "ACTIVE"
+    ) {
       throw new AppError(
         "COMMERCE_RELEASE_HOLD_NOT_ACTIVE",
         "Only an active hold owned by the order customer can be released",
