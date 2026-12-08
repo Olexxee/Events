@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   connectDatabase,
   disconnectDatabase,
-  getPrismaClient
+  getPrismaClient,
 } from "../src/infrastructure/database/prisma.js";
 import { createDraft, publishDraft } from "../src/modules/events/events.db.js";
 import {
@@ -14,7 +14,7 @@ import {
   listTicketTypes,
   listCustomerTickets,
   getCustomerTicketCredential,
-  releaseHold
+  releaseHold,
 } from "../src/modules/ticketing/ticketing.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -195,7 +195,6 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
       holderUserId: ownerId
     })).rejects.toMatchObject({ code: "TICKET_CREDENTIAL_UNAVAILABLE" });
   });
-
 
   it("regenerates a ticket credential with its historical key after key rotation", async () => {
     const originalKeys = process.env.TICKETING_CREDENTIAL_KEYS;
