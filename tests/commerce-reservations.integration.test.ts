@@ -11,6 +11,7 @@ import {
 } from "../src/modules/ticketing/ticketing.db.js";
 import * as commerce from "../src/modules/commerce/commerce.service.js";
 import * as reservations from "../src/modules/commerce/commerce.reservations.service.js";
+import * as recovery from "../src/modules/commerce/commerce.recovery.service.js";
 import { processCommerceReservationBatch } from "../src/modules/commerce/commerce.reservations.worker.js";
 import { processTicketHoldExpiryEvents } from "../src/modules/commerce/commerce.hold-expiry.worker.js";
 
@@ -551,6 +552,87 @@ describe.skipIf(!enabled)(
         select: { status: true }
       });
       expect(terminalHold.status).toBe("EXPIRED");
+    });
+
+    it("recovers only an active dead-lettered release and records operator audit", async () => {
+      const order = await createIntent();
+      await reservations.initiateReservations({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
+      await processCommerceReservationBatch({ batchSize: 10, orderId: order.id });
+
+      const group = await prisma.commerceReservationGroup.findFirstOrThrow({
+        where: { orderId: order.id }
+      });
+      const holdId = group.sourceHoldReference!;
+      await prisma.commerceOrder.update({
+        where: { id: order.id },
+        data: { status: "COMPENSATING" }
+      });
+      await prisma.commerceReservationGroup.update({
+        where: { id: group.id },
+        data: { status: "COMPENSATION_REQUIRED" }
+      });
+      const command = await prisma.commerceSagaCommand.create({
+        data: {
+          orderId: order.id,
+          reservationGroupId: group.id,
+          commandType: "RELEASE",
+          idempotencyKey: `test:dead-letter-release:${crypto.randomUUID()}`,
+          status: "DEAD_LETTER",
+          payload: { customerUserId: customerId, holdId },
+          attempts: 8,
+          maxAttempts: 8,
+          failedAt: new Date(),
+          lastErrorCode: "TICKET_RELEASE_TEMPORARILY_UNAVAILABLE"
+        }
+      });
+
+      const result = await recovery.retryDeadLetterRelease({
+        commandId: command.id,
+        actorUserId: ownerId,
+        requestId: crypto.randomUUID(),
+        reason: "Verified the upstream hold remains active"
+      });
+      expect(result).toEqual({ commandId: command.id, status: "RETRY" });
+
+      const retried = await prisma.commerceSagaCommand.findUniqueOrThrow({
+        where: { id: command.id }
+      });
+      expect(retried).toMatchObject({
+        status: "RETRY",
+        attempts: 8,
+        maxAttempts: 9,
+        failedAt: null,
+        lastErrorCode: null
+      });
+      expect(
+        await prisma.auditLog.count({
+          where: {
+            action: "COMMERCE_RELEASE_COMMAND_RETRIED",
+            resourceId: command.id
+          }
+        })
+      ).toBe(1);
+      expect(
+        await prisma.commerceOrderTransition.count({
+          where: {
+            orderId: order.id,
+            reasonCode: "OPERATOR_RELEASE_RECOVERY_QUEUED",
+            actorId: ownerId
+          }
+        })
+      ).toBe(1);
+      await expect(
+        recovery.retryDeadLetterRelease({
+          commandId: command.id,
+          actorUserId: ownerId,
+          requestId: null,
+          reason: "Duplicate request must not reset command history"
+        })
+      ).rejects.toMatchObject({ code: "COMMERCE_COMMAND_NOT_RECOVERABLE" });
     });
   }
 );
