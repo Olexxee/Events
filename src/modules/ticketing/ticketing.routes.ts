@@ -13,6 +13,8 @@ import {
   createTicketTypeVersionController,
   listManagedTicketHoldsController,
   listManagedTicketTypesController,
+  listCustomerTicketsController,
+  getCustomerTicketCredentialController,
   listTicketTypesController,
   releaseHoldController,
   updateTicketTypeSalesRulesController
@@ -26,6 +28,8 @@ import {
   holdIdSchema,
   holdSchema,
   listManagedTicketHoldsSchema,
+  listCustomerTicketsSchema,
+  customerTicketCredentialSchema,
   updateTicketTypeSalesRulesSchema
 } from "./ticketing.validators.js";
 
@@ -98,4 +102,19 @@ ticketingRouter.get(
   requireAuthenticated,
   validateRequest(listManagedTicketHoldsSchema),
   listManagedTicketHoldsController
+);
+
+ticketingRouter.get(
+  "/me/tickets",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(listCustomerTicketsSchema),
+  listCustomerTicketsController
+);
+ticketingRouter.get(
+  "/me/tickets/:id/credential",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(customerTicketCredentialSchema),
+  getCustomerTicketCredentialController
 );
