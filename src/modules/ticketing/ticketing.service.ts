@@ -54,3 +54,16 @@ export async function consumeAndIssueTicketHold(
 ) {
   return db.consumeAndIssueTicketHold(input);
 }
+
+
+export async function listCustomerTickets(
+  input: Parameters<typeof db.listCustomerTickets>[0]
+) {
+  return db.listCustomerTickets(input);
+}
+
+export async function getCustomerTicketCredential(
+  input: Parameters<typeof db.getCustomerTicketCredential>[0]
+) {
+  return db.getCustomerTicketCredential(input);
+}
