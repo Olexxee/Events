@@ -118,11 +118,7 @@ export async function retryDeadLetterRelease(input: {
       where: { id: holdId },
       select: { id: true, userId: true, status: true }
     });
-    if (
-      !hold ||
-      hold.userId !== customerUserId ||
-      hold.status !== "ACTIVE"
-    ) {
+    if (!hold || hold.userId !== customerUserId || hold.status !== "ACTIVE") {
       throw new AppError(
         "COMMERCE_RELEASE_HOLD_NOT_ACTIVE",
         "Only an active hold owned by the order customer can be released",
