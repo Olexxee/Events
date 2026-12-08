@@ -584,25 +584,7 @@ async function processCommand(command: ClaimedCommand): Promise<void> {
       select: { status: true }
     });
     if (!order || order.status === "COMPENSATING" || order.status === "FAILED" || order.status === "CANCELLED") {
-      await prisma.$transaction(async (tx) => {
-        await tx.commerceSagaCommand.updateMany({
-          where: { id: command.id, status: "PROCESSING", leaseToken: command.leaseToken },
-          data: {
-            status: "DEAD_LETTER",
-            failedAt: new Date(),
-            lastErrorCode: "ORDER_NO_LONGER_RESERVABLE",
-            leaseToken: null,
-            leaseExpiresAt: null
-          }
-        });
-        if (command.reservationGroupId) {
-          await tx.commerceReservationGroup.updateMany({
-            where: { id: command.reservationGroupId, status: "RESERVING" },
-            data: { status: "FAILED", lastErrorCode: "ORDER_NO_LONGER_RESERVABLE" }
-          });
-        }
-        await finalizeCompensation(tx, command.orderId);
-      });
+      await beginCompensation(command, "ORDER_NO_LONGER_RESERVABLE");
       return;
     }
 
