@@ -46,6 +46,18 @@ export async function submitOrganizerApplication(input: {
         );
       }
 
+      const applicant = await tx.user.findUnique({
+        where: { id: input.applicantUserId },
+        select: { emailVerifiedAt: true }
+      });
+      if (!applicant?.emailVerifiedAt) {
+        throw new AppError(
+          "EMAIL_VERIFICATION_REQUIRED",
+          "Verify your email address before applying for organizer access",
+          403
+        );
+      }
+
       const existing = await tx.organizerApplication.findFirst({
         where: {
           organizationId: input.organizationId,
