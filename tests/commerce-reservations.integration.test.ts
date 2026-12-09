@@ -616,7 +616,7 @@ describe.skipIf(!enabled)(
             select: { status: true }
           })
         ).toMatchObject({ status: "RESERVED" });
-      }
+      },
     );
 
     it(
@@ -688,7 +688,7 @@ describe.skipIf(!enabled)(
             }
           })
         ).toBe(1);
-      }
+      },
     );
 
     it(
@@ -751,7 +751,7 @@ describe.skipIf(!enabled)(
             select: { status: true }
           })
         ).toMatchObject({ status: "FULFILMENT_PENDING" });
-      }
+      },
     );
 
     it(
@@ -879,7 +879,7 @@ describe.skipIf(!enabled)(
             select: { status: true }
           })
         ).toMatchObject({ status: "RELEASED" });
-      }
+      },
     );
 
     it("accepts and fulfils a zero-value order without persisting ticket credentials", async () => {
