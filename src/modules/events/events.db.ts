@@ -289,6 +289,17 @@ export async function publishDraft(eventId: string, actorUserId: string) {
     if (!event)
       throw new AppError("EVENT_NOT_FOUND", "Event was not found", 404);
     await assertManager(tx, event.organizationId, actorUserId);
+    const actor = await tx.user.findUnique({
+      where: { id: actorUserId },
+      select: { emailVerifiedAt: true }
+    });
+    if (!actor?.emailVerifiedAt) {
+      throw new AppError(
+        "EMAIL_VERIFICATION_REQUIRED",
+        "Verify your email address before publishing an event",
+        403
+      );
+    }
     if (event.status !== "DRAFT")
       throw new AppError(
         "EVENT_NOT_PUBLISHABLE",
