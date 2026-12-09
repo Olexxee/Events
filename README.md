@@ -2,6 +2,8 @@
 
 > **Engineering handoff:** Read [Project Handoff, Session Log and Integration Register](docs/PROJECT_HANDOFF.md) before starting work. Append a session closeout before stopping.
 
+> **Local integration testing:** PostgreSQL test-database setup and safe commands are documented in [docs/LOCAL_POSTGRES_TESTING.md](docs/LOCAL_POSTGRES_TESTING.md). Integration tests require an explicitly configured local `TEST_DATABASE_URL`; they must not use the development or production Neon database.
+>
 > **Email operations:** SMTP/Resend provider setup, invitation token encryption and outbox delivery are documented in [docs/EMAIL_DELIVERY.md](docs/EMAIL_DELIVERY.md).
 >
 > **Implementation queue:** Dependency-ordered engineering work is tracked in [docs/WORK_TO_DO.md](docs/WORK_TO_DO.md).
