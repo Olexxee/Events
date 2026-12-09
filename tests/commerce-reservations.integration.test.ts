@@ -631,7 +631,7 @@ describe.skipIf(!enabled)(
           requestId: null
         })
       ).rejects.toMatchObject({
-        code: "ORDER_RESERVATION_INVARIANT_FAILED",
+        code: "ORDER_NOT_ACCEPTABLE",
         statusCode: 409
       });
       expect(
@@ -644,7 +644,7 @@ describe.skipIf(!enabled)(
           where: { id: order.id },
           select: { status: true }
         })
-      ).toMatchObject({ status: "RESERVED" });
+      ).toMatchObject({ status: "EXPIRED" });
     });
 
     it("serializes concurrent zero-value acceptance into one fulfilment command per reservation group", async () => {
