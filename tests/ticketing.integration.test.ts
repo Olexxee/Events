@@ -32,7 +32,7 @@ describe.skipIf(!enabled)("Ticketing inventory PostgreSQL integration", () => {
 
   beforeEach(async () => {
     const owner = await prisma.user.create({
-      data: { email: `ticket-owner-${crypto.randomUUID()}@events.test` }
+      data: { email: `ticket-owner-${crypto.randomUUID()}@events.test`, emailVerifiedAt: new Date() }
     });
     ownerId = owner.id;
     const organization = await prisma.organization.create({
