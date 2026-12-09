@@ -588,14 +588,38 @@ describe.skipIf(!enabled)(
       const group = await prisma.commerceReservationGroup.findFirstOrThrow({
         where: { orderId: order.id }
       });
-      const expiredAt = new Date(Date.now() - 1000);
-      // Ticketing hold expiry is immutable after creation. The acceptance
-      // invariant is evaluated against the Commerce reservation group's expiry,
-      // so expire that snapshot without mutating the source hold.
-      await prisma.commerceReservationGroup.update({
-        where: { id: group.id },
-        data: { expiresAt: expiredAt }
+      const holdId = group.sourceHoldReference;
+      expect(holdId).toBeTruthy();
+
+      // Expire the source hold through Ticketing's lifecycle. Commerce's
+      // reservation-group expiry is an immutable snapshot and must not be
+      // rewritten by this test.
+      await prisma.ticketHold.update({
+        where: { id: holdId! },
+        data: { expiresAt: new Date(Date.now() - 1000) }
       });
+      const sweep = await expireTicketHolds(10, eventId);
+      expect(sweep.expired).toBe(1);
+
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const message = await prisma.outboxMessage.findUnique({
+          where: { deduplicationKey: `ticket-hold.terminal:${holdId}` },
+          select: { processedAt: true }
+        });
+        if (message?.processedAt) break;
+        await processTicketHoldExpiryEvents({ batchSize: 100 });
+      }
+      const expiryMessage = await prisma.outboxMessage.findUniqueOrThrow({
+        where: { deduplicationKey: `ticket-hold.terminal:${holdId}` },
+        select: { processedAt: true }
+      });
+      expect(expiryMessage.processedAt).not.toBeNull();
+
+      const expiredGroup = await prisma.commerceReservationGroup.findUniqueOrThrow({
+        where: { id: group.id }
+      });
+      expect(expiredGroup.status).toBe("EXPIRED");
+      expect(expiredGroup.expiresAt?.getTime()).toBe(group.expiresAt?.getTime());
 
       await expect(
         reservations.acceptZeroValue({
