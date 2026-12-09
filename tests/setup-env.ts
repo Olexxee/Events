@@ -1,9 +1,7 @@
 if (process.env.NODE_ENV === "test") {
   const testDatabaseUrl = process.env.TEST_DATABASE_URL;
   if (!testDatabaseUrl) {
-    throw new Error(
-      "TEST_DATABASE_URL is required for integration tests."
-    );
+    throw new Error("TEST_DATABASE_URL is required for integration tests.");
   }
 
   let parsedTestDatabaseUrl: URL;
@@ -18,12 +16,7 @@ if (process.env.NODE_ENV === "test") {
   const databaseName = decodeURIComponent(
     parsedTestDatabaseUrl.pathname.slice(1)
   );
-  const allowedHosts = new Set([
-    "localhost",
-    "127.0.0.1",
-    "::1",
-    "postgres",
-  ]);
+  const allowedHosts = new Set(["localhost", "127.0.0.1", "::1", "postgres"]);
   const allowedDatabaseName = /(?:_test|_ci)$/.test(databaseName);
 
   if (
