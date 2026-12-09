@@ -2,7 +2,7 @@ if (process.env.NODE_ENV === "test") {
   const testDatabaseUrl = process.env.TEST_DATABASE_URL;
   if (!testDatabaseUrl) {
     throw new Error(
-      "TEST_DATABASE_URL is required. Start the disposable PostgreSQL test database and configure TEST_DATABASE_URL before running Vitest."
+      "TEST_DATABASE_URL is required for integration tests."
     );
   }
 
@@ -32,7 +32,7 @@ if (process.env.NODE_ENV === "test") {
     !allowedDatabaseName
   ) {
     throw new Error(
-      "Refusing to run integration tests against a non-local or non-test database. Use a local PostgreSQL database ending in _test or _ci."
+      "Unsafe test database URL. Use local PostgreSQL with a _test or _ci database."
     );
   }
 
