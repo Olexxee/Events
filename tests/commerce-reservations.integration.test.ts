@@ -554,7 +554,9 @@ describe.skipIf(!enabled)(
       expect(terminalHold.status).toBe("EXPIRED");
     });
 
-    it("does not accept a zero-value order after any reservation has expired", async () => {
+    it(
+      "does not accept a zero-value order after any reservation has expired",
+      async () => {
       const freeTicketType = await createTicketType({
         eventId,
         actorUserId: ownerId,
@@ -616,7 +618,9 @@ describe.skipIf(!enabled)(
       ).toMatchObject({ status: "RESERVED" });
     });
 
-    it("serializes concurrent zero-value acceptance into one fulfilment command per reservation group", async () => {
+    it(
+      "serializes concurrent zero-value acceptance into one fulfilment command per reservation group",
+      async () => {
       const freeTicketType = await createTicketType({
         eventId,
         actorUserId: ownerId,
@@ -685,7 +689,9 @@ describe.skipIf(!enabled)(
       ).toBe(1);
     });
 
-    it("keeps an accepted order pending with no issued tickets until the fulfilment worker processes its command", async () => {
+    it(
+      "keeps an accepted order pending with no issued tickets until the fulfilment worker processes its command",
+      async () => {
       const freeTicketType = await createTicketType({
         eventId,
         actorUserId: ownerId,
@@ -745,7 +751,9 @@ describe.skipIf(!enabled)(
       ).toMatchObject({ status: "FULFILMENT_PENDING" });
     });
 
-    it("records partial fulfilment and releases the reservation that could not be issued", async () => {
+    it(
+      "records partial fulfilment and releases the reservation that could not be issued",
+      async () => {
       const secondEvent = await createAdditionalEvent();
       const freeTicketTypes = await Promise.all([
         createTicketType({
