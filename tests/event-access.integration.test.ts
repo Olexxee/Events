@@ -48,7 +48,7 @@ describe.skipIf(!enabled)("Event Access request concurrency", () => {
 
   it("allows one pending request per user and event, including concurrent submissions", async () => {
     const owner = await prisma.user.create({
-      data: { email: `access-owner-${crypto.randomUUID()}@events.test` }
+      data: { email: `access-owner-${crypto.randomUUID()}@events.test`, emailVerifiedAt: new Date() }
     });
     ownerId = owner.id;
     const requester = await prisma.user.create({
