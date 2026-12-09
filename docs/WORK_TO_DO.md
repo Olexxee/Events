@@ -1,5 +1,16 @@
 # Work To Do — Events Platform
 
+## Active: PostgreSQL integration-test isolation and transaction hardening
+
+- [x] Require an explicit local `TEST_DATABASE_URL` for Vitest and reject remote/non-test database hosts before any integration test executes.
+- [x] Provide a disposable PostgreSQL 16 Docker Compose service and local setup instructions.
+- [x] Make CI supply the same explicit test-database variable while keeping migrations and tests on the CI PostgreSQL service.
+- [x] Remove the duplicate Vybe category-activation read while retaining the transactional shared lock; recheck provider-approval expiry when acquiring its lock.
+- [x] Add regression coverage proving inactive Vybe categories cannot receive inventory allocations.
+- [ ] Verify the full PostgreSQL integration suite, typecheck, lint, format check and build on the exact PR head before merge.
+- [ ] Keep local test data disposable; never point integration tests at the development or production Neon database.
+
+
 Updated: 2026-12-08
 
 ## Completed: Vybe inventory private evidence migrations
