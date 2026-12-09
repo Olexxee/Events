@@ -619,7 +619,9 @@ describe.skipIf(!enabled)(
         where: { id: group.id }
       });
       expect(expiredGroup.status).toBe("EXPIRED");
-      expect(expiredGroup.expiresAt?.getTime()).toBe(group.expiresAt?.getTime());
+      expect(expiredGroup.expiresAt?.getTime()).toBe(
+        group.expiresAt?.getTime()
+      );
 
       await expect(
         reservations.acceptZeroValue({
