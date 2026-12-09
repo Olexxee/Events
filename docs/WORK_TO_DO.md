@@ -1,5 +1,16 @@
 # Work To Do — Events Platform
 
+## Active: PostgreSQL integration-test isolation and transaction hardening
+
+- [x] Require an explicit local `TEST_DATABASE_URL` for Vitest and reject remote/non-test database hosts before any integration test executes.
+- [x] Provide a disposable PostgreSQL 16 Docker Compose service and local setup instructions.
+- [x] Make CI supply the same explicit test-database variable while keeping migrations and tests on the CI PostgreSQL service.
+- [x] Remove the duplicate Vybe category-activation read while retaining the transactional shared lock; recheck provider-approval expiry when acquiring its lock.
+- [x] Add regression coverage proving inactive Vybe categories cannot receive inventory allocations.
+- [ ] Verify the full PostgreSQL integration suite, typecheck, lint, format check and build on the exact PR head before merge.
+- [ ] Keep local test data disposable; never point integration tests at the development or production Neon database.
+
+
 Updated: 2026-12-08
 
 ## Completed: Vybe inventory private evidence migrations
@@ -105,3 +116,16 @@ This is the implementation queue, not a statement that listed capabilities alrea
 ## Production verification
 
 - [ ] Run production smoke tests after deployment; verify the actual deployed backend/frontend commits and organizer API journey before marking production verification complete.
+
+## Customer ticket lifecycle hardening — active implementation
+
+**Scope:** backend PostgreSQL integration coverage for the already-merged zero-value fulfilment path. This is additive to the existing product backlog; it does not close the organizer dashboard, Vybe, event-builder, Guest Access, accessibility or production-verification work.
+
+The focused test PR adds coverage for:
+
+- Rejecting zero-value acceptance when any reservation has expired; no fulfilment command may be enqueued.
+- Concurrent customer acceptance; exactly one acceptance transition, audit event and fulfilment command per reservation group.
+- The worker-paused boundary after acceptance; the order remains `FULFILMENT_PENDING`, the fulfilment command remains pending and no ticket is issued until a worker processes it.
+- Partial fulfilment; the order must remain `PARTIALLY_FULFILLED`, preserve the successfully issued ticket, and enqueue/reconcile release of the failed reservation.
+
+**Status:** implementation committed to `test/commerce-zero-value-lifecycle-hardening`; PostgreSQL integration CI and exact-head review are pending. Do not mark these behaviours verified until the integration suite runs against PostgreSQL.

@@ -155,6 +155,30 @@ describe.skipIf(!enabled)(
       await disconnectDatabase();
     });
 
+    it("fails closed when the Vybe category is inactive", async () => {
+      await prisma.vybeCategoryActivation.update({
+        where: { category: "DRINKS" },
+        data: { isActive: false }
+      });
+
+      await expect(
+        createInventoryPool({
+          organizationId,
+          offeringId,
+          actorUserId: ownerId,
+          allocatedQuantity: 8,
+          reason: "Allocation while category is inactive",
+          mediaAssetId: await createInventoryEvidenceAsset()
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_CATEGORY_NOT_ACTIVE"
+      });
+
+      expect(
+        await prisma.vybeInventoryPool.findUnique({ where: { offeringId } })
+      ).toBeNull();
+    });
+
     it("creates an auditable provider inventory allocation", async () => {
       const pool = await createInventoryPool({
         organizationId,

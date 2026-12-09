@@ -70,7 +70,7 @@ export async function assertOfferingCanTrade(
     );
   }
   const approvalLock = await tx.$queryRaw<Array<{ id: string }>>(
-    Prisma.sql`SELECT id FROM vybe_provider_approvals WHERE id = ${approval.id}::uuid AND status = 'ACTIVE' FOR SHARE`
+    Prisma.sql`SELECT id FROM vybe_provider_approvals WHERE id = ${approval.id}::uuid AND status = 'ACTIVE' AND (expires_at IS NULL OR expires_at > NOW()) FOR SHARE`
   );
   if (approvalLock.length === 0) {
     fail(
@@ -87,16 +87,6 @@ export async function assertOfferingCanTrade(
       "VYBE_PROVIDER_INACTIVE",
       "The provider organization is no longer active",
       403
-    );
-  }
-  const activation = await tx.vybeCategoryActivation.findUnique({
-    where: { category: offering.category },
-    select: { isActive: true }
-  });
-  if (!activation?.isActive) {
-    fail(
-      "VYBE_CATEGORY_NOT_ACTIVE",
-      "This Vybe category has not passed its launch gates"
     );
   }
   const activationLock = await tx.$queryRaw<Array<{ id: string }>>(

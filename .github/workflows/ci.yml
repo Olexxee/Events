@@ -15,18 +15,19 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: postgresql://events:events@localhost:5432/events_ci
+      DATABASE_URL: postgresql://events_test:events_test@localhost:5432/events_ci
+      TEST_DATABASE_URL: postgresql://events_test:events_test@localhost:5432/events_ci
     services:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: events
-          POSTGRES_PASSWORD: events
+          POSTGRES_USER: events_test
+          POSTGRES_PASSWORD: events_test
           POSTGRES_DB: events_ci
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U events -d events_ci"
+          --health-cmd "pg_isready -U events_test -d events_ci"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5

@@ -554,6 +554,356 @@ describe.skipIf(!enabled)(
       expect(terminalHold.status).toBe("EXPIRED");
     });
 
+    it("does not accept a zero-value order after any reservation has expired", async () => {
+      const freeTicketType = await createTicketType({
+        eventId,
+        actorUserId: ownerId,
+        name: "Expired Complimentary Admission",
+        description: "Zero-value admission with an expired hold",
+        priceMinor: "0",
+        currency: "NGN",
+        benefits: [],
+        capacity: 20,
+        minPerOrder: 1,
+        maxPerOrder: 10,
+        transferable: false
+      });
+      const order = await createIntent([
+        {
+          domain: "TICKETING",
+          eventId,
+          ticketTypeId: freeTicketType.id,
+          quantity: 1
+        }
+      ]);
+      await reservations.initiateReservations({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
+      await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
+      const group = await prisma.commerceReservationGroup.findFirstOrThrow({
+        where: { orderId: order.id }
+      });
+      const holdId = group.sourceHoldReference;
+      expect(holdId).toBeTruthy();
+
+      // Expire the source hold through Ticketing's lifecycle. Commerce's
+      // reservation-group expiry is an immutable snapshot and must not be
+      // rewritten by this test.
+      await prisma.ticketHold.update({
+        where: { id: holdId! },
+        data: { expiresAt: new Date(Date.now() - 1000) }
+      });
+      const sweep = await expireTicketHolds(10, eventId);
+      expect(sweep.expired).toBe(1);
+
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const message = await prisma.outboxMessage.findUnique({
+          where: { deduplicationKey: `ticket-hold.terminal:${holdId}` },
+          select: { processedAt: true }
+        });
+        if (message?.processedAt) break;
+        await processTicketHoldExpiryEvents({ batchSize: 100 });
+      }
+      const expiryMessage = await prisma.outboxMessage.findUniqueOrThrow({
+        where: { deduplicationKey: `ticket-hold.terminal:${holdId}` },
+        select: { processedAt: true }
+      });
+      expect(expiryMessage.processedAt).not.toBeNull();
+
+      const expiredGroup =
+        await prisma.commerceReservationGroup.findUniqueOrThrow({
+          where: { id: group.id }
+        });
+      expect(expiredGroup.status).toBe("EXPIRED");
+      expect(expiredGroup.expiresAt?.getTime()).toBe(
+        group.expiresAt?.getTime()
+      );
+
+      await expect(
+        reservations.acceptZeroValue({
+          orderId: order.id,
+          customerUserId: customerId,
+          requestId: null
+        })
+      ).rejects.toMatchObject({
+        code: "ORDER_NOT_ACCEPTABLE",
+        statusCode: 409
+      });
+      expect(
+        await prisma.commerceSagaCommand.count({
+          where: { orderId: order.id, commandType: "FULFIL" }
+        })
+      ).toBe(0);
+      expect(
+        await prisma.commerceOrder.findUniqueOrThrow({
+          where: { id: order.id },
+          select: { status: true }
+        })
+      ).toMatchObject({ status: "EXPIRED" });
+    });
+
+    it("serializes concurrent zero-value acceptance into one fulfilment command per reservation group", async () => {
+      const freeTicketType = await createTicketType({
+        eventId,
+        actorUserId: ownerId,
+        name: "Concurrent Complimentary Admission",
+        description: "Zero-value admission for concurrent acceptance",
+        priceMinor: "0",
+        currency: "NGN",
+        benefits: [],
+        capacity: 20,
+        minPerOrder: 1,
+        maxPerOrder: 10,
+        transferable: false
+      });
+      const order = await createIntent([
+        {
+          domain: "TICKETING",
+          eventId,
+          ticketTypeId: freeTicketType.id,
+          quantity: 1
+        }
+      ]);
+      await reservations.initiateReservations({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
+      await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
+
+      const [first, replay] = await Promise.all([
+        reservations.acceptZeroValue({
+          orderId: order.id,
+          customerUserId: customerId,
+          requestId: crypto.randomUUID()
+        }),
+        reservations.acceptZeroValue({
+          orderId: order.id,
+          customerUserId: customerId,
+          requestId: crypto.randomUUID()
+        })
+      ]);
+      expect(first.order.status).toBe("FULFILMENT_PENDING");
+      expect(replay.order.status).toBe("FULFILMENT_PENDING");
+      expect(
+        await prisma.commerceSagaCommand.count({
+          where: { orderId: order.id, commandType: "FULFIL" }
+        })
+      ).toBe(1);
+      expect(
+        await prisma.commerceOrderTransition.count({
+          where: {
+            orderId: order.id,
+            reasonCode: "CUSTOMER_ACCEPTED_ZERO_VALUE_ORDER"
+          }
+        })
+      ).toBe(1);
+      expect(
+        await prisma.auditLog.count({
+          where: {
+            action: "commerce.zero_value_order.accepted",
+            resourceId: order.id
+          }
+        })
+      ).toBe(1);
+    });
+
+    it("keeps an accepted order pending with no issued tickets until the fulfilment worker processes its command", async () => {
+      const freeTicketType = await createTicketType({
+        eventId,
+        actorUserId: ownerId,
+        name: "Queued Complimentary Admission",
+        description: "Zero-value admission awaiting worker processing",
+        priceMinor: "0",
+        currency: "NGN",
+        benefits: [],
+        capacity: 20,
+        minPerOrder: 1,
+        maxPerOrder: 10,
+        transferable: false
+      });
+      const order = await createIntent([
+        {
+          domain: "TICKETING",
+          eventId,
+          ticketTypeId: freeTicketType.id,
+          quantity: 2
+        }
+      ]);
+      await reservations.initiateReservations({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
+      await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
+      const accepted = await reservations.acceptZeroValue({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
+
+      expect(accepted.order.status).toBe("FULFILMENT_PENDING");
+      expect(
+        await prisma.commerceSagaCommand.count({
+          where: {
+            orderId: order.id,
+            commandType: "FULFIL",
+            status: "PENDING"
+          }
+        })
+      ).toBe(1);
+      expect(
+        await prisma.issuedTicket.count({
+          where: { commerceOrderReference: order.id }
+        })
+      ).toBe(0);
+      expect(
+        await prisma.commerceOrder.findUniqueOrThrow({
+          where: { id: order.id },
+          select: { status: true }
+        })
+      ).toMatchObject({ status: "FULFILMENT_PENDING" });
+    });
+
+    it("records partial fulfilment and expires the reservation that could not be issued", async () => {
+      const secondEvent = await createAdditionalEvent();
+      const freeTicketTypes = await Promise.all([
+        createTicketType({
+          eventId,
+          actorUserId: ownerId,
+          name: "Partial Fulfilment Admission A",
+          description: "Zero-value admission for partial fulfilment",
+          priceMinor: "0",
+          currency: "NGN",
+          benefits: [],
+          capacity: 20,
+          minPerOrder: 1,
+          maxPerOrder: 10,
+          transferable: false
+        }),
+        createTicketType({
+          eventId: secondEvent.eventId,
+          actorUserId: ownerId,
+          name: "Partial Fulfilment Admission B",
+          description: "Zero-value admission for partial fulfilment",
+          priceMinor: "0",
+          currency: "NGN",
+          benefits: [],
+          capacity: 20,
+          minPerOrder: 1,
+          maxPerOrder: 10,
+          transferable: false
+        })
+      ]);
+      const order = await createIntent([
+        {
+          domain: "TICKETING",
+          eventId,
+          ticketTypeId: freeTicketTypes[0].id,
+          quantity: 1
+        },
+        {
+          domain: "TICKETING",
+          eventId: secondEvent.eventId,
+          ticketTypeId: freeTicketTypes[1].id,
+          quantity: 1
+        }
+      ]);
+      await reservations.initiateReservations({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
+      const reserveResult = await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
+      expect(reserveResult.failed).toBe(0);
+
+      await reservations.acceptZeroValue({
+        orderId: order.id,
+        customerUserId: customerId,
+        requestId: null
+      });
+      const fulfilCommands = await prisma.commerceSagaCommand.findMany({
+        where: { orderId: order.id, commandType: "FULFIL" },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }]
+      });
+      expect(fulfilCommands).toHaveLength(2);
+      const failedCommand = fulfilCommands[1]!;
+      const failedGroup =
+        await prisma.commerceReservationGroup.findUniqueOrThrow({
+          where: { id: failedCommand.reservationGroupId! }
+        });
+      const expiredAt = new Date(Date.now() - 1000);
+      await prisma.ticketHold.update({
+        where: { id: failedGroup.sourceHoldReference! },
+        data: { expiresAt: expiredAt }
+      });
+      await prisma.commerceSagaCommand.update({
+        where: { id: failedCommand.id },
+        data: {
+          attempts: failedCommand.maxAttempts - 1,
+          availableAt: new Date(Date.now() + 60_000)
+        }
+      });
+
+      const firstFulfilment = await processCommerceReservationBatch({
+        batchSize: 1,
+        orderId: order.id
+      });
+      expect(firstFulfilment.completed).toBe(1);
+      await prisma.commerceSagaCommand.update({
+        where: { id: failedCommand.id },
+        data: { availableAt: new Date(Date.now() - 1000) }
+      });
+      const failedFulfilment = await processCommerceReservationBatch({
+        batchSize: 1,
+        orderId: order.id
+      });
+      expect(failedFulfilment.failed).toBe(1);
+
+      const partiallyFulfilled = await prisma.commerceOrder.findUniqueOrThrow({
+        where: { id: order.id },
+        include: { reservationGroups: true, items: true }
+      });
+      expect(partiallyFulfilled.status).toBe("PARTIALLY_FULFILLED");
+      expect(
+        partiallyFulfilled.reservationGroups.map((group) => group.status).sort()
+      ).toEqual(["CONSUMED", "FAILED"]);
+      expect(
+        partiallyFulfilled.items.map((item) => item.status).sort()
+      ).toEqual(["FAILED", "FULFILLED"]);
+      expect(
+        await prisma.issuedTicket.count({
+          where: { commerceOrderReference: order.id }
+        })
+      ).toBe(1);
+
+      const releaseResult = await processCommerceReservationBatch({
+        batchSize: 10,
+        orderId: order.id
+      });
+      expect(releaseResult.failed).toBe(0);
+      expect(
+        await prisma.ticketHold.findUniqueOrThrow({
+          where: { id: failedGroup.sourceHoldReference! },
+          select: { status: true }
+        })
+      ).toMatchObject({ status: "EXPIRED" });
+    });
+
     it("accepts and fulfils a zero-value order without persisting ticket credentials", async () => {
       const freeTicketType = await createTicketType({
         eventId,
