@@ -33,7 +33,10 @@ describe.skipIf(!enabled)(
 
     beforeEach(async () => {
       const owner = await prisma.user.create({
-        data: { email: `reservation-owner-${crypto.randomUUID()}@events.test`, emailVerifiedAt: new Date() }
+        data: {
+          email: `reservation-owner-${crypto.randomUUID()}@events.test`,
+          emailVerifiedAt: new Date()
+        }
       });
       const customer = await prisma.user.create({
         data: {
