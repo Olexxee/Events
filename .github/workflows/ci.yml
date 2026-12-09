@@ -46,10 +46,6 @@ jobs:
         run: npm run prisma:migrate:deploy
       - run: npm run typecheck
       - run: npm run lint
-      - name: Diagnose Prettier output
-        run: |
-          npx prettier --write tests/setup-env.ts tests/commerce-reservations.integration.test.ts
-          git diff -- tests/setup-env.ts tests/commerce-reservations.integration.test.ts
       - run: npm run format:check
       - run: npm test
       - run: npm run build
