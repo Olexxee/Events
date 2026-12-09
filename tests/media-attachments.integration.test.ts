@@ -28,7 +28,10 @@ describe.skipIf(!enabled)("Domain media attachment integration", () => {
 
   beforeEach(async () => {
     const owner = await prisma.user.create({
-      data: { email: `media-owner-${crypto.randomUUID()}@events.test`, emailVerifiedAt: new Date() }
+      data: {
+        email: `media-owner-${crypto.randomUUID()}@events.test`,
+        emailVerifiedAt: new Date()
+      }
     });
     ownerId = owner.id;
 
