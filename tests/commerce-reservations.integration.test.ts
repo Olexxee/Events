@@ -725,7 +725,11 @@ describe.skipIf(!enabled)(
       expect(accepted.order.status).toBe("FULFILMENT_PENDING");
       expect(
         await prisma.commerceSagaCommand.count({
-          where: { orderId: order.id, commandType: "FULFIL", status: "PENDING" }
+          where: {
+            orderId: order.id,
+            commandType: "FULFIL",
+            status: "PENDING"
+          }
         })
       ).toBe(1);
       expect(
