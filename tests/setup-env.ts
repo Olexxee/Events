@@ -10,13 +10,20 @@ if (process.env.NODE_ENV === "test") {
   try {
     parsedTestDatabaseUrl = new URL(testDatabaseUrl);
   } catch {
-    throw new Error("TEST_DATABASE_URL must be a valid PostgreSQL connection URL.");
+    throw new Error(
+      "TEST_DATABASE_URL must be a valid PostgreSQL connection URL."
+    );
   }
 
   const databaseName = decodeURIComponent(
     parsedTestDatabaseUrl.pathname.slice(1)
   );
-  const allowedHosts = new Set(["localhost", "127.0.0.1", "::1", "postgres"]);
+  const allowedHosts = new Set([
+    "localhost",
+    "127.0.0.1",
+    "::1",
+    "postgres"
+  ]);
   const allowedDatabaseName = /(?:_test|_ci)$/.test(databaseName);
 
   if (
