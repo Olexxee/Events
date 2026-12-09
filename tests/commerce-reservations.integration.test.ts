@@ -588,10 +588,17 @@ describe.skipIf(!enabled)(
       const group = await prisma.commerceReservationGroup.findFirstOrThrow({
         where: { orderId: order.id }
       });
-      await prisma.ticketHold.update({
-        where: { id: group.sourceHoldReference! },
-        data: { expiresAt: new Date(Date.now() - 1000) }
-      });
+      const expiredAt = new Date(Date.now() - 1000);
+      await prisma.$transaction([
+        prisma.ticketHold.update({
+          where: { id: group.sourceHoldReference! },
+          data: { expiresAt: expiredAt }
+        }),
+        prisma.commerceReservationGroup.update({
+          where: { id: group.id },
+          data: { expiresAt: expiredAt }
+        })
+      ]);
 
       await expect(
         reservations.acceptZeroValue({
@@ -745,7 +752,7 @@ describe.skipIf(!enabled)(
       ).toMatchObject({ status: "FULFILMENT_PENDING" });
     });
 
-    it("records partial fulfilment and releases the reservation that could not be issued", async () => {
+    it("records partial fulfilment and expires the reservation that could not be issued", async () => {
       const secondEvent = await createAdditionalEvent();
       const freeTicketTypes = await Promise.all([
         createTicketType({
@@ -815,10 +822,15 @@ describe.skipIf(!enabled)(
         await prisma.commerceReservationGroup.findUniqueOrThrow({
           where: { id: failedCommand.reservationGroupId! }
         });
+      const expiredAt = new Date(Date.now() - 1000);
+      await prisma.ticketHold.update({
+        where: { id: failedGroup.sourceHoldReference! },
+        data: { expiresAt: expiredAt }
+      });
       await prisma.commerceSagaCommand.update({
         where: { id: failedCommand.id },
         data: {
-          payload: {},
+          attempts: failedCommand.maxAttempts - 1,
           availableAt: new Date(Date.now() + 60_000)
         }
       });
@@ -836,7 +848,7 @@ describe.skipIf(!enabled)(
         batchSize: 1,
         orderId: order.id
       });
-      expect(failedFulfilment.completed).toBe(1);
+      expect(failedFulfilment.failed).toBe(1);
 
       const partiallyFulfilled = await prisma.commerceOrder.findUniqueOrThrow({
         where: { id: order.id },
@@ -865,7 +877,7 @@ describe.skipIf(!enabled)(
           where: { id: failedGroup.sourceHoldReference! },
           select: { status: true }
         })
-      ).toMatchObject({ status: "RELEASED" });
+      ).toMatchObject({ status: "EXPIRED" });
     });
 
     it("accepts and fulfils a zero-value order without persisting ticket credentials", async () => {
