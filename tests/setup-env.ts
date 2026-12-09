@@ -22,7 +22,7 @@ if (process.env.NODE_ENV === "test") {
     "localhost",
     "127.0.0.1",
     "::1",
-    "postgres"
+    "postgres",
   ]);
   const allowedDatabaseName = /(?:_test|_ci)$/.test(databaseName);
 
