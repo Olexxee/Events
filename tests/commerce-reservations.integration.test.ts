@@ -589,16 +589,13 @@ describe.skipIf(!enabled)(
         where: { orderId: order.id }
       });
       const expiredAt = new Date(Date.now() - 1000);
-      await prisma.$transaction([
-        prisma.ticketHold.update({
-          where: { id: group.sourceHoldReference! },
-          data: { expiresAt: expiredAt }
-        }),
-        prisma.commerceReservationGroup.update({
-          where: { id: group.id },
-          data: { expiresAt: expiredAt }
-        })
-      ]);
+      // Ticketing hold expiry is immutable after creation. The acceptance
+      // invariant is evaluated against the Commerce reservation group's expiry,
+      // so expire that snapshot without mutating the source hold.
+      await prisma.commerceReservationGroup.update({
+        where: { id: group.id },
+        data: { expiresAt: expiredAt }
+      });
 
       await expect(
         reservations.acceptZeroValue({
