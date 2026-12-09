@@ -615,7 +615,8 @@ describe.skipIf(!enabled)(
       });
       expect(expiryMessage.processedAt).not.toBeNull();
 
-      const expiredGroup = await prisma.commerceReservationGroup.findUniqueOrThrow({
+      const expiredGroup =
+        await prisma.commerceReservationGroup.findUniqueOrThrow({
         where: { id: group.id }
       });
       expect(expiredGroup.status).toBe("EXPIRED");
