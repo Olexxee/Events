@@ -14,7 +14,7 @@ if (process.env.NODE_ENV === "test") {
   }
 
   const databaseName = decodeURIComponent(
-    parsedTestDatabaseUrl.pathname.replace(/^\\/+/, "")
+    parsedTestDatabaseUrl.pathname.slice(1)
   );
   const allowedHosts = new Set(["localhost", "127.0.0.1", "::1", "postgres"]);
   const allowedDatabaseName = /(?:_test|_ci)$/.test(databaseName);
