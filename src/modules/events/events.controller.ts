@@ -52,6 +52,17 @@ export const updateEventController: RequestHandler = async (req, res, next) => {
     return next(error);
   }
 };
+export const eventPublishReadinessController: RequestHandler = async (req, res, next) => {
+  try {
+    const id = getValidatedRequest<{ params: { id: string } }>(res).params.id;
+    return successResponse(res, {
+      readiness: await service.getEventPublishReadiness(id, actor(req))
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 export const publishEventController: RequestHandler = async (
   req,
   res,
