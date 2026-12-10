@@ -498,6 +498,25 @@ export async function activateCategory(input: {
   });
 }
 
+export function isPublicOfferingVisibleForEventAssociation(
+  content: Record<string, unknown>,
+  eventId?: string
+) {
+  const association = content.eventAssociation;
+  const linkedEventId =
+    typeof content.eventId === "string" ? content.eventId : undefined;
+
+  if (eventId) {
+    return (
+      (association === "EVENT_SPECIFIC" ||
+        association === "EVENT_ASSOCIATED") &&
+      linkedEventId === eventId
+    );
+  }
+
+  return association === "PROVIDER_WIDE" || association === "EVENT_ASSOCIATED";
+}
+
 function localCalendarDate(date: Date, timezone: string) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", {
@@ -517,6 +536,7 @@ export async function listPublicOfferings(input: {
   category?: VybeCategory;
   city?: string;
   state?: string;
+  eventId?: string;
 }) {
   const prisma = getPrismaClient();
   const active = await prisma.vybeCategoryActivation.findMany({
@@ -527,6 +547,18 @@ export async function listPublicOfferings(input: {
     .map((item) => item.category)
     .filter((category) => !input.category || category === input.category);
   if (activeCategories.length === 0) return [];
+  if (input.eventId) {
+    const event = await prisma.event.findFirst({
+      where: {
+        id: input.eventId,
+        status: "PUBLISHED",
+        visibility: "PUBLIC",
+        moderationStatus: "CLEAR"
+      },
+      select: { id: true }
+    });
+    if (!event) return [];
+  }
   const now = new Date();
   const earliestRelevantNight = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1)
@@ -638,6 +670,8 @@ export async function listPublicOfferings(input: {
       if (!hasFutureSupply) return [];
     }
     const content = version.content as Record<string, unknown>;
+    if (!isPublicOfferingVisibleForEventAssociation(content, input.eventId))
+      return [];
     const publicContent = Object.fromEntries(
       Object.entries(content).filter(([key]) => key !== "mediaRefs")
     );

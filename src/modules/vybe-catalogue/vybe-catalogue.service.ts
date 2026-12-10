@@ -51,7 +51,10 @@ export function setVybeCategoryActivation(input: {
   return activateCategory(input);
 }
 
-export async function discoverVybeOffering(input: { id: string }) {
+export async function discoverVybeOffering(input: {
+  id: string;
+  eventId?: string;
+}) {
   const offerings = await listPublicOfferings(input);
   return offerings[0] ?? null;
 }
@@ -60,6 +63,7 @@ export function discoverVybeOfferings(input: {
   category?: VybeCategory;
   city?: string;
   state?: string;
+  eventId?: string;
 }) {
   return listPublicOfferings(input);
 }

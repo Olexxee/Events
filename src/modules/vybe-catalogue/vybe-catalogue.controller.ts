@@ -129,7 +129,13 @@ export const getVybeCatalogueOfferingController: RequestHandler = async (
 ) => {
   try {
     const { id } = getValidatedRequest<IdParams>(res).params;
-    const offering = await discoverVybeOffering({ id });
+    const { eventId } = getValidatedRequest<{
+      query: { eventId?: string };
+    }>(res).query;
+    const offering = await discoverVybeOffering({
+      id,
+      ...(eventId ? { eventId } : {})
+    });
     if (!offering) {
       throw new AppError(
         "VYBE_OFFERING_NOT_FOUND",
@@ -154,6 +160,7 @@ export const listVybeCatalogueController: RequestHandler = async (
         category?: VybeCategory;
         city?: string;
         state?: string;
+        eventId?: string;
       };
     }>(res).query;
     const offerings = await discoverVybeOfferings(query);
