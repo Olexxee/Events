@@ -15,9 +15,7 @@ import {
 } from "../src/modules/vybe-time-slots/vybe-time-slots.validators.js";
 
 describe("request validation middleware", () => {
-  it(
-    "accepts public event discovery GET requests without a body",
-    async () => {
+  it("accepts public event discovery GET requests without a body", async () => {
       const app = express();
       app.use(express.json());
       app.get(
@@ -76,9 +74,7 @@ describe("request validation middleware", () => {
     }
   );
 
-  it(
-    "accepts public event detail GET requests without a body",
-    async () => {
+  it("accepts public event detail GET requests without a body", async () => {
       const app = express();
       app.use(express.json());
       app.get(
