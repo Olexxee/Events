@@ -1,6 +1,7 @@
 import type { EventStatus, Prisma } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
+import { getOrganizerAuthorizationState } from "../organizers/organizer-authorization.db.js";
 
 const eventInclude = {
   category: { select: { id: true, slug: true, name: true } },
@@ -306,11 +307,11 @@ export async function publishDraft(eventId: string, actorUserId: string) {
         "Only draft events can be published",
         409
       );
-    const approval = await tx.organizerApplication.findFirst({
-      where: { organizationId: event.organizationId, status: "APPROVED" },
-      select: { id: true }
-    });
-    if (!approval)
+    const authorization = await getOrganizerAuthorizationState(
+      tx,
+      event.organizationId
+    );
+    if (authorization?.status !== "APPROVED")
       throw new AppError(
         "ORGANIZER_APPROVAL_REQUIRED",
         "The organization must have an approved organizer application before publishing",
