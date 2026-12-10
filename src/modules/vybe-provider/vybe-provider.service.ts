@@ -22,7 +22,10 @@ export async function getMyVybeProviderApplications(userId: string) {
   return listMyProviderApplications(userId);
 }
 
-export async function getVybeProviderApplicationQueue(input: { limit: number; cursor?: string }) {
+export async function getVybeProviderApplicationQueue(input: {
+  limit: number;
+  cursor?: string;
+}) {
   return listProviderApplications(input);
 }
 
