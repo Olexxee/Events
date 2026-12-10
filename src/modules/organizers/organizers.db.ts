@@ -184,6 +184,27 @@ export async function decideOrganizerApplication(input: {
   const prisma = getPrismaClient();
 
   return prisma.$transaction(async (tx) => {
+    const existing = await tx.organizerApplication.findUnique({
+      where: { id: input.applicationId },
+      select: { id: true, applicantUserId: true }
+    });
+
+    if (!existing) {
+      throw new AppError(
+        "ORGANIZER_APPLICATION_NOT_FOUND",
+        "Organizer application was not found",
+        404
+      );
+    }
+
+    if (existing.applicantUserId === input.reviewerUserId) {
+      throw new AppError(
+        "ORGANIZER_APPLICATION_SELF_REVIEW_FORBIDDEN",
+        "Applicants cannot review their own organizer application",
+        403
+      );
+    }
+
     const changed = await tx.organizerApplication.updateMany({
       where: {
         id: input.applicationId,
