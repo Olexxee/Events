@@ -2,9 +2,6 @@ name: Remote Prettier Repair
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - fix/managed-events-cursor-pagination
 
 permissions:
   contents: write
