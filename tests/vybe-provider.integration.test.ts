@@ -609,6 +609,14 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
       submission.applications.every((item) => item.locations.length === 1)
     ).toBe(true);
     expect(
+      submission.applications.find((item) => item.category === "DRINKS")
+        ?.locations[0]
+    ).toMatchObject({ city: "Lagos", state: "Lagos", country: "Nigeria" });
+    expect(
+      submission.applications.find((item) => item.category === "TABLES_LOUNGES")
+        ?.locations[0]
+    ).toMatchObject({ city: "Abuja", state: "FCT", country: "Nigeria" });
+    expect(
       await prisma.vybeProviderApplication.count({
         where: {
           organizationId: organization.id,
