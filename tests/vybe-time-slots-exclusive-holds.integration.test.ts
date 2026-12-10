@@ -213,7 +213,12 @@ describe.skipIf(!enabled)(
         });
       }
 
-      return { userId: user.id, offeringId: offering.id, resources, createOccurrence };
+      return {
+        userId: user.id,
+        offeringId: offering.id,
+        resources,
+        createOccurrence
+      };
     }
 
 
