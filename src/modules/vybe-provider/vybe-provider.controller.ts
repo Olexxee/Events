@@ -51,11 +51,11 @@ type SubmitApplicationBody =
         category: ProviderCategory;
         serviceDescription: string;
         supplyAuthorityStatement: string;
+        locations: { city: string; state: string; country: string }[];
         evidence?: ProviderEvidenceInput[];
       }[];
       supplyAuthorityAttested: true;
       termsAccepted: true;
-      locations: { city: string; state: string; country: string }[];
     };
 
 type ReviewApplicationBody = {
