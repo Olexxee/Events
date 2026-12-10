@@ -34,7 +34,8 @@ describe.skipIf(!enabled)("Ticketing management integration", () => {
   beforeEach(async () => {
     const owner = await prisma.user.create({
       data: {
-        email: `ticket-management-owner-${crypto.randomUUID()}@events.test`
+        email: `ticket-management-owner-${crypto.randomUUID()}@events.test`,
+        emailVerifiedAt: new Date()
       }
     });
     const member = await prisma.user.create({

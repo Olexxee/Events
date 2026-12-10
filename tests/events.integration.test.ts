@@ -11,6 +11,7 @@ import {
   listPublicEvents,
   publishDraft
 } from "../src/modules/events/events.db.js";
+import { submitOrganizerApplication } from "../src/modules/organizers/organizers.db.js";
 import {
   submitRequest,
   listRequests,
@@ -36,7 +37,10 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
 
   beforeEach(async () => {
     const owner = await prisma.user.create({
-      data: { email: `owner-${crypto.randomUUID()}@events.test` }
+      data: {
+        email: `owner-${crypto.randomUUID()}@events.test`,
+        emailVerifiedAt: new Date()
+      }
     });
     const member = await prisma.user.create({
       data: { email: `member-${crypto.randomUUID()}@events.test` }
@@ -104,6 +108,97 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
       }
     });
   }
+
+  it("requires verified email before organizer application submission", async () => {
+    await prisma.user.update({
+      where: { id: ownerId },
+      data: { emailVerifiedAt: null }
+    });
+
+    await expect(
+      submitOrganizerApplication({
+        organizationId,
+        applicantUserId: ownerId,
+        applicationMessage: "We organize recurring community events."
+      })
+    ).rejects.toMatchObject({
+      code: "EMAIL_VERIFICATION_REQUIRED",
+      statusCode: 403
+    });
+    expect(
+      await prisma.organizerApplication.count({ where: { organizationId } })
+    ).toBe(0);
+
+    await prisma.user.update({
+      where: { id: ownerId },
+      data: { emailVerifiedAt: new Date() }
+    });
+    const application = await submitOrganizerApplication({
+      organizationId,
+      applicantUserId: ownerId,
+      applicationMessage: "We organize recurring community events."
+    });
+    expect(application.status).toBe("SUBMITTED");
+  });
+
+  it("requires verified email before publishing even when organizer approval exists", async () => {
+    const draft = await createDraftEvent("unverified-publish");
+    await prisma.organizerApplication.create({
+      data: {
+        organizationId,
+        applicantUserId: ownerId,
+        status: "APPROVED",
+        applicationMessage: "Approved integration fixture",
+        decisionReason: "Integration fixture approval",
+        reviewedAt: new Date(),
+        reviewedByUserId: ownerId
+      }
+    });
+    await prisma.user.update({
+      where: { id: ownerId },
+      data: { emailVerifiedAt: null }
+    });
+
+    await expect(publishDraft(draft.id, ownerId)).rejects.toMatchObject({
+      code: "EMAIL_VERIFICATION_REQUIRED",
+      statusCode: 403
+    });
+    expect(
+      await prisma.event.findUniqueOrThrow({ where: { id: draft.id } })
+    ).toMatchObject({ status: "DRAFT", publishedAt: null });
+  });
+
+  it("blocks publishing for suspended and revoked organizer applications", async () => {
+    const draft = await createDraftEvent("restricted-organizer");
+    const application = await prisma.organizerApplication.create({
+      data: {
+        organizationId,
+        applicantUserId: ownerId,
+        status: "SUSPENDED",
+        applicationMessage: "Restricted integration fixture",
+        decisionReason: "Integration fixture restriction",
+        reviewedAt: new Date(),
+        reviewedByUserId: ownerId
+      }
+    });
+
+    await expect(publishDraft(draft.id, ownerId)).rejects.toMatchObject({
+      code: "ORGANIZER_APPROVAL_REQUIRED",
+      statusCode: 403
+    });
+
+    await prisma.organizerApplication.update({
+      where: { id: application.id },
+      data: { status: "REVOKED" }
+    });
+    await expect(publishDraft(draft.id, ownerId)).rejects.toMatchObject({
+      code: "ORGANIZER_APPROVAL_REQUIRED",
+      statusCode: 403
+    });
+    expect(
+      await prisma.event.findUniqueOrThrow({ where: { id: draft.id } })
+    ).toMatchObject({ status: "DRAFT", publishedAt: null });
+  });
 
   it("persists drafts, revisions and private venue data while keeping public serialization restricted", async () => {
     const draft = await createDraftEvent();
