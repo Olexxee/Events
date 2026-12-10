@@ -1,0 +1,36 @@
+name: Temporary PR formatter
+
+on:
+  push:
+    branches:
+      - feat/vybe-event-discovery-visibility
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/vybe-event-discovery-visibility
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
+      - name: Format the visibility integration test
+        run: npx prettier --write tests/vybe-catalogue-visibility.integration.test.ts
+      - name: Commit formatter output
+        run: |
+          if git diff --quiet; then
+            echo "No formatting changes were produced."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/vybe-catalogue-visibility.integration.test.ts
+          git commit -m "style(vybe): format visibility integration test"
+          git push origin HEAD:feat/vybe-event-discovery-visibility
