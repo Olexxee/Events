@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import request from "supertest";
+import { createApp } from "../src/app.js";
 import {
   connectDatabase,
   disconnectDatabase,
@@ -31,6 +33,37 @@ describe.skipIf(!enabled)(
         data: { email: `identity-${crypto.randomUUID()}@events.test` }
       });
     }
+
+    it("returns server-derived platform roles and effective permissions from the authenticated identity endpoint", async () => {
+      const user = await createUser();
+      await prisma.platformRoleAssignment.createMany({
+        data: [
+          { userId: user.id, role: "SUPPORT" },
+          { userId: user.id, role: "PLATFORM_ADMIN" }
+        ]
+      });
+      const session = await createSession({ userId: user.id });
+      const app = createApp();
+
+      const response = await request(app)
+        .get("/api/v1/auth/me")
+        .set("Authorization", `Bearer ${session.accessToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.user.platformRoles).toEqual(
+        expect.arrayContaining(["SUPPORT", "PLATFORM_ADMIN"])
+      );
+      expect(response.body.data.user.permissions).toEqual(
+        expect.arrayContaining([
+          "platform:support:read",
+          "platform:admin:read",
+          "platform:organizers:review"
+        ])
+      );
+      expect(response.body.data.user.permissions).not.toContain(
+        "platform:roles:manage"
+      );
+    });
 
     it("consumes email verification tokens exactly once under concurrent requests", async () => {
       const user = await createUser();
