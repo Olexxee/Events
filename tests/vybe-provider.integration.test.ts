@@ -561,6 +561,7 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
       })
     ).rejects.toMatchObject({ code: "VYBE_PROVIDER_EVIDENCE_REVIEW_REQUIRED" });
   });
+
   it("submits up to three distinct categories as one atomic application group", async () => {
     const { user, organization } = await createApplicant();
     const submission = await submitProviderApplications({
@@ -570,17 +571,20 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
         {
           category: "DINING",
           serviceDescription: "We operate a restaurant and private dining service.",
-          supplyAuthorityStatement: "Our organization owns and operates the dining business."
+          supplyAuthorityStatement:
+            "Our organization owns and operates the dining business."
         },
         {
           category: "DRINKS",
           serviceDescription: "We provide managed beverage and bar service.",
-          supplyAuthorityStatement: "Our organization is authorized to operate the beverage service."
+          supplyAuthorityStatement:
+            "Our organization is authorized to operate the beverage service."
         },
         {
           category: "TABLES_LOUNGES",
           serviceDescription: "We manage reserved tables and lounge experiences.",
-          supplyAuthorityStatement: "Our organization controls and supplies the lounge inventory."
+          supplyAuthorityStatement:
+            "Our organization controls and supplies the lounge inventory."
         }
       ],
       supplyAuthorityAttested: true,
@@ -589,22 +593,36 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
     });
 
     expect(submission.applications).toHaveLength(3);
-    expect(new Set(submission.applications.map((item) => item.category)).size).toBe(3);
-    expect(submission.applications.every((item) => item.applicationGroupId === submission.applicationGroupId)).toBe(true);
-    expect(submission.applications.every((item) => item.locations.length === 1)).toBe(true);
-    expect(await prisma.vybeProviderApplication.count({
-      where: { organizationId: organization.id, applicationGroupId: submission.applicationGroupId }
-    })).toBe(3);
+    expect(
+      new Set(submission.applications.map((item) => item.category)).size
+    ).toBe(3);
+    expect(
+      submission.applications.every(
+        (item) => item.applicationGroupId === submission.applicationGroupId
+      )
+    ).toBe(true);
+    expect(
+      submission.applications.every((item) => item.locations.length === 1)
+    ).toBe(true);
+    expect(
+      await prisma.vybeProviderApplication.count({
+        where: {
+          organizationId: organization.id,
+          applicationGroupId: submission.applicationGroupId
+        }
+      })
+    ).toBe(3);
   });
 
   it("rolls back every category when one selected category already has an open application", async () => {
     const { user, organization } = await createApplicant();
     await submit(user.id, organization.id);
 
-    await expect(submitProviderApplications({
-      organizationId: organization.id,
-      applicantUserId: user.id,
-      categories: [
+    await expect(
+      submitProviderApplications({
+        organizationId: organization.id,
+        applicantUserId: user.id,
+        categories: [
         {
           category: "ACCOMMODATION",
           serviceDescription: "We operate serviced apartments for short stays.",
@@ -615,15 +633,19 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
           serviceDescription: "We operate a restaurant and private dining service.",
           supplyAuthorityStatement: "Our organization owns and operates the dining business."
         }
-      ],
-      supplyAuthorityAttested: true,
-      termsAccepted: true,
-      locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }]
-    })).rejects.toMatchObject({ code: "VYBE_PROVIDER_APPLICATION_ALREADY_OPEN" });
+        ],
+        supplyAuthorityAttested: true,
+        termsAccepted: true,
+        locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }]
+      })
+    ).rejects.toMatchObject({
+      code: "VYBE_PROVIDER_APPLICATION_ALREADY_OPEN"
+    });
 
-    expect(await prisma.vybeProviderApplication.count({
-      where: { organizationId: organization.id, category: "DINING" }
-    })).toBe(0);
+    expect(
+      await prisma.vybeProviderApplication.count({
+        where: { organizationId: organization.id, category: "DINING" }
+      })
+    ).toBe(0);
   });
-
 });
