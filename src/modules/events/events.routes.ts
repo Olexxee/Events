@@ -6,6 +6,7 @@ import {
   categoriesController,
   createEventController,
   discoverEventsController,
+  eventPublishReadinessController,
   managedEventController,
   managedEventsController,
   publicEventController,
@@ -50,6 +51,13 @@ eventsRouter.get(
   requireAuthenticated,
   validateRequest(eventIdSchema),
   managedEventController
+);
+eventsRouter.get(
+  "/managed/events/:id/publish-readiness",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(eventIdSchema),
+  eventPublishReadinessController
 );
 eventsRouter.put(
   "/managed/events/:id",
