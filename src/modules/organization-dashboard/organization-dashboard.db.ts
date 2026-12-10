@@ -46,36 +46,36 @@ export async function getOrganizationDashboard(input: {
       publishedCount,
       upcomingCount
     ] = await Promise.all([
-        tx.user.findUnique({
+      tx.user.findUnique({
           where: { id: input.userId },
           select: { emailVerifiedAt: true }
         }),
-        tx.organizerApplication.findFirst({
+      tx.organizerApplication.findFirst({
           where: { organizationId: input.organizationId },
           orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
           select: { status: true, submittedAt: true, reviewedAt: true }
         }),
-        tx.organizerApplication.findFirst({
+      tx.organizerApplication.findFirst({
           where: {
             organizationId: input.organizationId,
             status: "APPROVED"
           },
           select: { id: true }
         }),
-        tx.event.count({
+      tx.event.count({
           where: { organizationId: input.organizationId, status: "DRAFT" }
         }),
-        tx.event.count({
+      tx.event.count({
           where: { organizationId: input.organizationId, status: "PUBLISHED" }
         }),
-        tx.event.count({
+      tx.event.count({
           where: {
             organizationId: input.organizationId,
             status: "PUBLISHED",
             schedules: { some: { startsAt: { gt: generatedAt } } }
           }
         })
-      ]);
+    ]);
 
     if (!account) {
       throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
