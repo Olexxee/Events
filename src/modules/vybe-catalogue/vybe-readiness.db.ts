@@ -118,7 +118,7 @@ async function hasFutureExclusiveResource(
                     select: { blockedStartsAt: true, blockedEndsAt: true }
                   },
                   occupancies: {
-                    where: { status: { in: ["HELD", "COMMITTED"] } },
+                    where: { status: "COMMITTED" },
                     select: { blockedStartsAt: true, blockedEndsAt: true }
                   }
                 }

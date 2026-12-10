@@ -226,7 +226,16 @@ describe.skipIf(!enabled)(
         category: "TABLES_LOUNGES",
         resourceCount: 1
       });
-      await fixture.createOccurrence();
+      const occurrence = await fixture.createOccurrence();
+      const hold = await createTimeSlotResourceHold({
+        occurrenceId: occurrence.id,
+        userId: fixture.userId,
+        idempotencyKey: `expired-readiness-${crypto.randomUUID()}`
+      });
+      await prisma.vybeTimeSlotHold.update({
+        where: { id: hold.id },
+        data: { expiresAt: new Date(Date.now() - 1000) }
+      });
       const readiness = await prisma.$transaction((tx) =>
         getVybeOfferingSupplyReadiness(tx, fixture.offeringId)
       );

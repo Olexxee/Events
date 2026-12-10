@@ -4,7 +4,10 @@ import {
   disconnectDatabase,
   getPrismaClient
 } from "../src/infrastructure/database/prisma.js";
-import { getVybeOfferingSupplyReadiness } from "../src/modules/vybe-catalogue/vybe-readiness.db.js";
+import {
+  getVybeOfferingSupplyReadiness
+} from "../src/modules/vybe-catalogue/vybe-readiness.db.js";
+import { publishOffering } from "../src/modules/vybe-catalogue/vybe-catalogue.db.js";
 import {
   adjustInventoryAllocation,
   createInventoryHold,
@@ -1351,6 +1354,84 @@ describe.skipIf(!enabled)(
         ready: false,
         blockers: ["ACTIVE_VARIANT_WITH_AVAILABLE_STOCK_REQUIRED"]
       });
+    });
+
+
+    it("rechecks stock inside the publish transaction after readiness becomes stale", async () => {
+      const profile = await prisma.vybeProviderProfile.findUniqueOrThrow({
+        where: { organizationId }
+      });
+      const location = await prisma.vybeFulfilmentLocation.create({
+        data: {
+          providerProfileId: profile.id,
+          code: "PUBLISH-READINESS",
+          name: "Publish Readiness Location",
+          city: "Lagos",
+          state: "Lagos",
+          country: "Nigeria",
+          timezone: "Africa/Lagos",
+          fulfilmentMode: "PICKUP",
+          createdByUserId: ownerId
+        }
+      });
+      const variant = await prisma.vybeSellableVariant.create({
+        data: {
+          offeringId,
+          sku: "PUBLISH-READINESS",
+          name: "Publish Readiness Variant",
+          unitLabel: "bottle",
+          createdByUserId: ownerId
+        }
+      });
+      const balance = await prisma.vybeStockBalance.create({
+        data: {
+          variantId: variant.id,
+          locationId: location.id,
+          onHandQuantity: 1,
+          quarantinedQuantity: 0,
+          heldQuantity: 0,
+          committedQuantity: 0
+        }
+      });
+      const publishedVersion = await prisma.vybeOfferingVersion.findFirstOrThrow({
+        where: { offeringId, status: "PUBLISHED" }
+      });
+      await prisma.vybeOfferingVersion.create({
+        data: {
+          offeringId,
+          version: 2,
+          status: "DRAFT",
+          content: publishedVersion.content,
+          createdByUserId: ownerId
+        }
+      });
+
+      const preview = await prisma.$transaction((tx) =>
+        getVybeOfferingSupplyReadiness(tx, offeringId)
+      );
+      expect(preview.ready).toBe(true);
+
+      await prisma.vybeStockBalance.update({
+        where: {
+          variantId_locationId: {
+            variantId: variant.id,
+            locationId: location.id
+          }
+        },
+        data: { onHandQuantity: 0 }
+      });
+
+      await expect(
+        publishOffering({ offeringId, actorUserId: ownerId })
+      ).rejects.toMatchObject({ code: "VYBE_OFFERING_NOT_READY" });
+      expect(
+        await prisma.vybeOfferingVersion.findUniqueOrThrow({
+          where: { id: (await prisma.vybeOfferingVersion.findFirstOrThrow({
+            where: { offeringId, status: "DRAFT" }
+          })).id }
+        })
+      ).toMatchObject({ status: "DRAFT", publishedAt: null });
+      expect(balance.onHandQuantity).toBe(1);
     });
 
     it("counts only net available stock at active fulfilment locations", async () => {
