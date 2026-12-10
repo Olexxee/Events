@@ -192,7 +192,6 @@ describe.skipIf(!enabled)(
       }
     });
 
-
     it("accepts available quantity pools when time-slot capacity is exhausted", async () => {
       for (const category of ["DINING", "OTHER_SERVICES"] as const) {
         const fixture = await createCapacityFixture(1, {}, category);
