@@ -60,7 +60,7 @@ describe.skipIf(!enabled)(
         allowed?: boolean;
         cutoffMinutesBeforeService?: number | null;
       } = {},
-      category | "DINING" | "VIP_EXPERIENCES" | "OTHER_SERVICES" = "DRINKS"
+      category: "DRINKS" | "DINING" | "VIP_EXPERIENCES" | "OTHER_SERVICES" = "DRINKS"
     ) {
       const suffix = crypto.randomUUID();
       const user = await prisma.user.create({
