@@ -15,6 +15,7 @@ import {
   publishDraft
 } from "../src/modules/events/events.db.js";
 import { submitOrganizerApplication } from "../src/modules/organizers/organizers.db.js";
+import { getEventPublishReadiness } from "../src/modules/events/events.publish-readiness.js";
 import { createSession } from "../src/modules/identity/identity.db.js";
 import {
   submitRequest,
@@ -306,6 +307,79 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
       city: "Osogbo",
       state: "Osun",
       country: "Nigeria"
+    });
+  });
+
+  it("keeps publishing access after a later application rejection", async () => {
+    const draft = await createDraftEvent("durable-organizer-approval");
+    await prisma.organizerApplication.create({
+      data: {
+        organizationId,
+        applicantUserId: ownerId,
+        status: "APPROVED",
+        applicationMessage: "Previously approved organizer.",
+        submittedAt: new Date("2026-01-01T10:00:00.000Z"),
+        reviewedAt: new Date("2026-01-02T10:00:00.000Z"),
+        decisionReason: "Approval remains active."
+      }
+    });
+    await prisma.organizerApplication.create({
+      data: {
+        organizationId,
+        applicantUserId: ownerId,
+        status: "REJECTED",
+        applicationMessage: "A later application.",
+        submittedAt: new Date("2026-02-01T10:00:00.000Z"),
+        reviewedAt: new Date("2026-02-02T10:00:00.000Z"),
+        decisionReason: "This submission was rejected."
+      }
+    });
+
+    const readiness = await getEventPublishReadiness(draft.id, ownerId);
+    expect(readiness.canPublish).toBe(true);
+    expect(
+      readiness.checks.find(
+        (check) => check.code === "ORGANIZER_APPROVAL_REQUIRED"
+      )?.ready
+    ).toBe(true);
+
+    const published = await publishDraft(draft.id, ownerId);
+    expect(published.status).toBe("PUBLISHED");
+  });
+
+  it("blocks publishing when a later explicit suspension overrides approval", async () => {
+    const draft = await createDraftEvent("suspended-after-approval");
+    await prisma.organizerApplication.create({
+      data: {
+        organizationId,
+        applicantUserId: ownerId,
+        status: "APPROVED",
+        applicationMessage: "Previously approved organizer.",
+        submittedAt: new Date("2026-01-01T10:00:00.000Z"),
+        reviewedAt: new Date("2026-01-02T10:00:00.000Z")
+      }
+    });
+    await prisma.organizerApplication.create({
+      data: {
+        organizationId,
+        applicantUserId: ownerId,
+        status: "SUSPENDED",
+        applicationMessage: "Explicit authorization suspension.",
+        submittedAt: new Date("2026-02-01T10:00:00.000Z"),
+        reviewedAt: new Date("2026-02-02T10:00:00.000Z")
+      }
+    });
+
+    const readiness = await getEventPublishReadiness(draft.id, ownerId);
+    expect(readiness.canPublish).toBe(false);
+    expect(
+      readiness.checks.find(
+        (check) => check.code === "ORGANIZER_APPROVAL_REQUIRED"
+      )?.ready
+    ).toBe(false);
+    await expect(publishDraft(draft.id, ownerId)).rejects.toMatchObject({
+      code: "ORGANIZER_APPROVAL_REQUIRED",
+      statusCode: 403
     });
   });
 
