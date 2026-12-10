@@ -118,7 +118,9 @@ async function assertEventAssociationScope(
   organizationId: string,
   content: VybeOfferingContent
 ) {
-  if (content.eventAssociation === "PROVIDER_WIDE") return;
+  if (content.eventAssociation === "PROVIDER_WIDE") {
+    return;
+  }
   if (!content.eventId) {
     fail(
       "VYBE_EVENT_ASSOCIATION_INVALID",
