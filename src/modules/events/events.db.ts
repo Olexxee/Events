@@ -411,8 +411,17 @@ export async function listPublicEvents(query: {
     ...(query.category
       ? { category: { slug: query.category, isActive: true } }
       : {}),
-    ...(query.city
-      ? { venue: { city: { equals: query.city, mode: "insensitive" } } }
+    ...(query.city || query.state
+      ? {
+          venue: {
+            ...(query.city
+              ? { city: { equals: query.city, mode: "insensitive" as const } }
+              : {}),
+            ...(query.state
+              ? { state: { equals: query.state, mode: "insensitive" as const } }
+              : {})
+          }
+        }
       : {}),
     ...(query.search
       ? {
