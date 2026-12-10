@@ -305,6 +305,50 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
     });
   });
 
+  it("filters public discovery by city and state without exposing private venue fields", async () => {
+    const draft = await createDraftEvent("location-filter");
+    await prisma.organizerApplication.create({
+      data: {
+        organizationId,
+        applicantUserId: ownerId,
+        status: "APPROVED",
+        applicationMessage: "Approved integration fixture",
+        decisionReason: "Approved integration fixture",
+        reviewedAt: new Date(),
+        reviewedByUserId: ownerId
+      }
+    });
+    await publishDraft(draft.id, ownerId);
+
+    const cityMatch = await listPublicEvents({
+      city: "osOGbO",
+      state: "oSuN",
+      limit: 50
+    });
+    expect(cityMatch.items.map((item) => item.id)).toContain(draft.id);
+
+    const wrongState = await listPublicEvents({
+      city: "Osogbo",
+      state: "Lagos",
+      limit: 50
+    });
+    expect(wrongState.items.map((item) => item.id)).not.toContain(draft.id);
+
+    const wrongCity = await listPublicEvents({
+      city: "Ibadan",
+      state: "Osun",
+      limit: 50
+    });
+    expect(wrongCity.items.map((item) => item.id)).not.toContain(draft.id);
+
+    const serialized = JSON.stringify(
+      cityMatch.items.find((item) => item.id === draft.id)
+    );
+    expect(serialized).not.toContain("12 Private Test Lane");
+    expect(serialized).not.toContain("Use the rear entrance");
+    expect(serialized).not.toContain("private.example.test");
+  });
+
   it("writes an audit record and outbox message atomically when publishing", async () => {
     const draft = await createDraftEvent("publish-outbox-event");
     await prisma.organizerApplication.create({

@@ -80,6 +80,7 @@ export const publicEventsQuerySchema = z.object({
   query: z.object({
     category: z.string().trim().min(1).max(80).optional(),
     city: z.string().trim().min(1).max(100).optional(),
+    state: z.string().trim().min(1).max(100).optional(),
     search: z.string().trim().min(1).max(100).optional(),
     cursor: uuid.optional(),
     limit: z.coerce.number().int().min(1).max(50).default(20)
