@@ -85,7 +85,6 @@ export function discoverVybeCategoryActivations() {
   return listVybeCategoryActivations();
 }
 
-
 export function getManagedVybeOfferingReadiness(input: {
   organizationId: string;
   actorUserId: string;

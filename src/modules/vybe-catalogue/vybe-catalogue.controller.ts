@@ -237,7 +237,6 @@ export const listVybeCategoryActivationsController: RequestHandler = async (
   }
 };
 
-
 export const getManagedVybeOfferingReadinessController: RequestHandler = async (
   req,
   res,

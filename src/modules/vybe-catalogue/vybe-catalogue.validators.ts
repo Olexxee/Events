@@ -281,7 +281,6 @@ export const listVybeCategoryActivationsSchema = z.object({
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
 
-
 export const getManagedVybeOfferingReadinessSchema = z.object({
   params: z.object({ organizationId: uuid, id: uuid }),
   query: z.object({}),

@@ -13,7 +13,12 @@ type Readiness = {
 
 function addPoolReadiness(
   blockers: string[],
-  pool: { status: string; allocatedQuantity: number; committedQuantity: number; holds: { quantity: number }[] } | null
+  pool: {
+    status: string;
+    allocatedQuantity: number;
+    committedQuantity: number;
+    holds: { quantity: number }[];
+  } | null
 ) {
   if (!pool || pool.status !== "ACTIVE") {
     blockers.push("ACTIVE_QUANTITY_POOL_REQUIRED");
@@ -74,7 +79,12 @@ async function hasFutureCapacity(
       (sum, hold) => sum + (hold.capacityQuantity ?? 0),
       0
     );
-    return occurrence.capacity.capacity - occurrence.capacity.committedQuantity - held > 0;
+    return (
+      occurrence.capacity.capacity -
+        occurrence.capacity.committedQuantity -
+        held >
+      0
+    );
   });
 }
 
@@ -121,9 +131,16 @@ async function hasFutureExclusiveResource(
     const members = occurrence.resourceGroup?.members ?? [];
     return members.some((member) => {
       if (!member.resource.isActive) return false;
-      if (member.validFrom && member.validFrom > occurrence.blockedStartsAt) return false;
-      if (member.validUntil && member.validUntil <= occurrence.blockedEndsAt) return false;
-      const overlaps = (window: { blockedStartsAt: Date; blockedEndsAt: Date }) =>
+      if (member.validFrom && member.validFrom > occurrence.blockedStartsAt) {
+        return false;
+      }
+      if (member.validUntil && member.validUntil <= occurrence.blockedEndsAt) {
+        return false;
+      }
+      const overlaps = (window: {
+        blockedStartsAt: Date;
+        blockedEndsAt: Date;
+      }) =>
         window.blockedStartsAt < occurrence.blockedEndsAt &&
         window.blockedEndsAt > occurrence.blockedStartsAt;
       const held = member.resource.holds.some(overlaps);
@@ -150,14 +167,32 @@ async function getSupplyBlockers(
           where: { status: "ACTIVE", releaseCutoffAt: { gt: now } },
           include: {
             nights: {
-              where: { stayDate: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) } },
-              select: { id: true, allocatedQuantity: true, committedQuantity: true }
+              where: {
+                stayDate: {
+                  gte: new Date(
+                    Date.UTC(
+                      now.getUTCFullYear(),
+                      now.getUTCMonth(),
+                      now.getUTCDate()
+                    )
+                  )
+                }
+              },
+              select: {
+                id: true,
+                allocatedQuantity: true,
+                committedQuantity: true
+              }
             }
           }
         }
       }
     });
-    if (!roomCategory || roomCategory.status !== "ACTIVE" || roomCategory.property.status !== "ACTIVE") {
+    if (
+      !roomCategory ||
+      roomCategory.status !== "ACTIVE" ||
+      roomCategory.property.status !== "ACTIVE"
+    ) {
       blockers.push("ACTIVE_ROOM_CATEGORY_AND_PROPERTY_REQUIRED");
       return blockers;
     }
@@ -171,14 +206,21 @@ async function getSupplyBlockers(
           },
           _sum: { quantity: true }
         });
-        if (night.allocatedQuantity - night.committedQuantity - (held._sum.quantity ?? 0) > 0) {
+        if (
+          night.allocatedQuantity -
+            night.committedQuantity -
+            (held._sum.quantity ?? 0) >
+          0
+        ) {
           availableNightFound = true;
           break;
         }
       }
       if (availableNightFound) break;
     }
-    if (!availableNightFound) blockers.push("FUTURE_ROOM_NIGHT_CAPACITY_REQUIRED");
+    if (!availableNightFound) {
+      blockers.push("FUTURE_ROOM_NIGHT_CAPACITY_REQUIRED");
+    }
     return blockers;
   }
 
@@ -192,13 +234,19 @@ async function getSupplyBlockers(
       }
     });
     const hasStock = variants.some((variant) =>
-      variant.stockBalances.some((balance) =>
-        balance.location.status === "ACTIVE" &&
-        balance.onHandQuantity - balance.quarantinedQuantity -
-          balance.heldQuantity - balance.committedQuantity > 0
+      variant.stockBalances.some(
+        (balance) =>
+          balance.location.status === "ACTIVE" &&
+          balance.onHandQuantity -
+            balance.quarantinedQuantity -
+            balance.heldQuantity -
+            balance.committedQuantity >
+            0
       )
     );
-    if (!hasStock) blockers.push("ACTIVE_VARIANT_WITH_AVAILABLE_STOCK_REQUIRED");
+    if (!hasStock) {
+      blockers.push("ACTIVE_VARIANT_WITH_AVAILABLE_STOCK_REQUIRED");
+    }
     return blockers;
   }
 
@@ -206,13 +254,19 @@ async function getSupplyBlockers(
     const capacityReady = await hasFutureCapacity(tx, offeringId, now);
     const quantityReady = await hasAvailableQuantityPool(tx, offeringId, now);
     if (!capacityReady && !quantityReady) {
-      blockers.push("FUTURE_SERVICE_CAPACITY_OR_PREPARED_QUANTITY_REQUIRED");
+      blockers.push(
+        "FUTURE_SERVICE_CAPACITY_OR_PREPARED_QUANTITY_REQUIRED"
+      );
     }
     return blockers;
   }
 
   if (category === "TABLES_LOUNGES") {
-    const resourceReady = await hasFutureExclusiveResource(tx, offeringId, now);
+    const resourceReady = await hasFutureExclusiveResource(
+      tx,
+      offeringId,
+      now
+    );
     const capacityReady = await hasFutureCapacity(tx, offeringId, now);
     if (!resourceReady && !capacityReady) {
       blockers.push("FUTURE_RESOURCE_OR_CAPACITY_REQUIRED");
