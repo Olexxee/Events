@@ -58,7 +58,7 @@ export async function submitProviderApplications(input: {
   ) {
     throw new AppError(
       "VYBE_PROVIDER_CATEGORY_SELECTION_INVALID",
-      "Select between one and three distinct Vybe categories",
+      "Select one to three distinct categories and provide one to ten locations per category",
       400
     );
   }
