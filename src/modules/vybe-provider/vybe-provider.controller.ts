@@ -5,6 +5,7 @@ import { successResponse } from "../../shared/responses/success-response.js";
 import { streamPrivateMediaAsset } from "../media/media.service.js";
 import {
   applyToBecomeVybeProvider,
+  applyToBecomeVybeProviders,
   decideVybeProviderApplication,
   getMyVybeProviderApplications,
   getOrganizationVybeProviderApplications,
@@ -21,26 +22,35 @@ type ApplicationIdParams = {
   params: { id: string };
 };
 
-type SubmitApplicationBody = {
-  organizationId: string;
-  category:
-    | "ACCOMMODATION"
-    | "DINING"
-    | "DRINKS"
-    | "TABLES_LOUNGES"
-    | "VIP_EXPERIENCES"
-    | "OTHER_SERVICES";
-  serviceDescription: string;
-  supplyAuthorityStatement: string;
-  supplyAuthorityAttested: true;
-  termsAccepted: true;
-  locations: { city: string; state: string; country: string }[];
-  evidence?: {
-    evidenceType: string;
-    requirementReason: string;
-    mediaAssetId: string;
-  }[];
+type ProviderCategory = "ACCOMMODATION" | "DINING" | "DRINKS" | "TABLES_LOUNGES" | "VIP_EXPERIENCES" | "OTHER_SERVICES";
+type ProviderEvidenceInput = {
+  evidenceType: string;
+  requirementReason: string;
+  mediaAssetId: string;
 };
+type SubmitApplicationBody =
+  | {
+      organizationId: string;
+      category: ProviderCategory;
+      serviceDescription: string;
+      supplyAuthorityStatement: string;
+      supplyAuthorityAttested: true;
+      termsAccepted: true;
+      locations: { city: string; state: string; country: string }[];
+      evidence?: ProviderEvidenceInput[];
+    }
+  | {
+      organizationId: string;
+      categories: {
+        category: ProviderCategory;
+        serviceDescription: string;
+        supplyAuthorityStatement: string;
+        evidence?: ProviderEvidenceInput[];
+      }[];
+      supplyAuthorityAttested: true;
+      termsAccepted: true;
+      locations: { city: string; state: string; country: string }[];
+    };
 
 type ReviewApplicationBody = {
   decision: "UNDER_REVIEW" | "NEEDS_INFORMATION" | "APPROVED" | "REJECTED";
@@ -84,6 +94,13 @@ export const submitVybeProviderApplicationController: RequestHandler = async (
     const input = getValidatedRequest<{ body: SubmitApplicationBody }>(
       res
     ).body;
+    if ("categories" in input) {
+      const submission = await applyToBecomeVybeProviders({
+        ...input,
+        applicantUserId: auth.subjectId
+      });
+      return successResponse(res, submission, 201);
+    }
     const application = await applyToBecomeVybeProvider({
       ...input,
       applicantUserId: auth.subjectId
