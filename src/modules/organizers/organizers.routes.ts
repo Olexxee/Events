@@ -13,6 +13,7 @@ import {
 import {
   decideOrganizerApplicationSchema,
   organizationOrganizerApplicationReadSchema,
+  organizerApplicationsQueueSchema,
   submitOrganizerApplicationSchema
 } from "./organizers.validators.js";
 
@@ -43,6 +44,7 @@ organizersRouter.get(
   authenticateRequest,
   requireAuthenticated,
   requirePermission("platform:organizers:review"),
+  validateRequest(organizerApplicationsQueueSchema),
   organizerApplicationsQueueController
 );
 organizersRouter.patch(

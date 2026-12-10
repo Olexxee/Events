@@ -22,7 +22,8 @@ import {
   changeVybeProviderApprovalStatusSchema,
   reviewVybeProviderApplicationSchema,
   submitVybeProviderApplicationSchema,
-  providerEvidenceDownloadSchema
+  providerEvidenceDownloadSchema,
+  vybeProviderApplicationQueueSchema
 } from "./vybe-provider.validators.js";
 
 export const vybeProviderRouter = Router();
@@ -63,6 +64,7 @@ vybeProviderRouter.get(
   authenticateRequest,
   requireAuthenticated,
   requirePermission("platform:vybe:providers:review"),
+  validateRequest(vybeProviderApplicationQueueSchema),
   vybeProviderApplicationQueueController
 );
 

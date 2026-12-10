@@ -109,13 +109,16 @@ export const myVybeProviderApplicationsController: RequestHandler = async (
 };
 
 export const vybeProviderApplicationQueueController: RequestHandler = async (
-  _req,
+  req,
   res,
   next
 ) => {
   try {
-    const applications = await getVybeProviderApplicationQueue();
-    return successResponse(res, { applications });
+    const query = getValidatedRequest<{
+      query: { limit: number; cursor?: string };
+    }>(res).query;
+    const page = await getVybeProviderApplicationQueue(query);
+    return successResponse(res, page);
   } catch (error) {
     return next(error);
   }

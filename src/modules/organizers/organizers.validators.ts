@@ -27,6 +27,15 @@ export const organizationOrganizerApplicationReadSchema = z.object({
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
 
+export const organizerApplicationsQueueSchema = z.object({
+  params: z.object({}),
+  query: z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    cursor: z.string().min(1).max(200).optional()
+  }),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
+
 export const decideOrganizerApplicationSchema = z.object({
   body: z.object({
     decision: z.enum(["APPROVED", "REJECTED"]),

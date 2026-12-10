@@ -22,8 +22,11 @@ export async function getMyVybeProviderApplications(userId: string) {
   return listMyProviderApplications(userId);
 }
 
-export async function getVybeProviderApplicationQueue() {
-  return listProviderApplications();
+export async function getVybeProviderApplicationQueue(input: {
+  limit: number;
+  cursor?: string;
+}) {
+  return listProviderApplications(input);
 }
 
 export async function decideVybeProviderApplication(

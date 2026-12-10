@@ -53,13 +53,16 @@ export const myOrganizerApplicationsController: RequestHandler = async (
 };
 
 export const organizerApplicationsQueueController: RequestHandler = async (
-  _req,
+  req,
   res,
   next
 ) => {
   try {
-    const applications = await getOrganizerApplications();
-    return successResponse(res, { applications });
+    const query = getValidatedRequest<{
+      query: { limit: number; cursor?: string };
+    }>(res).query;
+    const page = await getOrganizerApplications(query);
+    return successResponse(res, page);
   } catch (error) {
     return next(error);
   }
