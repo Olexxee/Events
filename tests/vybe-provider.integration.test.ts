@@ -570,7 +570,8 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
       categories: [
         {
           category: "DINING",
-          serviceDescription: "We operate a restaurant and private dining service.",
+          serviceDescription:
+            "We operate a restaurant and private dining service.",
           supplyAuthorityStatement:
             "Our organization owns and operates the dining business."
         },
@@ -582,7 +583,8 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
         },
         {
           category: "TABLES_LOUNGES",
-          serviceDescription: "We manage reserved tables and lounge experiences.",
+          serviceDescription:
+            "We manage reserved tables and lounge experiences.",
           supplyAuthorityStatement:
             "Our organization controls and supplies the lounge inventory."
         }
@@ -625,13 +627,15 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
         categories: [
           {
             category: "ACCOMMODATION",
-            serviceDescription: "We operate serviced apartments for short stays.",
+            serviceDescription:
+              "We operate serviced apartments for short stays.",
             supplyAuthorityStatement:
               "Our organization owns and directly operates these apartments."
           },
           {
             category: "DINING",
-            serviceDescription: "We operate a restaurant and private dining service.",
+            serviceDescription:
+              "We operate a restaurant and private dining service.",
             supplyAuthorityStatement:
               "Our organization owns and operates the dining business."
           }
