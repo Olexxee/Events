@@ -116,11 +116,13 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
   it("retrieves saved drafts through the authenticated organization events endpoint", async () => {
     const draft = await createDraftEvent("managed-draft-retrieval");
 
-    const managedEvents = await listManagedEvents(organizationId, ownerId);
-    expect(managedEvents.map((event) => event.id)).toContain(draft.id);
+    const managedEvents = await listManagedEvents(organizationId, ownerId, {
+      limit: 50
+    });
+    expect(managedEvents.events.map((event) => event.id)).toContain(draft.id);
 
     await expect(
-      listManagedEvents(organizationId, memberId)
+      listManagedEvents(organizationId, memberId, { limit: 50 })
     ).rejects.toMatchObject({
       code: "EVENT_FORBIDDEN",
       statusCode: 403
@@ -146,6 +148,38 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
     );
     expect(response.headers["x-request-id"]).toBeTruthy();
   });
+
+  it("paginates all managed events beyond the former 100-event ceiling", async () => {
+    for (let index = 0; index < 101; index += 1) {
+      await createDraftEvent(`managed-pagination-${index}`);
+    }
+
+    const firstPage = await listManagedEvents(organizationId, ownerId, {
+      limit: 50
+    });
+    const secondPage = await listManagedEvents(organizationId, ownerId, {
+      cursor: firstPage.nextCursor ?? undefined,
+      limit: 50
+    });
+    const thirdPage = await listManagedEvents(organizationId, ownerId, {
+      cursor: secondPage.nextCursor ?? undefined,
+      limit: 50
+    });
+
+    expect(firstPage.events).toHaveLength(50);
+    expect(secondPage.events).toHaveLength(50);
+    expect(thirdPage.events).toHaveLength(1);
+    expect(firstPage.nextCursor).toBeTruthy();
+    expect(secondPage.nextCursor).toBeTruthy();
+    expect(thirdPage.nextCursor).toBeNull();
+
+    const ids = [
+      ...firstPage.events,
+      ...secondPage.events,
+      ...thirdPage.events
+    ].map((event) => event.id);
+    expect(new Set(ids).size).toBe(101);
+  }, 30_000);
 
   it("requires verified email before organizer application submission", async () => {
     await prisma.user.update({

@@ -99,9 +99,13 @@ export const managedEventsController: RequestHandler = async (
         400
       );
     }
-    return successResponse(res, {
-      events: await service.getManagedEvents(organizationId, actor(req))
-    });
+    const query = getValidatedRequest<{
+      query: { cursor?: string; limit: number };
+    }>(res).query;
+    return successResponse(
+      res,
+      await service.getManagedEvents(organizationId, actor(req), query)
+    );
   } catch (error) {
     return next(error);
   }

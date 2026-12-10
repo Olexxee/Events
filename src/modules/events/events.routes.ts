@@ -16,6 +16,7 @@ import {
 import {
   createEventSchema,
   eventIdSchema,
+  managedEventsQuerySchema,
   publicEventsQuerySchema,
   updateEventSchema
 } from "./events.validators.js";
@@ -43,6 +44,7 @@ eventsRouter.get(
   "/organizations/:organizationId/events",
   authenticateRequest,
   requireAuthenticated,
+  validateRequest(managedEventsQuerySchema),
   managedEventsController
 );
 eventsRouter.get(

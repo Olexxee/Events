@@ -28,8 +28,12 @@ export async function publishEvent(eventId: string, actorUserId: string) {
   return db.publishDraft(eventId, actorUserId);
 }
 
-export async function getManagedEvents(organizationId: string, userId: string) {
-  return db.listManagedEvents(organizationId, userId);
+export async function getManagedEvents(
+  organizationId: string,
+  userId: string,
+  options: { cursor?: string; limit: number }
+) {
+  return db.listManagedEvents(organizationId, userId, options);
 }
 
 export async function getManagedEvent(eventId: string, userId: string) {
