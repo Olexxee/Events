@@ -4,6 +4,7 @@ import {
   disconnectDatabase,
   getPrismaClient
 } from "../src/infrastructure/database/prisma.js";
+import { getVybeOfferingSupplyReadiness } from "../src/modules/vybe-catalogue/vybe-readiness.db.js";
 import {
   adjustInventoryAllocation,
   createInventoryHold,
@@ -1339,5 +1340,81 @@ describe.skipIf(!enabled)(
         })
       ).rejects.toMatchObject({ code: "VYBE_INVENTORY_POOL_NOT_FOUND" });
     });
+    it("blocks a drinks offering when no active sellable stock exists", async () => {
+      const readiness = await prisma.$transaction((tx) =>
+        getVybeOfferingSupplyReadiness(tx, offeringId)
+      );
+
+      expect(readiness).toMatchObject({
+        offeringId,
+        category: "DRINKS",
+        ready: false,
+        blockers: ["ACTIVE_VARIANT_WITH_AVAILABLE_STOCK_REQUIRED"]
+      });
+    });
+
+    it("counts only net available stock at active fulfilment locations", async () => {
+      const profile = await prisma.vybeProviderProfile.findUniqueOrThrow({
+        where: { organizationId }
+      });
+      const location = await prisma.vybeFulfilmentLocation.create({
+        data: {
+          providerProfileId: profile.id,
+          code: "READINESS-TEST",
+          name: "Readiness Test Location",
+          city: "Lagos",
+          state: "Lagos",
+          country: "Nigeria",
+          timezone: "Africa/Lagos",
+          fulfilmentMode: "PICKUP",
+          createdByUserId: ownerId
+        }
+      });
+      const variant = await prisma.vybeSellableVariant.create({
+        data: {
+          offeringId,
+          sku: "READINESS-TEST",
+          name: "Readiness Test Variant",
+          unitLabel: "bottle",
+          createdByUserId: ownerId
+        }
+      });
+      await prisma.vybeStockBalance.create({
+        data: {
+          variantId: variant.id,
+          locationId: location.id,
+          onHandQuantity: 6,
+          quarantinedQuantity: 2,
+          heldQuantity: 2,
+          committedQuantity: 2
+        }
+      });
+
+      const exhausted = await prisma.$transaction((tx) =>
+        getVybeOfferingSupplyReadiness(tx, offeringId)
+      );
+      expect(exhausted.ready).toBe(false);
+
+      await prisma.vybeStockBalance.update({
+        where: {
+          variantId_locationId: {
+            variantId: variant.id,
+            locationId: location.id
+          }
+        },
+        data: { onHandQuantity: 7 }
+      });
+
+      const available = await prisma.$transaction((tx) =>
+        getVybeOfferingSupplyReadiness(tx, offeringId)
+      );
+      expect(available).toMatchObject({
+        offeringId,
+        category: "DRINKS",
+        ready: true,
+        blockers: []
+      });
+    });
+
   }
 );
