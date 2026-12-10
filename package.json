@@ -20,7 +20,8 @@
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:migrate:deploy": "prisma migrate deploy",
-    "prisma:format": "prisma format"
+    "prisma:format": "prisma format",
+    "prepare": "node scripts/install-git-hooks.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
