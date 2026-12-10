@@ -116,11 +116,13 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
   it("retrieves saved drafts through the authenticated organization events endpoint", async () => {
     const draft = await createDraftEvent("managed-draft-retrieval");
 
-    const managedEvents = await listManagedEvents(organizationId, ownerId);
-    expect(managedEvents.map((event) => event.id)).toContain(draft.id);
+    const managedEvents = await listManagedEvents(organizationId, ownerId, {
+      limit: 50
+    });
+    expect(managedEvents.events.map((event) => event.id)).toContain(draft.id);
 
     await expect(
-      listManagedEvents(organizationId, memberId)
+      listManagedEvents(organizationId, memberId, { limit: 50 })
     ).rejects.toMatchObject({
       code: "EVENT_FORBIDDEN",
       statusCode: 403
