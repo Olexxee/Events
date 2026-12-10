@@ -549,6 +549,18 @@ export async function listPublicOfferings(input: {
     .map((item) => item.category)
     .filter((category) => !input.category || category === input.category);
   if (activeCategories.length === 0) return [];
+  if (input.eventId) {
+    const event = await prisma.event.findFirst({
+      where: {
+        id: input.eventId,
+        status: "PUBLISHED",
+        visibility: "PUBLIC",
+        moderationStatus: "CLEAR"
+      },
+      select: { id: true }
+    });
+    if (!event) return [];
+  }
   const now = new Date();
   const earliestRelevantNight = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1)
