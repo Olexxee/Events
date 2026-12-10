@@ -148,7 +148,10 @@ export async function listMyOrganizerApplications(userId: string) {
   });
 }
 
-export async function listOrganizerApplications(input: { limit: number; cursor?: string }) {
+export async function listOrganizerApplications(input: {
+  limit: number;
+  cursor?: string;
+}) {
   const rows = await getPrismaClient().organizerApplication.findMany({
     where: { status: { in: ACTIVE_APPLICATION_STATUSES } },
     select: {
@@ -176,7 +179,10 @@ export async function listOrganizerApplications(input: { limit: number; cursor?:
   });
   const hasMore = rows.length > input.limit;
   const applications = hasMore ? rows.slice(0, input.limit) : rows;
-  return { applications, nextCursor: hasMore ? applications.at(-1)?.id ?? null : null };
+  return {
+    applications,
+    nextCursor: hasMore ? (applications.at(-1)?.id ?? null) : null
+  };
 }
 
 export async function decideOrganizerApplication(input: {
