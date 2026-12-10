@@ -260,7 +260,6 @@ describe.skipIf(!enabled)(
       }
     }
 
-
     it("requires active future room-night supply before accommodation is publish-ready", async () => {
       const fixture = await createFixture();
       const { roomCategory } = await createPropertyAndCategory(fixture);

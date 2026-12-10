@@ -221,7 +221,6 @@ describe.skipIf(!enabled)(
       };
     }
 
-
     it("requires an eligible future exclusive resource for tables and lounges", async () => {
       const fixture = await createExclusiveFixture({
         category: "TABLES_LOUNGES",

@@ -175,7 +175,6 @@ describe.skipIf(!enabled)(
       };
     }
 
-
     it("requires future capacity for dining, VIP experiences and other services", async () => {
       for (const category of [
         "DINING",
