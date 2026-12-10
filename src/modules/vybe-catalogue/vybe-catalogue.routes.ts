@@ -11,6 +11,7 @@ import {
   getVybeCatalogueOfferingController,
   listManagedVybeOfferingsController,
   getManagedVybeOfferingController,
+  getManagedVybeOfferingReadinessController,
   publishVybeOfferingController,
   updateVybeOfferingDraftController
 } from "./vybe-catalogue.controller.js";
@@ -22,6 +23,7 @@ import {
   getVybeCatalogueOfferingSchema,
   listManagedVybeOfferingsSchema,
   getManagedVybeOfferingSchema,
+  getManagedVybeOfferingReadinessSchema,
   publishVybeOfferingSchema,
   updateVybeOfferingDraftSchema
 } from "./vybe-catalogue.validators.js";
@@ -34,6 +36,14 @@ vybeCatalogueRouter.get(
   requireAuthenticated,
   validateRequest(listManagedVybeOfferingsSchema),
   listManagedVybeOfferingsController
+);
+
+vybeCatalogueRouter.get(
+  "/organizations/:organizationId/vybe/offerings/:id/readiness",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(getManagedVybeOfferingReadinessSchema),
+  getManagedVybeOfferingReadinessController
 );
 
 vybeCatalogueRouter.get(

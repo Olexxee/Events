@@ -9,6 +9,7 @@ import {
   publishOffering,
   updateOfferingDraft
 } from "./vybe-catalogue.db.js";
+import { getManagedVybeOfferingSupplyReadiness } from "./vybe-readiness.db.js";
 import type { VybeOfferingContent } from "./vybe-catalogue.validators.js";
 
 export function createVybeOffering(input: {
@@ -82,4 +83,13 @@ export function getManagedVybeOffering(input: {
 
 export function discoverVybeCategoryActivations() {
   return listVybeCategoryActivations();
+}
+
+
+export function getManagedVybeOfferingReadiness(input: {
+  organizationId: string;
+  actorUserId: string;
+  offeringId: string;
+}) {
+  return getManagedVybeOfferingSupplyReadiness(input);
 }
