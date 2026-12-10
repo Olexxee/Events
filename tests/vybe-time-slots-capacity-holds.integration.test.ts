@@ -64,7 +64,7 @@ describe.skipIf(!enabled)(
         | "DRINKS"
         | "DINING"
         | "VIP_EXPERIENCES"
-        | "OTHER_SERVICES" = "DRINKS"
+        | "OTHER_SERVICES" = "DRINKS",
     ) {
       const suffix = crypto.randomUUID();
       const user = await prisma.user.create({
