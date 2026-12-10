@@ -175,11 +175,7 @@ export async function createOfferingDraft(input: {
       input.category,
       input.content.location
     );
-    await assertEventAssociationScope(
-      tx,
-      input.organizationId,
-      input.content
-    );
+    await assertEventAssociationScope(tx, input.organizationId, input.content);
     const offering = await tx.vybeOffering.create({
       data: {
         providerProfileId: profile.id,
@@ -518,9 +514,7 @@ export function isPublicOfferingVisibleForEventAssociation(
     );
   }
 
-  return (
-    association === "PROVIDER_WIDE" || association === "EVENT_ASSOCIATED"
-  );
+  return association === "PROVIDER_WIDE" || association === "EVENT_ASSOCIATED";
 }
 
 function localCalendarDate(date: Date, timezone: string) {
