@@ -9,7 +9,7 @@ import {
 import {
   createDraft,
   getManagedEvent,
-  getManagedEvents,
+  listManagedEvents,
   getPublicEvent,
   listPublicEvents,
   publishDraft
@@ -116,10 +116,12 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
   it("retrieves saved drafts through the authenticated organization events endpoint", async () => {
     const draft = await createDraftEvent("managed-draft-retrieval");
 
-    const managedEvents = await getManagedEvents(organizationId, ownerId);
+    const managedEvents = await listManagedEvents(organizationId, ownerId);
     expect(managedEvents.map((event) => event.id)).toContain(draft.id);
 
-    await expect(getManagedEvents(organizationId, memberId)).rejects.toMatchObject({
+    await expect(
+      listManagedEvents(organizationId, memberId)
+    ).rejects.toMatchObject({
       code: "EVENT_FORBIDDEN",
       statusCode: 403
     });
