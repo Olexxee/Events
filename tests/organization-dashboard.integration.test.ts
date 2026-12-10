@@ -93,6 +93,45 @@ describe.skipIf(!enabled)(
       );
     });
 
+    it("keeps effective approval when a later application is rejected", async () => {
+      await prisma.organizerApplication.create({
+        data: {
+          organizationId,
+          applicantUserId: ownerId,
+          applicationMessage: "Original approved application.",
+          status: "APPROVED",
+          submittedAt: new Date("2026-01-01T00:00:00.000Z"),
+          reviewedAt: new Date("2026-01-02T00:00:00.000Z"),
+          decisionReason: "Approved."
+        }
+      });
+      await prisma.organizerApplication.create({
+        data: {
+          organizationId,
+          applicantUserId: ownerId,
+          applicationMessage: "Later application.",
+          status: "REJECTED",
+          submittedAt: new Date("2026-02-01T00:00:00.000Z"),
+          reviewedAt: new Date("2026-02-02T00:00:00.000Z"),
+          decisionReason: "This later application was rejected."
+        }
+      });
+
+      const dashboard = await getOrganizationDashboard({
+        organizationId,
+        userId: ownerId
+      });
+
+      expect(dashboard.organizer).toMatchObject({
+        applicationStatus: "REJECTED",
+        effectiveApprovalStatus: "APPROVED",
+        publishingEligible: true
+      });
+      expect(dashboard.organizer.blockingReasons).not.toContainEqual(
+        expect.objectContaining({ code: "ORGANIZER_APPLICATION_REJECTED" })
+      );
+    });
+
     it("rejects users without active owner or admin membership", async () => {
       const member = await prisma.user.create({
         data: { email: `dashboard-member-${crypto.randomUUID()}@events.test` }
