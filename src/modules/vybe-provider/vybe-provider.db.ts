@@ -219,8 +219,8 @@ export async function listMyProviderApplications(userId: string) {
   });
 }
 
-export async function listProviderApplications() {
-  return getPrismaClient().vybeProviderApplication.findMany({
+export async function listProviderApplications(input: { limit: number; cursor?: string }) {
+  const rows = await getPrismaClient().vybeProviderApplication.findMany({
     where: { status: { in: OPEN_APPLICATION_STATUSES } },
     include: {
       locations: true,
@@ -244,9 +244,13 @@ export async function listProviderApplications() {
         orderBy: { createdAt: "asc" }
       }
     },
-    orderBy: { submittedAt: "asc" },
-    take: 100
+    orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+    take: input.limit + 1,
+    ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {})
   });
+  const hasMore = rows.length > input.limit;
+  const applications = hasMore ? rows.slice(0, input.limit) : rows;
+  return { applications, nextCursor: hasMore ? applications.at(-1)?.id ?? null : null };
 }
 
 export async function reviewProviderApplication(input: {
