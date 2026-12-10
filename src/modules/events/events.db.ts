@@ -382,7 +382,7 @@ export async function publishDraft(eventId: string, actorUserId: string) {
 export async function listManagedEvents(
   organizationId: string,
   userId: string,
-  options: { cursor?: string; limit: number }
+  options: { cursor?: string; limit: number } = { limit: 50 }
 ) {
   const prisma = getPrismaClient();
   await assertManager(
