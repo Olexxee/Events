@@ -4,7 +4,7 @@ import type { ZodType } from "zod";
 export const validateRequest = <T>(schema: ZodType<T>): RequestHandler => {
   return (req, res, next) => {
     const result = schema.safeParse({
-      body: req.body,
+      body: req.body ?? {},
       params: req.params,
       query: req.query
     });
