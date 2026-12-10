@@ -1,7 +1,9 @@
 import type { Prisma, VybeCategory } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
-import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
+import {
+  assertOrganizationAuthority
+} from "../organizations/organizations.contracts.js";
 
 type Readiness = {
   offeringId: string;
@@ -291,7 +293,11 @@ export async function getVybeOfferingSupplyReadiness(
     select: { id: true, category: true }
   });
   if (!offering) {
-    throw new AppError("VYBE_OFFERING_NOT_FOUND", "Offering was not found", 404);
+    throw new AppError(
+      "VYBE_OFFERING_NOT_FOUND",
+      "Offering was not found",
+      404
+    );
   }
   const checkedAt = new Date();
   const blockers = await getSupplyBlockers(
@@ -329,7 +335,11 @@ export async function getManagedVybeOfferingSupplyReadiness(input: {
       select: { id: true }
     });
     if (!offering) {
-      throw new AppError("VYBE_OFFERING_NOT_FOUND", "Offering was not found", 404);
+      throw new AppError(
+        "VYBE_OFFERING_NOT_FOUND",
+        "Offering was not found",
+        404
+      );
     }
     return getVybeOfferingSupplyReadiness(tx, offering.id);
   });
