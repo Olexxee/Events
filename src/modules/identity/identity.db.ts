@@ -396,7 +396,8 @@ export async function findUserById(userId: string) {
       status: true,
       emailVerifiedAt: true,
       createdAt: true,
-      profile: { select: { displayName: true, phone: true } }
+      profile: { select: { displayName: true, phone: true } },
+      platformRoles: { select: { role: true } }
     }
   });
 }
