@@ -4,9 +4,7 @@ import {
   disconnectDatabase,
   getPrismaClient
 } from "../src/infrastructure/database/prisma.js";
-import {
-  getVybeOfferingSupplyReadiness
-} from "../src/modules/vybe-catalogue/vybe-readiness.db.js";
+import { getVybeOfferingSupplyReadiness } from "../src/modules/vybe-catalogue/vybe-readiness.db.js";
 import { publishOffering } from "../src/modules/vybe-catalogue/vybe-catalogue.db.js";
 import {
   adjustInventoryAllocation,
@@ -1356,7 +1354,6 @@ describe.skipIf(!enabled)(
       });
     });
 
-
     it("rechecks stock inside the publish transaction after readiness becomes stale", async () => {
       const profile = await prisma.vybeProviderProfile.findUniqueOrThrow({
         where: { organizationId }
@@ -1393,9 +1390,10 @@ describe.skipIf(!enabled)(
           committedQuantity: 0
         }
       });
-      const publishedVersion = await prisma.vybeOfferingVersion.findFirstOrThrow({
-        where: { offeringId, status: "PUBLISHED" }
-      });
+      const publishedVersion =
+        await prisma.vybeOfferingVersion.findFirstOrThrow({
+          where: { offeringId, status: "PUBLISHED" }
+        });
       await prisma.vybeOfferingVersion.create({
         data: {
           offeringId,
