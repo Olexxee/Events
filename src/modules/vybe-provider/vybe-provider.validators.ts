@@ -35,15 +35,21 @@ const singleProviderApplicationBodySchema = z.object({
 
 const groupedProviderApplicationBodySchema = z.object({
   organizationId: uuidSchema,
-  categories: z.array(z.object({
-    category: categorySchema,
-    serviceDescription: z.string().trim().min(20).max(1500),
-    supplyAuthorityStatement: z.string().trim().min(20).max(2000),
-    evidence: z.array(evidenceSchema).max(10).optional()
-  })).min(1).max(3).refine(
-    (items) => new Set(items.map((item) => item.category)).size === items.length,
-    "Each category can only be selected once"
-  ),
+  categories: z
+    .array(
+      z.object({
+        category: categorySchema,
+        serviceDescription: z.string().trim().min(20).max(1500),
+        supplyAuthorityStatement: z.string().trim().min(20).max(2000),
+        evidence: z.array(evidenceSchema).max(10).optional()
+      })
+    )
+    .min(1)
+    .max(3)
+    .refine(
+      (items) => new Set(items.map((item) => item.category)).size === items.length,
+      "Each category can only be selected once"
+    ),
   supplyAuthorityAttested: z.literal(true),
   termsAccepted: z.literal(true),
   locations: z.array(locationSchema).min(1).max(10)
