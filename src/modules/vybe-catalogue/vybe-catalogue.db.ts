@@ -119,6 +119,13 @@ async function assertEventAssociationScope(
   content: VybeOfferingContent
 ) {
   if (content.eventAssociation === "PROVIDER_WIDE") return;
+  if (!content.eventId) {
+    fail(
+      "VYBE_EVENT_ASSOCIATION_INVALID",
+      "An event ID is required for event-associated offerings",
+      404
+    );
+  }
 
   const event = await tx.event.findFirst({
     where: {
