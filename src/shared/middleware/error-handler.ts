@@ -1,10 +1,13 @@
 import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
+import { createLogger } from "../../infrastructure/logging/logger.js";
 import { AppError } from "../errors/app-error.js";
+
+const logger = createLogger(process.env.LOG_LEVEL ?? "info");
 
 export const errorHandler: ErrorRequestHandler = (
   error: unknown,
-  _req,
+  req,
   res,
   _next
 ) => {
@@ -25,6 +28,20 @@ export const errorHandler: ErrorRequestHandler = (
   }
 
   if (error instanceof AppError) {
+    if (error.statusCode >= 500) {
+      logger.error(
+        {
+          err: error,
+          requestId: res.locals.requestId,
+          method: req.method,
+          path: req.path,
+          statusCode: error.statusCode,
+          code: error.code
+        },
+        "Request failed"
+      );
+    }
+
     return res.status(error.statusCode).json({
       success: false,
       error: {
@@ -34,6 +51,17 @@ export const errorHandler: ErrorRequestHandler = (
       }
     });
   }
+
+  logger.error(
+    {
+      err: error,
+      requestId: res.locals.requestId,
+      method: req.method,
+      path: req.path,
+      statusCode: 500
+    },
+    "Unhandled request error"
+  );
 
   return res.status(500).json({
     success: false,
