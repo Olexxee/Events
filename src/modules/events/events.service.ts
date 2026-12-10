@@ -1,4 +1,9 @@
 import * as db from "./events.db.js";
+import { getEventPublishReadiness as getReadiness } from "./events.publish-readiness.js";
+
+export async function getEventPublishReadiness(eventId: string, actorUserId: string) {
+  return getReadiness(eventId, actorUserId);
+}
 
 export async function getEventCategories() {
   return db.listEventCategories();
