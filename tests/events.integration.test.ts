@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   getPrismaClient,
   connectDatabase,
-  disconnectDatabase
+  disconnectDatabase,
 } from "../src/infrastructure/database/prisma.js";
 import {
   createDraft,
