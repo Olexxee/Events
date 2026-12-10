@@ -306,6 +306,8 @@ export async function publishDraft(eventId: string, actorUserId: string) {
         "Only draft events can be published",
         409
       );
+    // Keep publish enforcement aligned with readiness: a later rejected
+    // application does not erase an existing approved record.
     const approval = await tx.organizerApplication.findFirst({
       where: { organizationId: event.organizationId, status: "APPROVED" },
       select: { id: true }
