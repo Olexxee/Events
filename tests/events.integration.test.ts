@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import request from "supertest";
+import { createApp } from "../src/app.js";
 import {
   getPrismaClient,
   connectDatabase,
@@ -7,11 +9,13 @@ import {
 import {
   createDraft,
   getManagedEvent,
+  getManagedEvents,
   getPublicEvent,
   listPublicEvents,
   publishDraft
 } from "../src/modules/events/events.db.js";
 import { submitOrganizerApplication } from "../src/modules/organizers/organizers.db.js";
+import { createSession } from "../src/modules/identity/identity.db.js";
 import {
   submitRequest,
   listRequests,
@@ -108,6 +112,38 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
       }
     });
   }
+
+  it("retrieves saved drafts through the authenticated organization events endpoint", async () => {
+    const draft = await createDraftEvent("managed-draft-retrieval");
+
+    const managedEvents = await getManagedEvents(organizationId, ownerId);
+    expect(managedEvents.map((event) => event.id)).toContain(draft.id);
+
+    await expect(getManagedEvents(organizationId, memberId)).rejects.toMatchObject({
+      code: "EVENT_FORBIDDEN",
+      statusCode: 403
+    });
+
+    const session = await createSession({ userId: ownerId });
+    const response = await request(createApp())
+      .get(`/api/v1/organizations/${organizationId}/events`)
+      .set("Authorization", `Bearer ${session.accessToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ success: true });
+    expect(response.body.data.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: draft.id,
+          status: "DRAFT",
+          venue: expect.objectContaining({
+            exactAddress: "12 Private Test Lane"
+          })
+        })
+      ])
+    );
+    expect(response.headers["x-request-id"]).toBeTruthy();
+  });
 
   it("requires verified email before organizer application submission", async () => {
     await prisma.user.update({
