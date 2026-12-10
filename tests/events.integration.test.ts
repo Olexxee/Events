@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   getPrismaClient,
   connectDatabase,
-  disconnectDatabase,
+  disconnectDatabase
 } from "../src/infrastructure/database/prisma.js";
 import {
   createDraft,
@@ -351,6 +351,7 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
       expect(serialized).not.toContain("private.example.test");
     }
   );
+
   it("writes an audit record and outbox message atomically when publishing", async () => {
     const draft = await createDraftEvent("publish-outbox-event");
     await prisma.organizerApplication.create({
