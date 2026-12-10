@@ -410,18 +410,14 @@ export async function listManagedEvents(
     include: eventInclude,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: options.limit + 1,
-    ...(options.cursor
-      ? { skip: 1, cursor: { id: options.cursor } }
-      : {})
+    ...(options.cursor ? { skip: 1, cursor: { id: options.cursor } } : {})
   });
   const hasMore = items.length > options.limit;
   const events = hasMore ? items.slice(0, options.limit) : items;
 
   return {
     events,
-    nextCursor: hasMore
-      ? (events[events.length - 1]?.id ?? null)
-      : null
+    nextCursor: hasMore ? (events[events.length - 1]?.id ?? null) : null
   };
 }
 
