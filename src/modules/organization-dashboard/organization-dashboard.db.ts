@@ -1,5 +1,6 @@
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
+import { getOrganizerAuthorizationState } from "../organizers/organizer-authorization.db.js";
 
 export async function getOrganizationDashboard(input: {
   organizationId: string;
@@ -38,8 +39,14 @@ export async function getOrganizationDashboard(input: {
       );
     }
 
-    const [account, application, draftCount, publishedCount, upcomingCount] =
-      await Promise.all([
+    const [
+      account,
+      application,
+      authorization,
+      draftCount,
+      publishedCount,
+      upcomingCount
+    ] = await Promise.all([
         tx.user.findUnique({
           where: { id: input.userId },
           select: { emailVerifiedAt: true }
@@ -49,6 +56,7 @@ export async function getOrganizationDashboard(input: {
           orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
           select: { status: true, submittedAt: true, reviewedAt: true }
         }),
+        getOrganizerAuthorizationState(tx, input.organizationId),
         tx.event.count({
           where: { organizationId: input.organizationId, status: "DRAFT" }
         }),
@@ -70,6 +78,7 @@ export async function getOrganizationDashboard(input: {
 
     const emailVerified = Boolean(account.emailVerifiedAt);
     const applicationStatus = application?.status ?? null;
+    const authorizationStatus = authorization?.status ?? null;
     const blockingReasons: { code: string; message: string }[] = [];
 
     if (!emailVerified) {
@@ -79,38 +88,40 @@ export async function getOrganizationDashboard(input: {
       });
     }
 
-    if (!applicationStatus) {
-      blockingReasons.push({
-        code: "ORGANIZER_APPLICATION_REQUIRED",
-        message: "Submit an organizer application for this organization."
-      });
-    } else if (
-      ["SUBMITTED", "UNDER_REVIEW", "NEEDS_INFORMATION"].includes(
-        applicationStatus
-      )
-    ) {
-      blockingReasons.push({
-        code: "ORGANIZER_APPLICATION_PENDING",
-        message:
-          applicationStatus === "NEEDS_INFORMATION"
-            ? "Your organizer application needs more information."
-            : "Your organizer application is awaiting a decision."
-      });
-    } else if (applicationStatus === "REJECTED") {
-      blockingReasons.push({
-        code: "ORGANIZER_APPLICATION_REJECTED",
-        message: "The organizer application was rejected."
-      });
-    } else if (applicationStatus === "SUSPENDED") {
+    if (authorizationStatus === "SUSPENDED") {
       blockingReasons.push({
         code: "ORGANIZER_ACCESS_SUSPENDED",
         message: "Organizer access is suspended."
       });
-    } else if (applicationStatus === "REVOKED") {
+    } else if (authorizationStatus === "REVOKED") {
       blockingReasons.push({
         code: "ORGANIZER_ACCESS_REVOKED",
         message: "Organizer access has been revoked."
       });
+    } else if (authorizationStatus !== "APPROVED") {
+      if (!applicationStatus || applicationStatus === "WITHDRAWN") {
+        blockingReasons.push({
+          code: "ORGANIZER_APPLICATION_REQUIRED",
+          message: "Submit an organizer application for this organization."
+        });
+      } else if (
+        ["SUBMITTED", "UNDER_REVIEW", "NEEDS_INFORMATION"].includes(
+          applicationStatus
+        )
+      ) {
+        blockingReasons.push({
+          code: "ORGANIZER_APPLICATION_PENDING",
+          message:
+            applicationStatus === "NEEDS_INFORMATION"
+              ? "Your organizer application needs more information."
+              : "Your organizer application is awaiting a decision."
+        });
+      } else if (applicationStatus === "REJECTED") {
+        blockingReasons.push({
+          code: "ORGANIZER_APPLICATION_REJECTED",
+          message: "The organizer application was rejected."
+        });
+      }
     }
 
     return {
@@ -123,9 +134,10 @@ export async function getOrganizationDashboard(input: {
       account: { emailVerified },
       organizer: {
         applicationStatus,
+        authorizationStatus,
         publishingEligible:
           emailVerified &&
-          applicationStatus === "APPROVED" &&
+          authorizationStatus === "APPROVED" &&
           membership.organization.status === "ACTIVE",
         blockingReasons
       },
