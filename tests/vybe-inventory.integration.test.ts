@@ -1383,7 +1383,7 @@ describe.skipIf(!enabled)(
           createdByUserId: ownerId
         }
       });
-      const balance = await prisma.vybeStockBalance.create({
+      await prisma.vybeStockBalance.create({
         data: {
           variantId: variant.id,
           locationId: location.id,
@@ -1424,14 +1424,10 @@ describe.skipIf(!enabled)(
       await expect(
         publishOffering({ offeringId, actorUserId: ownerId })
       ).rejects.toMatchObject({ code: "VYBE_OFFERING_NOT_READY" });
-      expect(
-        await prisma.vybeOfferingVersion.findUniqueOrThrow({
-          where: { id: (await prisma.vybeOfferingVersion.findFirstOrThrow({
-            where: { offeringId, status: "DRAFT" }
-          })).id }
-        })
-      ).toMatchObject({ status: "DRAFT", publishedAt: null });
-      expect(balance.onHandQuantity).toBe(1);
+      const draft = await prisma.vybeOfferingVersion.findFirstOrThrow({
+        where: { offeringId, status: "DRAFT" }
+      });
+      expect(draft).toMatchObject({ status: "DRAFT", publishedAt: null });
     });
 
     it("counts only net available stock at active fulfilment locations", async () => {
