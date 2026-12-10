@@ -381,7 +381,8 @@ export async function publishDraft(eventId: string, actorUserId: string) {
 
 export async function listManagedEvents(
   organizationId: string,
-  userId: string
+  userId: string,
+  options: { cursor?: string; limit: number }
 ) {
   const prisma = getPrismaClient();
   await assertManager(
@@ -389,12 +390,37 @@ export async function listManagedEvents(
     organizationId,
     userId
   );
-  return prisma.event.findMany({
+
+  if (options.cursor) {
+    const cursorEvent = await prisma.event.findFirst({
+      where: { id: options.cursor, organizationId },
+      select: { id: true }
+    });
+    if (!cursorEvent) {
+      throw new AppError(
+        "MANAGED_EVENTS_CURSOR_INVALID",
+        "The event list cursor is invalid. Refresh the event list and try again.",
+        400
+      );
+    }
+  }
+
+  const items = await prisma.event.findMany({
     where: { organizationId },
     include: eventInclude,
-    orderBy: { updatedAt: "desc" },
-    take: 100
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: options.limit + 1,
+    ...(options.cursor
+      ? { skip: 1, cursor: { id: options.cursor } }
+      : {})
   });
+  const hasMore = items.length > options.limit;
+  const events = hasMore ? items.slice(0, options.limit) : items;
+
+  return {
+    events,
+    nextCursor: hasMore ? (events[events.length - 1]?.id ?? null) : null
+  };
 }
 
 export async function listPublicEvents(query: {
