@@ -16,21 +16,20 @@ import {
 
 describe("request validation middleware", () => {
   it("accepts public event discovery GET requests without a body", async () => {
-      const app = express();
-      app.use(express.json());
-      app.get(
-        "/events",
-        validateRequest(publicEventsQuerySchema),
-        (_req, res) => res.status(200).json({ success: true })
-      );
-      app.use(errorHandler);
+    const app = express();
+    app.use(express.json());
+    app.get(
+      "/events",
+      validateRequest(publicEventsQuerySchema),
+      (_req, res) => res.status(200).json({ success: true })
+    );
+    app.use(errorHandler);
 
-      const response = await request(app).get("/events?limit=20");
+    const response = await request(app).get("/events?limit=20");
 
-      expect(response.status).toBe(200);
-      expect(response.body).toEqual({ success: true });
-    }
-  );
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ success: true });
+  });
 
   it(
     "accepts public Vybe time-slot availability GET requests without a body",
@@ -75,21 +74,20 @@ describe("request validation middleware", () => {
   );
 
   it("accepts public event detail GET requests without a body", async () => {
-      const app = express();
-      app.use(express.json());
-      app.get(
-        "/events/:id",
-        validateRequest(eventIdSchema),
-        (_req, res) => res.status(200).json({ success: true })
-      );
-      app.use(errorHandler);
+    const app = express();
+    app.use(express.json());
+    app.get(
+      "/events/:id",
+      validateRequest(eventIdSchema),
+      (_req, res) => res.status(200).json({ success: true })
+    );
+    app.use(errorHandler);
 
-      const response = await request(app).get(
-        "/events/f1d7d7f0-cb90-4f4b-8f86-4e6a0c4b0a01"
-      );
+    const response = await request(app).get(
+      "/events/f1d7d7f0-cb90-4f4b-8f86-4e6a0c4b0a01"
+    );
 
-      expect(response.status).toBe(200);
-      expect(response.body).toEqual({ success: true });
-    }
-  );
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ success: true });
+  });
 });
