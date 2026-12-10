@@ -38,31 +38,44 @@ export async function getOrganizationDashboard(input: {
       );
     }
 
-    const [account, application, draftCount, publishedCount, upcomingCount] =
-      await Promise.all([
-        tx.user.findUnique({
-          where: { id: input.userId },
-          select: { emailVerifiedAt: true }
-        }),
-        tx.organizerApplication.findFirst({
-          where: { organizationId: input.organizationId },
-          orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
-          select: { status: true, submittedAt: true, reviewedAt: true }
-        }),
-        tx.event.count({
-          where: { organizationId: input.organizationId, status: "DRAFT" }
-        }),
-        tx.event.count({
-          where: { organizationId: input.organizationId, status: "PUBLISHED" }
-        }),
-        tx.event.count({
-          where: {
-            organizationId: input.organizationId,
-            status: "PUBLISHED",
-            schedules: { some: { startsAt: { gt: generatedAt } } }
-          }
-        })
-      ]);
+    const [
+      account,
+      application,
+      effectiveApproval,
+      draftCount,
+      publishedCount,
+      upcomingCount
+    ] = await Promise.all([
+      tx.user.findUnique({
+        where: { id: input.userId },
+        select: { emailVerifiedAt: true }
+      }),
+      tx.organizerApplication.findFirst({
+        where: { organizationId: input.organizationId },
+        orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+        select: { status: true, submittedAt: true, reviewedAt: true }
+      }),
+      tx.organizerApplication.findFirst({
+        where: {
+          organizationId: input.organizationId,
+          status: "APPROVED"
+        },
+        select: { id: true }
+      }),
+      tx.event.count({
+        where: { organizationId: input.organizationId, status: "DRAFT" }
+      }),
+      tx.event.count({
+        where: { organizationId: input.organizationId, status: "PUBLISHED" }
+      }),
+      tx.event.count({
+        where: {
+          organizationId: input.organizationId,
+          status: "PUBLISHED",
+          schedules: { some: { startsAt: { gt: generatedAt } } }
+        }
+      })
+    ]);
 
     if (!account) {
       throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
@@ -79,38 +92,43 @@ export async function getOrganizationDashboard(input: {
       });
     }
 
-    if (!applicationStatus) {
-      blockingReasons.push({
-        code: "ORGANIZER_APPLICATION_REQUIRED",
-        message: "Submit an organizer application for this organization."
-      });
-    } else if (
-      ["SUBMITTED", "UNDER_REVIEW", "NEEDS_INFORMATION"].includes(
-        applicationStatus
-      )
-    ) {
-      blockingReasons.push({
-        code: "ORGANIZER_APPLICATION_PENDING",
-        message:
-          applicationStatus === "NEEDS_INFORMATION"
-            ? "Your organizer application needs more information."
-            : "Your organizer application is awaiting a decision."
-      });
-    } else if (applicationStatus === "REJECTED") {
-      blockingReasons.push({
-        code: "ORGANIZER_APPLICATION_REJECTED",
-        message: "The organizer application was rejected."
-      });
-    } else if (applicationStatus === "SUSPENDED") {
-      blockingReasons.push({
-        code: "ORGANIZER_ACCESS_SUSPENDED",
-        message: "Organizer access is suspended."
-      });
-    } else if (applicationStatus === "REVOKED") {
-      blockingReasons.push({
-        code: "ORGANIZER_ACCESS_REVOKED",
-        message: "Organizer access has been revoked."
-      });
+    // A later application decision does not erase an existing approval.
+    // Suspension or revocation updates the approved application's status,
+    // so no effective APPROVED record remains in those cases.
+    if (!effectiveApproval) {
+      if (!applicationStatus) {
+        blockingReasons.push({
+          code: "ORGANIZER_APPLICATION_REQUIRED",
+          message: "Submit an organizer application for this organization."
+        });
+      } else if (
+        ["SUBMITTED", "UNDER_REVIEW", "NEEDS_INFORMATION"].includes(
+          applicationStatus
+        )
+      ) {
+        blockingReasons.push({
+          code: "ORGANIZER_APPLICATION_PENDING",
+          message:
+            applicationStatus === "NEEDS_INFORMATION"
+              ? "Your organizer application needs more information."
+              : "Your organizer application is awaiting a decision."
+        });
+      } else if (applicationStatus === "REJECTED") {
+        blockingReasons.push({
+          code: "ORGANIZER_APPLICATION_REJECTED",
+          message: "The organizer application was rejected."
+        });
+      } else if (applicationStatus === "SUSPENDED") {
+        blockingReasons.push({
+          code: "ORGANIZER_ACCESS_SUSPENDED",
+          message: "Organizer access is suspended."
+        });
+      } else if (applicationStatus === "REVOKED") {
+        blockingReasons.push({
+          code: "ORGANIZER_ACCESS_REVOKED",
+          message: "Organizer access has been revoked."
+        });
+      }
     }
 
     return {
@@ -123,9 +141,10 @@ export async function getOrganizationDashboard(input: {
       account: { emailVerified },
       organizer: {
         applicationStatus,
+        effectiveApprovalStatus: effectiveApproval ? "APPROVED" : null,
         publishingEligible:
           emailVerified &&
-          applicationStatus === "APPROVED" &&
+          Boolean(effectiveApproval) &&
           membership.organization.status === "ACTIVE",
         blockingReasons
       },

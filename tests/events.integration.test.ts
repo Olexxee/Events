@@ -15,6 +15,7 @@ import {
   publishDraft
 } from "../src/modules/events/events.db.js";
 import { submitOrganizerApplication } from "../src/modules/organizers/organizers.db.js";
+import { getEventPublishReadiness } from "../src/modules/events/events.publish-readiness.js";
 import { createSession } from "../src/modules/identity/identity.db.js";
 import {
   submitRequest,
@@ -270,6 +271,46 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
     expect(
       await prisma.event.findUniqueOrThrow({ where: { id: draft.id } })
     ).toMatchObject({ status: "DRAFT", publishedAt: null });
+  });
+
+  it("preserves effective approval when a later application is rejected", async () => {
+    const draft = await createDraftEvent("durable-organizer-approval");
+    await prisma.organizerApplication.create({
+      data: {
+        organizationId,
+        applicantUserId: ownerId,
+        status: "APPROVED",
+        applicationMessage: "Original approved application.",
+        decisionReason: "Approved.",
+        submittedAt: new Date("2026-01-01T00:00:00.000Z"),
+        reviewedAt: new Date("2026-01-02T00:00:00.000Z"),
+        reviewedByUserId: ownerId
+      }
+    });
+    await prisma.organizerApplication.create({
+      data: {
+        organizationId,
+        applicantUserId: ownerId,
+        status: "REJECTED",
+        applicationMessage: "Later application.",
+        decisionReason: "Later application rejected.",
+        submittedAt: new Date("2026-02-01T00:00:00.000Z"),
+        reviewedAt: new Date("2026-02-02T00:00:00.000Z"),
+        reviewedByUserId: ownerId
+      }
+    });
+
+    const readiness = await getEventPublishReadiness(draft.id, ownerId);
+    expect(readiness.checks).toContainEqual(
+      expect.objectContaining({
+        code: "ORGANIZER_APPROVAL_REQUIRED",
+        ready: true
+      })
+    );
+    expect(readiness.canPublish).toBe(true);
+
+    const published = await publishDraft(draft.id, ownerId);
+    expect(published.status).toBe("PUBLISHED");
   });
 
   it("persists drafts, revisions and private venue data while keeping public serialization restricted", async () => {

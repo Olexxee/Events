@@ -20,6 +20,8 @@ export async function getEventPublishReadiness(
       where: { id: actorUserId },
       select: { emailVerifiedAt: true }
     }),
+    // Approval is durable across later applications; explicit suspension or
+    // revocation updates the approved record and removes it from this query.
     prisma.organizerApplication.findFirst({
       where: {
         organizationId: event.organizationId,
