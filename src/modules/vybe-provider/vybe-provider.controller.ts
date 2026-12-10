@@ -22,7 +22,13 @@ type ApplicationIdParams = {
   params: { id: string };
 };
 
-type ProviderCategory = "ACCOMMODATION" | "DINING" | "DRINKS" | "TABLES_LOUNGES" | "VIP_EXPERIENCES" | "OTHER_SERVICES";
+type ProviderCategory =
+  | "ACCOMMODATION"
+  | "DINING"
+  | "DRINKS"
+  | "TABLES_LOUNGES"
+  | "VIP_EXPERIENCES"
+  | "OTHER_SERVICES";
 type ProviderEvidenceInput = {
   evidenceType: string;
   requirementReason: string;
