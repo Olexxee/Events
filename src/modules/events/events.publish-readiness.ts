@@ -1,5 +1,6 @@
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { getManagedEvent } from "./events.db.js";
+import { getOrganizerAuthorizationState } from "../organizers/organizer-authorization.db.js";
 
 export type EventPublishReadinessCheck = {
   code: string;
@@ -15,18 +16,14 @@ export async function getEventPublishReadiness(
   const event = await getManagedEvent(eventId, actorUserId);
   const prisma = getPrismaClient();
 
-  const [actor, approvedApplication] = await Promise.all([
+  const [actor, authorization] = await Promise.all([
     prisma.user.findUnique({
       where: { id: actorUserId },
       select: { emailVerifiedAt: true }
     }),
-    prisma.organizerApplication.findFirst({
-      where: {
-        organizationId: event.organizationId,
-        status: "APPROVED"
-      },
-      select: { id: true }
-    })
+    prisma.$transaction((tx) =>
+      getOrganizerAuthorizationState(tx, event.organizationId)
+    )
   ]);
 
   const scheduleIsValid =
@@ -52,8 +49,8 @@ export async function getEventPublishReadiness(
     },
     {
       code: "ORGANIZER_APPROVAL_REQUIRED",
-      ready: Boolean(approvedApplication),
-      message: approvedApplication
+      ready: authorization?.status === "APPROVED",
+      message: authorization?.status === "APPROVED"
         ? "The organization has an approved organizer application."
         : "The organization needs an approved organizer application."
     },
