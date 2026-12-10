@@ -147,6 +147,41 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
     expect(response.headers["x-request-id"]).toBeTruthy();
   });
 
+  it("paginates all managed events beyond the former 100-event ceiling", async () => {
+    for (let index = 0; index < 101; index += 1) {
+      await createDraftEvent(`managed-pagination-${index}`);
+    }
+
+    const firstPage = await listManagedEvents(organizationId, ownerId, {
+      limit: 50
+    });
+    const secondPage = await listManagedEvents(organizationId, ownerId, {
+      cursor: firstPage.nextCursor ?? undefined,
+      limit: 50
+    });
+    const thirdPage = await listManagedEvents(organizationId, ownerId, {
+      cursor: secondPage.nextCursor ?? undefined,
+      limit: 50
+    });
+
+    expect(firstPage.events).toHaveLength(50);
+    expect(secondPage.events).toHaveLength(50);
+    expect(thirdPage.events).toHaveLength(1);
+    expect(firstPage.nextCursor).toBeTruthy();
+    expect(secondPage.nextCursor).toBeTruthy();
+    expect(thirdPage.nextCursor).toBeNull();
+
+    const ids = [
+      ...firstPage.events,
+      ...secondPage.events,
+      ...thirdPage.events
+    ].map((event) => event.id);
+    expect(new Set(ids).size).toBe(101);
+    expect(
+      ids.every((id) => id.length > 0)
+    ).toBe(true);
+  });
+
   it("requires verified email before organizer application submission", async () => {
     await prisma.user.update({
       where: { id: ownerId },
