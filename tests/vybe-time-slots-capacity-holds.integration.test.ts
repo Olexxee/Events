@@ -192,6 +192,44 @@ describe.skipIf(!enabled)(
       }
     });
 
+
+    it("accepts available quantity pools when time-slot capacity is exhausted", async () => {
+      for (const category of ["DINING", "OTHER_SERVICES"] as const) {
+        const fixture = await createCapacityFixture(1, {}, category);
+        await prisma.vybeTimeSlotCapacity.update({
+          where: { occurrenceId: fixture.occurrenceId },
+          data: { committedQuantity: 1 }
+        });
+        const pool = await prisma.vybeInventoryPool.create({
+          data: {
+            offeringId: fixture.offeringId,
+            allocatedQuantity: 2
+          }
+        });
+
+        const available = await prisma.$transaction((tx) =>
+          getVybeOfferingSupplyReadiness(tx, fixture.offeringId)
+        );
+        expect(available).toMatchObject({
+          category,
+          ready: true,
+          blockers: []
+        });
+
+        await prisma.vybeInventoryPool.update({
+          where: { id: pool.id },
+          data: { allocatedQuantity: 0 }
+        });
+        const exhausted = await prisma.$transaction((tx) =>
+          getVybeOfferingSupplyReadiness(tx, fixture.offeringId)
+        );
+        expect(exhausted).toMatchObject({
+          category,
+          ready: false
+        });
+      }
+    });
+
     it("serializes competing final-unit holds so capacity cannot be oversold", async () => {
       const fixture = await createCapacityFixture(1);
       const results = await Promise.allSettled([
