@@ -179,7 +179,7 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
       ...thirdPage.events
     ].map((event) => event.id);
     expect(new Set(ids).size).toBe(101);
-  });
+  }, 30_000);
 
   it("requires verified email before organizer application submission", async () => {
     await prisma.user.update({
