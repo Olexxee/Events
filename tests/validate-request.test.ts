@@ -7,12 +7,8 @@ import {
   eventIdSchema,
   publicEventsQuerySchema
 } from "../src/modules/events/events.validators.js";
-import {
-  getAccommodationAvailabilitySchema
-} from "../src/modules/vybe-accommodation/vybe-accommodation.validators.js";
-import {
-  getVybeTimeSlotAvailabilitySchema
-} from "../src/modules/vybe-time-slots/vybe-time-slots.validators.js";
+import { getAccommodationAvailabilitySchema } from "../src/modules/vybe-accommodation/vybe-accommodation.validators.js";
+import { getVybeTimeSlotAvailabilitySchema } from "../src/modules/vybe-time-slots/vybe-time-slots.validators.js";
 
 const eventId = "f1d7d7f0-cb90-4f4b-8f86-4e6a0c4b0a01";
 
@@ -20,10 +16,8 @@ describe("request validation middleware", () => {
   it("accepts event discovery GET without a body", async () => {
     const app = express();
     app.use(express.json());
-    app.get(
-      "/events",
-      validateRequest(publicEventsQuerySchema),
-      (_req, res) => res.status(200).json({ success: true })
+    app.get("/events", validateRequest(publicEventsQuerySchema), (_req, res) =>
+      res.status(200).json({ success: true })
     );
     app.use(errorHandler);
 
@@ -77,10 +71,8 @@ describe("request validation middleware", () => {
   it("accepts event detail GET without a body", async () => {
     const app = express();
     app.use(express.json());
-    app.get(
-      "/events/:id",
-      validateRequest(eventIdSchema),
-      (_req, res) => res.status(200).json({ success: true })
+    app.get("/events/:id", validateRequest(eventIdSchema), (_req, res) =>
+      res.status(200).json({ success: true })
     );
     app.use(errorHandler);
 
