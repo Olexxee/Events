@@ -243,7 +243,7 @@ export async function submitProviderApplication(input: {
       category: input.category,
       serviceDescription: input.serviceDescription,
       supplyAuthorityStatement: input.supplyAuthorityStatement,
-      evidence: input.evidence
+      ...(input.evidence ? { evidence: input.evidence } : {})
     }],
     supplyAuthorityAttested: input.supplyAuthorityAttested,
     termsAccepted: input.termsAccepted,
