@@ -223,7 +223,7 @@ export const publishVybeOfferingSchema = z.object({
 });
 export const getVybeCatalogueOfferingSchema = z.object({
   params: z.object({ id: uuid }),
-  query: z.object({}),
+  query: z.object({ eventId: uuid.optional() }),
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
 
@@ -232,7 +232,8 @@ export const listVybeCatalogueSchema = z.object({
   query: z.object({
     category: category.optional(),
     state: z.string().trim().min(2).max(100).optional(),
-    city: z.string().trim().min(2).max(100).optional()
+    city: z.string().trim().min(2).max(100).optional(),
+    eventId: uuid.optional()
   }),
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
