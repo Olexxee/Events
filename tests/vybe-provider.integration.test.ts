@@ -11,7 +11,8 @@ import {
   listOrganizationProviderApplications,
   listOrganizationProviderApprovals,
   reviewProviderApplication,
-  submitProviderApplication
+  submitProviderApplication,
+  submitProviderApplications
 } from "../src/modules/vybe-provider/vybe-provider.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -559,5 +560,109 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
         reason: "The provider meets the baseline approval requirements."
       })
     ).rejects.toMatchObject({ code: "VYBE_PROVIDER_EVIDENCE_REVIEW_REQUIRED" });
+  });
+
+  it("submits up to three distinct categories as one atomic application group", async () => {
+    const { user, organization } = await createApplicant();
+    const submission = await submitProviderApplications({
+      organizationId: organization.id,
+      applicantUserId: user.id,
+      categories: [
+        {
+          category: "DINING",
+          serviceDescription:
+            "We operate a restaurant and private dining service.",
+          supplyAuthorityStatement:
+            "Our organization owns and operates the dining business.",
+          locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }]
+        },
+        {
+          category: "DRINKS",
+          serviceDescription: "We provide managed beverage and bar service.",
+          supplyAuthorityStatement:
+            "Our organization is authorized to operate the beverage service.",
+          locations: [{ city: "Lagos", state: "Lagos", country: "Nigeria" }]
+        },
+        {
+          category: "TABLES_LOUNGES",
+          serviceDescription:
+            "We manage reserved tables and lounge experiences.",
+          supplyAuthorityStatement:
+            "Our organization controls and supplies the lounge inventory.",
+          locations: [{ city: "Abuja", state: "FCT", country: "Nigeria" }]
+        }
+      ],
+      supplyAuthorityAttested: true,
+      termsAccepted: true
+    });
+
+    expect(submission.applications).toHaveLength(3);
+    expect(
+      new Set(submission.applications.map((item) => item.category)).size
+    ).toBe(3);
+    expect(
+      submission.applications.every(
+        (item) => item.applicationGroupId === submission.applicationGroupId
+      )
+    ).toBe(true);
+    expect(
+      submission.applications.every((item) => item.locations.length === 1)
+    ).toBe(true);
+    expect(
+      submission.applications.find((item) => item.category === "DRINKS")
+        ?.locations[0]
+    ).toMatchObject({ city: "Lagos", state: "Lagos", country: "Nigeria" });
+    expect(
+      submission.applications.find((item) => item.category === "TABLES_LOUNGES")
+        ?.locations[0]
+    ).toMatchObject({ city: "Abuja", state: "FCT", country: "Nigeria" });
+    expect(
+      await prisma.vybeProviderApplication.count({
+        where: {
+          organizationId: organization.id,
+          applicationGroupId: submission.applicationGroupId
+        }
+      })
+    ).toBe(3);
+  });
+
+  it("rolls back every category when one selected category already has an open application", async () => {
+    const { user, organization } = await createApplicant();
+    await submit(user.id, organization.id);
+
+    await expect(
+      submitProviderApplications({
+        organizationId: organization.id,
+        applicantUserId: user.id,
+        categories: [
+          {
+            category: "DINING",
+            serviceDescription:
+              "We operate a restaurant and private dining service.",
+            supplyAuthorityStatement:
+              "Our organization owns and operates the dining business.",
+            locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }]
+          },
+          {
+            category: "ACCOMMODATION",
+            serviceDescription:
+              "We operate serviced apartments for short stays.",
+            supplyAuthorityStatement:
+              "Our organization owns and directly operates these apartments.",
+            locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }]
+          }
+        ],
+        supplyAuthorityAttested: true,
+        termsAccepted: true
+      })
+    ).rejects.toMatchObject({
+      code: "VYBE_PROVIDER_APPLICATION_ALREADY_OPEN"
+    });
+
+    expect(
+      await prisma.vybeProviderApplication.count({
+        where: { organizationId: organization.id, category: "DINING" }
+      })
+    ).toBe(0);
   });
 });

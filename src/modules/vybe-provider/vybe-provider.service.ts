@@ -9,13 +9,20 @@ import {
   getProviderEvidenceForReviewerDownload as getProviderEvidenceForReviewerDownloadDb,
   recordProviderEvidenceAccessDenied as recordProviderEvidenceAccessDeniedDb,
   reviewProviderApplication,
-  submitProviderApplication
+  submitProviderApplication,
+  submitProviderApplications
 } from "./vybe-provider.db.js";
 
 export async function applyToBecomeVybeProvider(
   input: Parameters<typeof submitProviderApplication>[0]
 ) {
   return submitProviderApplication(input);
+}
+
+export async function applyToBecomeVybeProviders(
+  input: Parameters<typeof submitProviderApplications>[0]
+) {
+  return submitProviderApplications(input);
 }
 
 export async function getMyVybeProviderApplications(userId: string) {
