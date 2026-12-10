@@ -205,7 +205,12 @@ export async function getCurrentUser(userId: string) {
   if (!user || user.status !== "ACTIVE") {
     throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
   }
-  return user;
+  const platformRoles = user.platformRoles.map((assignment) => assignment.role);
+  return {
+    ...user,
+    platformRoles,
+    permissions: resolvePlatformPermissions(platformRoles)
+  };
 }
 
 const GENERIC_IDENTITY_EMAIL_RESPONSE = {
