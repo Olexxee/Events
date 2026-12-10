@@ -17,6 +17,12 @@ import { cancelMyVybeBooking } from "../src/modules/vybe-bookings/vybe-bookings.
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
 
+type CapacityFixtureCategory =
+  | "DRINKS"
+  | "DINING"
+  | "VIP_EXPERIENCES"
+  | "OTHER_SERVICES";
+
 async function createPrivateEvidenceAsset(
   organizationId: string,
   ownerUserId: string
@@ -60,11 +66,7 @@ describe.skipIf(!enabled)(
         allowed?: boolean;
         cutoffMinutesBeforeService?: number | null;
       } = {},
-      category:
-        | "DRINKS"
-        | "DINING"
-        | "VIP_EXPERIENCES"
-        | "OTHER_SERVICES" = "DRINKS",
+      category: CapacityFixtureCategory = "DRINKS"
     ) {
       const suffix = crypto.randomUUID();
       const user = await prisma.user.create({
