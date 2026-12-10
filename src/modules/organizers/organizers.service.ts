@@ -19,8 +19,8 @@ export async function getMyOrganizerApplications(userId: string) {
   return listMyOrganizerApplications(userId);
 }
 
-export async function getOrganizerApplications() {
-  return listOrganizerApplications();
+export async function getOrganizerApplications(input: { limit: number; cursor?: string }) {
+  return listOrganizerApplications(input);
 }
 
 export async function reviewOrganizerApplication(input: {
