@@ -174,11 +174,7 @@ export async function createOfferingDraft(input: {
       input.category,
       input.content.location
     );
-    await assertEventAssociationScope(
-      tx,
-      input.organizationId,
-      input.content
-    );
+    await assertEventAssociationScope(tx, input.organizationId, input.content);
     const offering = await tx.vybeOffering.create({
       data: {
         providerProfileId: profile.id,
