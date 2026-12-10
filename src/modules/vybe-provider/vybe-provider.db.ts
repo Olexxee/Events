@@ -248,12 +248,12 @@ export async function submitProviderApplication(input: {
         category: input.category,
         serviceDescription: input.serviceDescription,
         supplyAuthorityStatement: input.supplyAuthorityStatement,
+        locations: input.locations,
         ...(input.evidence ? { evidence: input.evidence } : {})
       }
     ],
     supplyAuthorityAttested: input.supplyAuthorityAttested,
-    termsAccepted: input.termsAccepted,
-    locations: input.locations
+    termsAccepted: input.termsAccepted
   });
   return result.applications[0]!;
 }
