@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  isPublicOfferingVisibleForEventAssociation
+  isPublicOfferingVisibleForEventAssociation,
 } from "../src/modules/vybe-catalogue/vybe-catalogue.db.js";
 
 describe("Vybe public event association visibility", () => {
@@ -20,18 +20,18 @@ describe("Vybe public event association visibility", () => {
   it(
     "shows event-associated offerings in general discovery and their linked event",
     () => {
-    const content = {
-      eventAssociation: "EVENT_ASSOCIATED",
-      eventId
-    };
+      const content = {
+        eventAssociation: "EVENT_ASSOCIATED",
+        eventId
+      };
 
-    expect(isPublicOfferingVisibleForEventAssociation(content)).toBe(true);
-    expect(
-      isPublicOfferingVisibleForEventAssociation(content, eventId)
-    ).toBe(true);
-    expect(
-      isPublicOfferingVisibleForEventAssociation(content, "another-event")
-    ).toBe(false);
+      expect(isPublicOfferingVisibleForEventAssociation(content)).toBe(true);
+      expect(
+        isPublicOfferingVisibleForEventAssociation(content, eventId)
+      ).toBe(true);
+      expect(
+        isPublicOfferingVisibleForEventAssociation(content, "another-event")
+      ).toBe(false);
     }
   );
 
