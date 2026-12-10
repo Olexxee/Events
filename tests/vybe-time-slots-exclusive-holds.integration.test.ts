@@ -14,6 +14,7 @@ import {
   releaseTimeSlotHold
 } from "../src/modules/vybe-time-slots/vybe-time-slots.db.js";
 import { confirmVybeBookingFromHold } from "../src/modules/vybe-bookings/vybe-bookings.service.js";
+import { getVybeOfferingSupplyReadiness } from "../src/modules/vybe-catalogue/vybe-readiness.db.js";
 import { cancelMyVybeBooking } from "../src/modules/vybe-bookings/vybe-bookings.cancellations.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -63,6 +64,7 @@ describe.skipIf(!enabled)(
         endsAt?: string;
         preBufferSeconds?: number;
         postBufferSeconds?: number;
+        category?: "DINING" | "TABLES_LOUNGES";
       } = {}
     ) {
       const suffix = crypto.randomUUID();
@@ -86,7 +88,7 @@ describe.skipIf(!enabled)(
         data: {
           organizationId: organization.id,
           applicantUserId: user.id,
-          category: "DINING",
+          category: input.category ?? "DINING",
           serviceDescription: "Exclusive resource integration fixture",
           supplyAuthorityStatement: "The provider controls these resources.",
           supplyAuthorityAttested: true,
@@ -99,16 +101,16 @@ describe.skipIf(!enabled)(
         data: {
           applicationId: application.id,
           providerProfileId: profile.id,
-          category: "DINING",
+          category: input.category ?? "DINING",
           status: "ACTIVE",
           locations: [{ city: "Lagos", state: "Lagos", country: "Nigeria" }],
           approvedByUserId: user.id
         }
       });
       await prisma.vybeCategoryActivation.upsert({
-        where: { category: "DINING" },
+        where: { category: input.category ?? "DINING" },
         create: {
-          category: "DINING",
+          category: input.category ?? "DINING",
           isActive: true,
           checklist: [],
           reason: "Exclusive resource integration fixture"
@@ -122,7 +124,7 @@ describe.skipIf(!enabled)(
       const offering = await prisma.vybeOffering.create({
         data: {
           providerProfileId: profile.id,
-          category: "DINING",
+          category: input.category ?? "DINING",
           status: "PUBLISHED",
           currentPublishedVersion: 1,
           createdByUserId: user.id,
@@ -144,7 +146,7 @@ describe.skipIf(!enabled)(
                   }
                 },
 
-                attributes: { category: "DINING" }
+                attributes: { category: input.category ?? "DINING" }
               },
               createdByUserId: user.id,
               publishedAt: new Date()
@@ -211,8 +213,38 @@ describe.skipIf(!enabled)(
         });
       }
 
-      return { userId: user.id, resources, createOccurrence };
+      return {
+        userId: user.id,
+        offeringId: offering.id,
+        resources,
+        createOccurrence
+      };
     }
+
+    it("requires an eligible future exclusive resource for tables and lounges", async () => {
+      const fixture = await createExclusiveFixture({
+        category: "TABLES_LOUNGES",
+        resourceCount: 1
+      });
+      const occurrence = await fixture.createOccurrence();
+      const hold = await createTimeSlotResourceHold({
+        occurrenceId: occurrence.id,
+        userId: fixture.userId,
+        idempotencyKey: `expired-readiness-${crypto.randomUUID()}`
+      });
+      await prisma.vybeTimeSlotHold.update({
+        where: { id: hold.id },
+        data: { expiresAt: new Date(Date.now() - 1000) }
+      });
+      const readiness = await prisma.$transaction((tx) =>
+        getVybeOfferingSupplyReadiness(tx, fixture.offeringId)
+      );
+      expect(readiness).toMatchObject({
+        category: "TABLES_LOUNGES",
+        ready: true,
+        blockers: []
+      });
+    });
 
     it("allows only one concurrent overlapping hold when the group has one resource", async () => {
       const fixture = await createExclusiveFixture();

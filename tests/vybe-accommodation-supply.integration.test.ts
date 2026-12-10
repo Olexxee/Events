@@ -5,6 +5,7 @@ import {
   getPrismaClient
 } from "../src/infrastructure/database/prisma.js";
 import { listPublicOfferings } from "../src/modules/vybe-catalogue/vybe-catalogue.db.js";
+import { getVybeOfferingSupplyReadiness } from "../src/modules/vybe-catalogue/vybe-readiness.db.js";
 import {
   createAccommodationHold,
   discoverPublicAccommodationRoomCategory,
@@ -258,6 +259,31 @@ describe.skipIf(!enabled)(
         }
       }
     }
+
+    it("requires active future room-night supply before accommodation is publish-ready", async () => {
+      const fixture = await createFixture();
+      const { roomCategory } = await createPropertyAndCategory(fixture);
+
+      const beforeAllocation = await prisma.$transaction((tx) =>
+        getVybeOfferingSupplyReadiness(tx, fixture.offering.id)
+      );
+      expect(beforeAllocation).toMatchObject({
+        category: "ACCOMMODATION",
+        ready: false,
+        blockers: ["FUTURE_ROOM_NIGHT_CAPACITY_REQUIRED"]
+      });
+
+      await createAllocation(fixture, roomCategory.id, [2, 2]);
+
+      const afterAllocation = await prisma.$transaction((tx) =>
+        getVybeOfferingSupplyReadiness(tx, fixture.offering.id)
+      );
+      expect(afterAllocation).toMatchObject({
+        category: "ACCOMMODATION",
+        ready: true,
+        blockers: []
+      });
+    });
 
     it("requires the property location to fall within the active provider approval", async () => {
       const fixture = await createFixture();

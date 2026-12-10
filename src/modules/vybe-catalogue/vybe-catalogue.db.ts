@@ -5,6 +5,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 import type { VybeOfferingContent } from "./vybe-catalogue.validators.js";
+import { getVybeOfferingSupplyReadiness } from "./vybe-readiness.db.js";
 
 const requiredChecks: Record<VybeCategory, string[]> = {
   ACCOMMODATION: [
@@ -368,6 +369,13 @@ export async function publishOffering(input: {
         "VYBE_CATEGORY_NOT_ACTIVE",
         "This Vybe category has not passed its staged launch gates"
       );
+    const readiness = await getVybeOfferingSupplyReadiness(tx, offering.id);
+    if (!readiness.ready) {
+      fail(
+        "VYBE_OFFERING_NOT_READY",
+        `Offering supply is not ready for publication: ${readiness.blockers.join(", ")}`
+      );
+    }
     await tx.vybeOfferingVersion.update({
       where: { id: draft.id },
       data: { status: "PUBLISHED", publishedAt: new Date() }

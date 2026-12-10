@@ -12,7 +12,8 @@ import {
   discoverVybeOffering,
   publishVybeOffering,
   setVybeCategoryActivation,
-  updateVybeOffering
+  updateVybeOffering,
+  getManagedVybeOfferingReadiness
 } from "./vybe-catalogue.service.js";
 import type { VybeOfferingContent } from "./vybe-catalogue.validators.js";
 
@@ -231,6 +232,26 @@ export const listVybeCategoryActivationsController: RequestHandler = async (
   try {
     const categories = await discoverVybeCategoryActivations();
     return successResponse(res, { categories });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getManagedVybeOfferingReadinessController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { organizationId, id } =
+      getValidatedRequest<OrganizationOfferingDetailParams>(res).params;
+    const readiness = await getManagedVybeOfferingReadiness({
+      organizationId,
+      actorUserId: auth.subjectId,
+      offeringId: id
+    });
+    return successResponse(res, { readiness });
   } catch (error) {
     return next(error);
   }
