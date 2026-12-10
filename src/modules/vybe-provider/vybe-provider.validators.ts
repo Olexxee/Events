@@ -47,7 +47,8 @@ const groupedProviderApplicationBodySchema = z.object({
     .min(1)
     .max(3)
     .refine(
-      (items) => new Set(items.map((item) => item.category)).size === items.length,
+      (items) =>
+        new Set(items.map((item) => item.category)).size === items.length,
       "Each category can only be selected once"
     ),
   supplyAuthorityAttested: z.literal(true),
