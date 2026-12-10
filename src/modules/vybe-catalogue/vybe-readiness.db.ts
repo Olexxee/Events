@@ -59,7 +59,8 @@ async function hasFutureCapacity(
       offeringId,
       status: "ACTIVE",
       inventoryMode: "CAPACITY",
-      serviceStartsAt: { gt: now }
+      serviceStartsAt: { gt: now },
+      blockedStartsAt: { gt: now }
     },
     include: {
       capacity: true,
@@ -99,6 +100,7 @@ async function hasFutureExclusiveResource(
       status: "ACTIVE",
       inventoryMode: "EXCLUSIVE",
       serviceStartsAt: { gt: now },
+      blockedStartsAt: { gt: now },
       resourceGroup: { is: { isActive: true } }
     },
     include: {
@@ -128,7 +130,15 @@ async function hasFutureExclusiveResource(
     }
   });
   return occurrences.some((occurrence) => {
-    const members = occurrence.resourceGroup?.members ?? [];
+    const group = occurrence.resourceGroup;
+    if (!group?.isActive) return false;
+    if (group.validFrom && group.validFrom > occurrence.blockedStartsAt) {
+      return false;
+    }
+    if (group.validUntil && group.validUntil <= occurrence.blockedEndsAt) {
+      return false;
+    }
+    const members = group.members;
     return members.some((member) => {
       if (!member.resource.isActive) return false;
       if (member.validFrom && member.validFrom > occurrence.blockedStartsAt) {
