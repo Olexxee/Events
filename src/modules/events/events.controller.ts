@@ -19,6 +19,7 @@ export const categoriesController: RequestHandler = async (_req, res, next) => {
     return next(error);
   }
 };
+
 export const createEventController: RequestHandler = async (req, res, next) => {
   try {
     const body = getValidatedRequest<{
@@ -33,6 +34,7 @@ export const createEventController: RequestHandler = async (req, res, next) => {
     return next(error);
   }
 };
+
 export const updateEventController: RequestHandler = async (req, res, next) => {
   try {
     const id = getValidatedRequest<{ params: { id: string } }>(res).params.id;
@@ -52,7 +54,12 @@ export const updateEventController: RequestHandler = async (req, res, next) => {
     return next(error);
   }
 };
-export const eventPublishReadinessController: RequestHandler = async (req, res, next) => {
+
+export const eventPublishReadinessController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
   try {
     const id = getValidatedRequest<{ params: { id: string } }>(res).params.id;
     return successResponse(res, {
@@ -77,6 +84,7 @@ export const publishEventController: RequestHandler = async (
     return next(error);
   }
 };
+
 export const managedEventsController: RequestHandler = async (
   req,
   res,
@@ -98,6 +106,7 @@ export const managedEventsController: RequestHandler = async (
     return next(error);
   }
 };
+
 export const managedEventController: RequestHandler = async (
   req,
   res,
@@ -112,6 +121,7 @@ export const managedEventController: RequestHandler = async (
     return next(error);
   }
 };
+
 export const discoverEventsController: RequestHandler = async (
   req,
   res,
@@ -126,6 +136,7 @@ export const discoverEventsController: RequestHandler = async (
     return next(error);
   }
 };
+
 export const publicEventController: RequestHandler = async (req, res, next) => {
   try {
     const id = getValidatedRequest<{ params: { id: string } }>(res).params.id;
