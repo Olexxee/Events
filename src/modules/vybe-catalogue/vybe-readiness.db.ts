@@ -1,9 +1,7 @@
 import type { Prisma, VybeCategory } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
-import {
-  assertOrganizationAuthority
-} from "../organizations/organizations.contracts.js";
+import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 
 type Readiness = {
   offeringId: string;
@@ -256,19 +254,13 @@ async function getSupplyBlockers(
     const capacityReady = await hasFutureCapacity(tx, offeringId, now);
     const quantityReady = await hasAvailableQuantityPool(tx, offeringId, now);
     if (!capacityReady && !quantityReady) {
-      blockers.push(
-        "FUTURE_SERVICE_CAPACITY_OR_PREPARED_QUANTITY_REQUIRED"
-      );
+      blockers.push("FUTURE_SERVICE_CAPACITY_OR_PREPARED_QUANTITY_REQUIRED");
     }
     return blockers;
   }
 
   if (category === "TABLES_LOUNGES") {
-    const resourceReady = await hasFutureExclusiveResource(
-      tx,
-      offeringId,
-      now
-    );
+    const resourceReady = await hasFutureExclusiveResource(tx, offeringId, now);
     const capacityReady = await hasFutureCapacity(tx, offeringId, now);
     if (!resourceReady && !capacityReady) {
       blockers.push("FUTURE_RESOURCE_OR_CAPACITY_REQUIRED");
