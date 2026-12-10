@@ -573,25 +573,27 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
           serviceDescription:
             "We operate a restaurant and private dining service.",
           supplyAuthorityStatement:
-            "Our organization owns and operates the dining business."
+            "Our organization owns and operates the dining business.",
+          locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }]
         },
         {
           category: "DRINKS",
           serviceDescription: "We provide managed beverage and bar service.",
           supplyAuthorityStatement:
-            "Our organization is authorized to operate the beverage service."
+            "Our organization is authorized to operate the beverage service.",
+          locations: [{ city: "Lagos", state: "Lagos", country: "Nigeria" }]
         },
         {
           category: "TABLES_LOUNGES",
           serviceDescription:
             "We manage reserved tables and lounge experiences.",
           supplyAuthorityStatement:
-            "Our organization controls and supplies the lounge inventory."
+            "Our organization controls and supplies the lounge inventory.",
+          locations: [{ city: "Abuja", state: "FCT", country: "Nigeria" }]
         }
       ],
       supplyAuthorityAttested: true,
-      termsAccepted: true,
-      locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }]
+      termsAccepted: true
     });
 
     expect(submission.applications).toHaveLength(3);
@@ -630,19 +632,20 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
             serviceDescription:
               "We operate a restaurant and private dining service.",
             supplyAuthorityStatement:
-              "Our organization owns and operates the dining business."
+              "Our organization owns and operates the dining business.",
+            locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }]
           },
           {
             category: "ACCOMMODATION",
             serviceDescription:
               "We operate serviced apartments for short stays.",
             supplyAuthorityStatement:
-              "Our organization owns and directly operates these apartments."
+              "Our organization owns and directly operates these apartments.",
+            locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }]
           }
         ],
         supplyAuthorityAttested: true,
-        termsAccepted: true,
-        locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }]
+        termsAccepted: true
       })
     ).rejects.toMatchObject({
       code: "VYBE_PROVIDER_APPLICATION_ALREADY_OPEN"
