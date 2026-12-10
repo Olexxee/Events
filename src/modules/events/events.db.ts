@@ -419,7 +419,9 @@ export async function listManagedEvents(
 
   return {
     events,
-    nextCursor: hasMore ? (events[events.length - 1]?.id ?? null) : null
+    nextCursor: hasMore
+      ? (events[events.length - 1]?.id ?? null)
+      : null
   };
 }
 
