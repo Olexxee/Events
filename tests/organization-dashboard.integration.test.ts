@@ -93,6 +93,80 @@ describe.skipIf(!enabled)(
       );
     });
 
+    it("preserves effective approval when a later application is rejected", async () => {
+      await prisma.organizerApplication.create({
+        data: {
+          organizationId,
+          applicantUserId: ownerId,
+          applicationMessage: "Previously approved organizer.",
+          status: "APPROVED",
+          submittedAt: new Date("2026-01-01T10:00:00.000Z"),
+          reviewedAt: new Date("2026-01-02T10:00:00.000Z"),
+          decisionReason: "Approval remains active."
+        }
+      });
+      await prisma.organizerApplication.create({
+        data: {
+          organizationId,
+          applicantUserId: ownerId,
+          applicationMessage: "A later application.",
+          status: "REJECTED",
+          submittedAt: new Date("2026-02-01T10:00:00.000Z"),
+          reviewedAt: new Date("2026-02-02T10:00:00.000Z"),
+          decisionReason: "This submission was rejected."
+        }
+      });
+
+      const dashboard = await getOrganizationDashboard({
+        organizationId,
+        userId: ownerId
+      });
+
+      expect(dashboard.organizer).toMatchObject({
+        applicationStatus: "REJECTED",
+        authorizationStatus: "APPROVED",
+        publishingEligible: true,
+        blockingReasons: []
+      });
+    });
+
+    it("lets an explicit later suspension override an earlier approval", async () => {
+      await prisma.organizerApplication.create({
+        data: {
+          organizationId,
+          applicantUserId: ownerId,
+          applicationMessage: "Previously approved organizer.",
+          status: "APPROVED",
+          submittedAt: new Date("2026-01-01T10:00:00.000Z"),
+          reviewedAt: new Date("2026-01-02T10:00:00.000Z")
+        }
+      });
+      await prisma.organizerApplication.create({
+        data: {
+          organizationId,
+          applicantUserId: ownerId,
+          applicationMessage: "Explicit authorization suspension.",
+          status: "SUSPENDED",
+          submittedAt: new Date("2026-02-01T10:00:00.000Z"),
+          reviewedAt: new Date("2026-02-02T10:00:00.000Z")
+        }
+      });
+
+      const dashboard = await getOrganizationDashboard({
+        organizationId,
+        userId: ownerId
+      });
+
+      expect(dashboard.organizer).toMatchObject({
+        applicationStatus: "SUSPENDED",
+        authorizationStatus: "SUSPENDED",
+        publishingEligible: false
+      });
+      expect(dashboard.organizer.blockingReasons).toContainEqual(
+        expect.objectContaining({ code: "ORGANIZER_ACCESS_SUSPENDED" })
+      );
+    });
+
     it("rejects users without active owner or admin membership", async () => {
       const member = await prisma.user.create({
         data: { email: `dashboard-member-${crypto.randomUUID()}@events.test` }
