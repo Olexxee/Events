@@ -29,6 +29,7 @@ export async function submitProviderApplications(input: {
     category: VybeCategory;
     serviceDescription: string;
     supplyAuthorityStatement: string;
+    locations: { city: string; state: string; country: string }[];
     evidence?: {
       evidenceType: string;
       requirementReason: string;
@@ -37,7 +38,6 @@ export async function submitProviderApplications(input: {
   }[];
   supplyAuthorityAttested: true;
   termsAccepted: true;
-  locations: { city: string; state: string; country: string }[];
 }) {
   if (!input.supplyAuthorityAttested || !input.termsAccepted) {
     throw new AppError(
@@ -51,7 +51,10 @@ export async function submitProviderApplications(input: {
     input.categories.length < 1 ||
     input.categories.length > 3 ||
     new Set(input.categories.map((item) => item.category)).size !==
-      input.categories.length
+      input.categories.length ||
+    input.categories.some(
+      (item) => item.locations.length < 1 || item.locations.length > 10
+    )
   ) {
     throw new AppError(
       "VYBE_PROVIDER_CATEGORY_SELECTION_INVALID",
@@ -149,7 +152,7 @@ export async function submitProviderApplications(input: {
             supplyAuthorityAttested: input.supplyAuthorityAttested,
             termsVersion: CURRENT_PROVIDER_TERMS_VERSION,
             termsAcceptedAt: new Date(),
-            locations: { create: input.locations },
+            locations: { create: service.locations },
             ...(service.evidence?.length
               ? { evidence: { create: service.evidence } }
               : {})
@@ -179,7 +182,7 @@ export async function submitProviderApplications(input: {
               applicationGroupId,
               organizationId: input.organizationId,
               category: service.category,
-              locationCount: input.locations.length,
+              locationCount: service.locations.length,
               evidenceCount: service.evidence?.length ?? 0
             }
           }
