@@ -11,6 +11,7 @@ import {
   releaseTimeSlotCapacityHold
 } from "../src/modules/vybe-time-slots/vybe-time-slots.db.js";
 import { confirmVybeBookingFromHold } from "../src/modules/vybe-bookings/vybe-bookings.service.js";
+import { getVybeOfferingSupplyReadiness } from "../src/modules/vybe-catalogue/vybe-readiness.db.js";
 import { cancelMyVybeBooking } from "../src/modules/vybe-bookings/vybe-bookings.cancellations.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -58,7 +59,8 @@ describe.skipIf(!enabled)(
       policyOptions: {
         allowed?: boolean;
         cutoffMinutesBeforeService?: number | null;
-      } = {}
+      } = {},
+      category | "DINING" | "VIP_EXPERIENCES" | "OTHER_SERVICES" = "DRINKS"
     ) {
       const suffix = crypto.randomUUID();
       const user = await prisma.user.create({
@@ -81,7 +83,7 @@ describe.skipIf(!enabled)(
         data: {
           organizationId: organization.id,
           applicantUserId: user.id,
-          category: "DRINKS",
+          category,
           serviceDescription: "Capacity hold integration fixture",
           supplyAuthorityStatement: "The provider controls the supply.",
           supplyAuthorityAttested: true,
@@ -94,16 +96,16 @@ describe.skipIf(!enabled)(
         data: {
           applicationId: application.id,
           providerProfileId: profile.id,
-          category: "DRINKS",
+          category,
           status: "ACTIVE",
           locations: [{ city: "Lagos", state: "Lagos", country: "Nigeria" }],
           approvedByUserId: user.id
         }
       });
       await prisma.vybeCategoryActivation.upsert({
-        where: { category: "DRINKS" },
+        where: { category },
         create: {
-          category: "DRINKS",
+          category,
           isActive: true,
           checklist: [],
           reason: "Time-slot capacity hold integration fixture"
@@ -117,7 +119,7 @@ describe.skipIf(!enabled)(
       const offering = await prisma.vybeOffering.create({
         data: {
           providerProfileId: profile.id,
-          category: "DRINKS",
+          category,
           status: "PUBLISHED",
           currentPublishedVersion: 1,
           createdByUserId: user.id,
@@ -142,7 +144,7 @@ describe.skipIf(!enabled)(
                   }
                 },
 
-                attributes: { category: "DRINKS" }
+                attributes: { category }
               },
               createdByUserId: user.id,
               publishedAt: new Date()
@@ -162,8 +164,27 @@ describe.skipIf(!enabled)(
         capacity,
         mediaAssetId: await createPrivateEvidenceAsset(organization.id, user.id)
       });
-      return { userId: user.id, occurrenceId: occurrence.id };
+      return { userId: user.id, occurrenceId: occurrence.id, offeringId: offering.id };
     }
+
+
+    it("requires future capacity for dining, VIP experiences and other services", async () => {
+      for (const category of [
+        "DINING",
+        "VIP_EXPERIENCES",
+        "OTHER_SERVICES"
+      ] as const) {
+        const fixture = await createCapacityFixture(3, {}, category);
+        const readiness = await prisma.$transaction((tx) =>
+          getVybeOfferingSupplyReadiness(tx, fixture.offeringId)
+        );
+        expect(readiness).toMatchObject({
+          category,
+          ready: true,
+          blockers: []
+        });
+      }
+    });
 
     it("serializes competing final-unit holds so capacity cannot be oversold", async () => {
       const fixture = await createCapacityFixture(1);
