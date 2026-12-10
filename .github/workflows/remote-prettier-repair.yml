@@ -2,6 +2,9 @@ name: Remote Prettier Repair
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/vybe-category-publish-readiness
 
 permissions:
   contents: write
