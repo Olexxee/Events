@@ -338,8 +338,9 @@ describe.skipIf(!enabled)("Event marketplace PostgreSQL integration", () => {
     const readiness = await getEventPublishReadiness(draft.id, ownerId);
     expect(readiness.canPublish).toBe(true);
     expect(
-      readiness.checks.find((check) => check.code === "ORGANIZER_APPROVAL_REQUIRED")
-        ?.ready
+      readiness.checks.find(
+        (check) => check.code === "ORGANIZER_APPROVAL_REQUIRED"
+      )?.ready
     ).toBe(true);
 
     const published = await publishDraft(draft.id, ownerId);
