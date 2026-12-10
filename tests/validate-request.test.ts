@@ -14,8 +14,10 @@ import {
   getVybeTimeSlotAvailabilitySchema
 } from "../src/modules/vybe-time-slots/vybe-time-slots.validators.js";
 
+const eventId = "f1d7d7f0-cb90-4f4b-8f86-4e6a0c4b0a01";
+
 describe("request validation middleware", () => {
-  it("accepts public event discovery GET requests without a body", async () => {
+  it("accepts event discovery GET without a body", async () => {
     const app = express();
     app.use(express.json());
     app.get(
@@ -31,49 +33,48 @@ describe("request validation middleware", () => {
     expect(response.body).toEqual({ success: true });
   });
 
-  it(
-    "accepts public Vybe time-slot availability GET requests without a body",
-    async () => {
-      const app = express();
-      app.use(express.json());
-      app.get(
-        "/vybe/time-slots/:occurrenceId/availability",
-        validateRequest(getVybeTimeSlotAvailabilitySchema),
-        (_req, res) => res.status(200).json({ success: true })
-      );
-      app.use(errorHandler);
+  it("accepts Vybe time-slot availability GET without a body", async () => {
+    const app = express();
+    app.use(express.json());
+    app.get(
+      "/vybe/time-slots/:occurrenceId/availability",
+      validateRequest(getVybeTimeSlotAvailabilitySchema),
+      (_req, res) => res.status(200).json({ success: true })
+    );
+    app.use(errorHandler);
 
-      const response = await request(app).get(
-        "/vybe/time-slots/f1d7d7f0-cb90-4f4b-8f86-4e6a0c4b0a01/availability"
-      );
+    const response = await request(app).get(
+      `/vybe/time-slots/${eventId}/availability`
+    );
 
-      expect(response.status).toBe(200);
-      expect(response.body).toEqual({ success: true });
-    }
-  );
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ success: true });
+  });
 
-  it(
-    "accepts public Vybe accommodation availability GET requests without a body",
-    async () => {
-      const app = express();
-      app.use(express.json());
-      app.get(
-        "/vybe/accommodation/room-categories/:roomCategoryId/availability",
-        validateRequest(getAccommodationAvailabilitySchema),
-        (_req, res) => res.status(200).json({ success: true })
-      );
-      app.use(errorHandler);
+  it("accepts Vybe accommodation availability GET without a body", async () => {
+    const app = express();
+    app.use(express.json());
+    app.get(
+      "/vybe/accommodation/room-categories/:roomCategoryId/availability",
+      validateRequest(getAccommodationAvailabilitySchema),
+      (_req, res) => res.status(200).json({ success: true })
+    );
+    app.use(errorHandler);
 
-      const response = await request(app).get(
-        "/vybe/accommodation/room-categories/f1d7d7f0-cb90-4f4b-8f86-4e6a0c4b0a01/availability?checkInDate=2027-04-10&checkOutDate=2027-04-11&roomQuantity=1"
-      );
+    const query = new URLSearchParams({
+      checkInDate: "2027-04-10",
+      checkOutDate: "2027-04-11",
+      roomQuantity: "1"
+    }).toString();
+    const response = await request(app).get(
+      `/vybe/accommodation/room-categories/${eventId}/availability?${query}`
+    );
 
-      expect(response.status).toBe(200);
-      expect(response.body).toEqual({ success: true });
-    }
-  );
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ success: true });
+  });
 
-  it("accepts public event detail GET requests without a body", async () => {
+  it("accepts event detail GET without a body", async () => {
     const app = express();
     app.use(express.json());
     app.get(
@@ -83,9 +84,7 @@ describe("request validation middleware", () => {
     );
     app.use(errorHandler);
 
-    const response = await request(app).get(
-      "/events/f1d7d7f0-cb90-4f4b-8f86-4e6a0c4b0a01"
-    );
+    const response = await request(app).get(`/events/${eventId}`);
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ success: true });
