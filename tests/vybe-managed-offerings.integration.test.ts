@@ -7,6 +7,7 @@ import {
   getPrismaClient
 } from "../src/infrastructure/database/prisma.js";
 import {
+  createOfferingDraft,
   getOrganizationVybeOffering,
   listOrganizationVybeOfferings,
   updateOfferingDraft
@@ -380,6 +381,148 @@ describe.skipIf(!enabled)("Vybe managed offering reads", () => {
         cursor: offering.id
       })
     ).rejects.toMatchObject({ code: "VYBE_OFFERING_CURSOR_INVALID" });
+  });
+
+  it("rejects event associations outside the provider organization on create and update", async () => {
+    const provider = await createOrganization();
+    const foreignOwner = await prisma.user.create({
+      data: {
+        email: `vybe-event-owner-${crypto.randomUUID()}@events.test`
+      }
+    });
+    const foreignOrganization = await prisma.organization.create({
+      data: {
+        name: "Foreign Event Organization",
+        slug: `vybe-event-foreign-${crypto.randomUUID()}`,
+        createdById: foreignOwner.id,
+        memberships: {
+          create: {
+            userId: foreignOwner.id,
+            role: "OWNER",
+            status: "ACTIVE"
+          }
+        }
+      }
+    });
+    const category = await prisma.eventCategory.findUniqueOrThrow({
+      where: { slug: "music" },
+      select: { id: true }
+    });
+    const foreignEvent = await prisma.event.create({
+      data: {
+        organizationId: foreignOrganization.id,
+        categoryId: category.id,
+        title: "Foreign organization event",
+        slug: `foreign-event-${crypto.randomUUID()}`,
+        summary: "An event owned by a different organization",
+        description: "This event must not be attachable to another provider.",
+        format: "IN_PERSON",
+        timezone: "Africa/Lagos"
+      }
+    });
+    const application = await prisma.vybeProviderApplication.create({
+      data: {
+        organizationId: provider.organization.id,
+        applicantUserId: provider.user.id,
+        category: "DINING",
+        serviceDescription:
+          "Provide managed dining experiences for local events.",
+        supplyAuthorityStatement:
+          "The organization operates and controls this dining service.",
+        supplyAuthorityAttested: true,
+        termsVersion: "vybe-provider-v1",
+        termsAcceptedAt: new Date(),
+        status: "APPROVED",
+        reviewedAt: new Date(),
+        locations: {
+          create: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }]
+        }
+      }
+    });
+    await prisma.vybeProviderApproval.create({
+      data: {
+        applicationId: application.id,
+        providerProfileId: provider.profile.id,
+        category: "DINING",
+        status: "ACTIVE",
+        locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }],
+        conditions: [],
+        approvedByUserId: provider.user.id
+      }
+    });
+
+    const providerWideContent: VybeOfferingContent = {
+      title: "Provider-wide dining experience",
+      description: "A complete provider-wide dining experience for testing.",
+      mediaRefs: [],
+      inclusions: [],
+      exclusions: [],
+      location: { city: "Ibadan", state: "Oyo", country: "Nigeria" },
+      eventAssociation: "PROVIDER_WIDE",
+      price: { amountMinor: "250000", currency: "NGN", unit: "PER_PERSON" },
+      cancellationTerms:
+        "Customer cancellation terms are shown before booking.",
+      fulfilmentTerms:
+        "The provider fulfils the dining experience as described.",
+      attributes: {
+        category: "DINING",
+        cuisine: "Nigerian",
+        servicePeriods: ["DINNER"],
+        minPartySize: 1,
+        maxPartySize: 20,
+        reservationDurationMinutes: 90
+      }
+    };
+    const foreignEventContent: VybeOfferingContent = {
+      ...providerWideContent,
+      title: "Foreign event dining experience",
+      eventAssociation: "EVENT_ASSOCIATED",
+      eventId: foreignEvent.id
+    };
+
+    await expect(
+      createOfferingDraft({
+        organizationId: provider.organization.id,
+        actorUserId: provider.user.id,
+        category: "DINING",
+        content: foreignEventContent
+      })
+    ).rejects.toMatchObject({
+      code: "VYBE_EVENT_ASSOCIATION_INVALID",
+      statusCode: 404
+    });
+
+    const existingOffering = await prisma.vybeOffering.create({
+      data: {
+        providerProfileId: provider.profile.id,
+        category: "DINING",
+        createdByUserId: provider.user.id,
+        versions: {
+          create: {
+            version: 1,
+            content: providerWideContent as Prisma.InputJsonValue,
+            createdByUserId: provider.user.id
+          }
+        }
+      }
+    });
+    await expect(
+      updateOfferingDraft({
+        offeringId: existingOffering.id,
+        actorUserId: provider.user.id,
+        content: foreignEventContent
+      })
+    ).rejects.toMatchObject({
+      code: "VYBE_EVENT_ASSOCIATION_INVALID",
+      statusCode: 404
+    });
+
+    const unchanged = await prisma.vybeOfferingVersion.findFirstOrThrow({
+      where: { offeringId: existingOffering.id }
+    });
+    expect(unchanged.content).toMatchObject({
+      eventAssociation: "PROVIDER_WIDE"
+    });
   });
 
   it("requires active organization owner/admin authority", async () => {
