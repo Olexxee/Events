@@ -50,7 +50,8 @@ export async function submitProviderApplications(input: {
   if (
     input.categories.length < 1 ||
     input.categories.length > 3 ||
-    new Set(input.categories.map((item) => item.category)).size !== input.categories.length
+    new Set(input.categories.map((item) => item.category)).size !==
+      input.categories.length
   ) {
     throw new AppError(
       "VYBE_PROVIDER_CATEGORY_SELECTION_INVALID",
@@ -239,12 +240,14 @@ export async function submitProviderApplication(input: {
   const result = await submitProviderApplications({
     organizationId: input.organizationId,
     applicantUserId: input.applicantUserId,
-    categories: [{
-      category: input.category,
-      serviceDescription: input.serviceDescription,
-      supplyAuthorityStatement: input.supplyAuthorityStatement,
-      ...(input.evidence ? { evidence: input.evidence } : {})
-    }],
+    categories: [
+      {
+        category: input.category,
+        serviceDescription: input.serviceDescription,
+        supplyAuthorityStatement: input.supplyAuthorityStatement,
+        ...(input.evidence ? { evidence: input.evidence } : {})
+      }
+    ],
     supplyAuthorityAttested: input.supplyAuthorityAttested,
     termsAccepted: input.termsAccepted,
     locations: input.locations
