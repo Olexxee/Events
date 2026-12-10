@@ -47,34 +47,34 @@ export async function getOrganizationDashboard(input: {
       upcomingCount
     ] = await Promise.all([
       tx.user.findUnique({
-          where: { id: input.userId },
-          select: { emailVerifiedAt: true }
-        }),
+        where: { id: input.userId },
+        select: { emailVerifiedAt: true }
+      }),
       tx.organizerApplication.findFirst({
-          where: { organizationId: input.organizationId },
-          orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
-          select: { status: true, submittedAt: true, reviewedAt: true }
-        }),
+        where: { organizationId: input.organizationId },
+        orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+        select: { status: true, submittedAt: true, reviewedAt: true }
+      }),
       tx.organizerApplication.findFirst({
-          where: {
-            organizationId: input.organizationId,
-            status: "APPROVED"
-          },
-          select: { id: true }
-        }),
+        where: {
+          organizationId: input.organizationId,
+          status: "APPROVED"
+        },
+        select: { id: true }
+      }),
       tx.event.count({
-          where: { organizationId: input.organizationId, status: "DRAFT" }
-        }),
+        where: { organizationId: input.organizationId, status: "DRAFT" }
+      }),
       tx.event.count({
-          where: { organizationId: input.organizationId, status: "PUBLISHED" }
-        }),
+        where: { organizationId: input.organizationId, status: "PUBLISHED" }
+      }),
       tx.event.count({
-          where: {
-            organizationId: input.organizationId,
-            status: "PUBLISHED",
-            schedules: { some: { startsAt: { gt: generatedAt } } }
-          }
-        })
+        where: {
+          organizationId: input.organizationId,
+          status: "PUBLISHED",
+          schedules: { some: { startsAt: { gt: generatedAt } } }
+        }
+      })
     ]);
 
     if (!account) {
