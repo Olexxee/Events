@@ -7,6 +7,7 @@ import { requestContext } from "./shared/middleware/request-context.js";
 import { corsMiddleware } from "./shared/middleware/cors.js";
 import { identityRouter } from "./modules/identity/identity.routes.js";
 import { organizersRouter } from "./modules/organizers/organizers.routes.js";
+import { organizationDashboardRouter } from "./modules/organization-dashboard/organization-dashboard.routes.js";
 import { eventsRouter } from "./modules/events/events.routes.js";
 import { eventAccessRouter } from "./modules/event-access/event-access.routes.js";
 import { ticketingRouter } from "./modules/ticketing/ticketing.routes.js";
@@ -43,6 +44,7 @@ export function createApp(dependencies: AppDependencies = {}): Express {
 
   app.use(prefix, identityRouter);
   app.use(prefix, organizersRouter);
+  app.use(prefix, organizationDashboardRouter);
   app.use(prefix, eventsRouter);
   app.use(prefix, eventAccessRouter);
   app.use(prefix, ticketingRouter);
