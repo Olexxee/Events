@@ -400,6 +400,7 @@ export async function listManagedEvents(
 export async function listPublicEvents(query: {
   category?: string;
   city?: string;
+  state?: string;
   search?: string;
   cursor?: string;
   limit: number;
