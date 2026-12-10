@@ -113,6 +113,29 @@ async function assertProviderScope(
     );
 }
 
+async function assertEventAssociationScope(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  content: VybeOfferingContent
+) {
+  if (content.eventAssociation === "PROVIDER_WIDE") return;
+
+  const event = await tx.event.findFirst({
+    where: {
+      id: content.eventId,
+      organizationId
+    },
+    select: { id: true }
+  });
+  if (!event) {
+    fail(
+      "VYBE_EVENT_ASSOCIATION_INVALID",
+      "The associated event was not found in this provider organization",
+      404
+    );
+  }
+}
+
 export async function createOfferingDraft(input: {
   organizationId: string;
   actorUserId: string;
@@ -141,6 +164,11 @@ export async function createOfferingDraft(input: {
       profile.id,
       input.category,
       input.content.location
+    );
+    await assertEventAssociationScope(
+      tx,
+      input.organizationId,
+      input.content
     );
     const offering = await tx.vybeOffering.create({
       data: {
@@ -212,6 +240,11 @@ export async function updateOfferingDraft(input: {
       offering.providerProfileId,
       offering.category,
       input.content.location
+    );
+    await assertEventAssociationScope(
+      tx,
+      offering.providerProfile.organizationId,
+      input.content
     );
     let draft = offering.versions.find((version) => version.status === "DRAFT");
     if (draft) {
