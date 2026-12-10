@@ -37,6 +37,15 @@ export const submitVybeProviderApplicationSchema = z.object({
   query: z.object({})
 });
 
+export const vybeProviderApplicationQueueSchema = z.object({
+  params: z.object({}),
+  query: z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    cursor: z.string().min(1).max(200).optional()
+  }),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
+
 export const reviewVybeProviderApplicationSchema = z.object({
   body: z.object({
     decision: z.enum([
