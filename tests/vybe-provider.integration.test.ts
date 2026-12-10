@@ -626,18 +626,18 @@ describe.skipIf(!enabled)("Vybe provider PostgreSQL integration", () => {
         applicantUserId: user.id,
         categories: [
           {
-            category: "ACCOMMODATION",
-            serviceDescription:
-              "We operate serviced apartments for short stays.",
-            supplyAuthorityStatement:
-              "Our organization owns and directly operates these apartments."
-          },
-          {
             category: "DINING",
             serviceDescription:
               "We operate a restaurant and private dining service.",
             supplyAuthorityStatement:
               "Our organization owns and operates the dining business."
+          },
+          {
+            category: "ACCOMMODATION",
+            serviceDescription:
+              "We operate serviced apartments for short stays.",
+            supplyAuthorityStatement:
+              "Our organization owns and directly operates these apartments."
           }
         ],
         supplyAuthorityAttested: true,
