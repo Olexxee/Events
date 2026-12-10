@@ -50,9 +50,10 @@ export async function getEventPublishReadiness(
     {
       code: "ORGANIZER_APPROVAL_REQUIRED",
       ready: authorization?.status === "APPROVED",
-      message: authorization?.status === "APPROVED"
-        ? "The organization has an approved organizer application."
-        : "The organization needs an approved organizer application."
+      message:
+        authorization?.status === "APPROVED"
+          ? "The organization has an approved organizer application."
+          : "The organization needs an approved organizer application."
     },
     {
       code: "EVENT_MODERATION_BLOCKED",
