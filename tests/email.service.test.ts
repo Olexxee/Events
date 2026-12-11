@@ -64,7 +64,27 @@ describe("shared email service", () => {
     );
   });
 
-  it("keeps Resend as the automatic fallback when SMTP is not configured", async () => {
+  it("prefers Resend in auto mode when both Resend and SMTP are configured", async () => {
+    vi.stubEnv("EMAIL_PROVIDER", "auto");
+    vi.stubEnv("RESEND_API_KEY", "re_test_key");
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await sendEmail({
+      to: "person@example.test",
+      subject: "Preferred provider",
+      text: "Plain text body",
+      html: "<p>HTML body</p>"
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.resend.com/emails",
+      expect.objectContaining({ method: "POST" })
+    );
+    expect(createTransport).not.toHaveBeenCalled();
+  });
+
+  it("uses Resend in auto mode when SMTP is not configured", async () => {
     vi.stubEnv("EMAIL_PROVIDER", "auto");
     vi.stubEnv("SMTP_HOST", "");
     vi.stubEnv("RESEND_API_KEY", "re_test_key");
@@ -88,6 +108,21 @@ describe("shared email service", () => {
       })
     );
     expect(createTransport).not.toHaveBeenCalled();
+  });
+
+  it("falls back to SMTP in auto mode when Resend is not configured", async () => {
+    vi.stubEnv("EMAIL_PROVIDER", "auto");
+    vi.stubEnv("RESEND_API_KEY", "");
+
+    await sendEmail({
+      to: "person@example.test",
+      subject: "SMTP fallback",
+      text: "Plain text body",
+      html: "<p>HTML body</p>"
+    });
+
+    expect(createTransport).toHaveBeenCalled();
+    expect(sendMail).toHaveBeenCalled();
   });
 
   it("rejects partial SMTP credentials without leaking the secret", async () => {
