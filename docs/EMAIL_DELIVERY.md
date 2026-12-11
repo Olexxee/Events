@@ -4,7 +4,7 @@
 
 The shared email service is used by identity verification, password reset and event invitations.
 
-- `EMAIL_PROVIDER=auto` prefers Nodemailer SMTP when `SMTP_HOST` is configured; otherwise it uses Resend when `RESEND_API_KEY` is present.
+- `EMAIL_PROVIDER=auto` prefers Resend when `RESEND_API_KEY` is present; otherwise it falls back to Nodemailer SMTP when `SMTP_HOST` is configured. If both are configured, Resend wins.
 - `EMAIL_PROVIDER=smtp` forces SMTP and requires `SMTP_HOST`.
 - `EMAIL_PROVIDER=resend` forces Resend and requires `RESEND_API_KEY`.
 

@@ -28,8 +28,9 @@ function resolveProvider(): EmailProvider {
   const configured = process.env.EMAIL_PROVIDER ?? "auto";
   if (configured === "smtp") return "smtp";
   if (configured === "resend") return "resend";
-  if (process.env.SMTP_HOST) return "smtp";
+  // Prefer the HTTP API when both providers are configured. SMTP remains a fallback.
   if (process.env.RESEND_API_KEY) return "resend";
+  if (process.env.SMTP_HOST) return "smtp";
   throw new EmailDeliveryError("EMAIL_PROVIDER_NOT_CONFIGURED");
 }
 
