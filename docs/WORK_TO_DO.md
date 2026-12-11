@@ -80,6 +80,20 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [ ] Keep customer selection preview-only until the complete free-order fulfilment path or trusted Payments handoff is implemented.
 - [ ] Keep Payments provider integration for the final phase; never treat a reservation or order intent as payment confirmation.
 
+## Vybe provider identity and subscription foundation
+
+- [x] Record the Phase 1 provider identity, ownership, account-separation, lifecycle and migration design in [docs/VYBE_PROVIDER_IDENTITY_OWNERSHIP_DESIGN.md](VYBE_PROVIDER_IDENTITY_OWNERSHIP_DESIGN.md).
+- [x] Lock the product boundary: organizer and Vybe provider accounts are independent; the same person may separately own both, but there is no shared identity, role, permission, or subscription.
+- [x] Exclude provider staffing from Phase 1: no staff accounts, invitations, team roles, delegated permissions, or staff allowances.
+- [x] Confirm that Free providers may operate every approved category within basic limits; managed locations and active offerings use provider-wide allowances; confirmed bookings have no monthly cap.
+- [ ] Resolve business-owned provider account authority, representative evidence/replacement, and whether joint ownership is supported.
+- [ ] Resolve cross-domain email/phone uniqueness and authentication policy without merging organizer/provider identities.
+- [ ] Define provider verification, review, rejection, resubmission, appeal, suspension, reinstatement, transfer, and closure policies.
+- [ ] Audit every organization-scoped provider application, approval, offering, location, inventory, reservation, evidence, audit and outbox record; define verified mapping to independent provider identities.
+- [ ] Design provider-scoped authorization and API contracts before changing existing organization-scoped ownership paths.
+- [ ] Only after provider identity and ownership are settled, define provider subscription lifecycle and validate numerical shared/category-specific entitlements against actual data models.
+- [ ] Keep provider staffing and team-management design deferred until provider identity, ownership, subscription lifecycle and entitlements are stable.
+
 ## Vybe marketplace scope expansion
 
 - [x] Confirm the broader Vybe direction: food, beverages, nightlife/VIP, accommodation, wellness, recreation and other bookable experiences/services.
