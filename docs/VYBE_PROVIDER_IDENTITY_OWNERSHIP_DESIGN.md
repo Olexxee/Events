@@ -89,28 +89,41 @@ The provider identity is the durable owner boundary for provider offerings, supp
 
 The provider account must not be represented merely by an organizer organization ID. Existing organization-scoped implementation is a migration concern, not the target ownership model.
 
-### 4.2 Account separation
+### 4.2 Account separation and contact reuse
 
 - Provider onboarding begins through the Vybe provider journey, not by silently adding a provider role to an organizer account.
-- Organizer credentials do not confer provider access.
-- Provider credentials do not confer organizer access.
+- Organizer and provider are separate account identities with separate account IDs, authorization contexts, sessions, permissions, profiles, and subscription relationships.
+- Organizer credentials do not automatically confer provider access; provider credentials do not automatically confer organizer access.
 - No automatic profile, organization membership, role, subscription, or entitlement synchronization is allowed between the two domains.
-- A person who independently owns both account types must use the corresponding account identity and explicit authentication context for each.
-- Internal fraud, identity, or compliance systems may need to detect common beneficial ownership, but that must not merge the product accounts or grant cross-domain permissions.
+- The same natural person may independently hold both account identities.
+- A verified email address or phone number may be reused as a contact/recovery channel across the two identities, but it must not collapse them into one account or silently select the wrong account.
+- Sign-in must explicitly resolve the intended account context when a contact matches more than one identity. Sessions and tokens must be scoped to one account identity and domain at a time.
+- Account recovery and sensitive actions must identify the target account explicitly. Recovery of one identity must not grant access to the other.
+- Credentials and authorization grants must not be implicitly shared. Any future unified sign-in experience must preserve separate account IDs, explicit context selection, and independent authorization.
+- Internal fraud, identity, or compliance systems may detect common beneficial ownership, but that must not merge product accounts or grant cross-domain permissions.
 
-Whether a single email address or phone number may be reused across the two independent accounts is an unresolved authentication-policy decision. Do not silently assume either shared credentials or duplicate-contact prohibition.
+This is a product-level contact policy. The implementation must be checked against the current authentication provider's uniqueness constraints before API/schema design. If the current authentication system cannot safely support contact reuse and account selection, document the limitation and propose a migration; do not silently weaken account separation.
 
 ### 4.3 Business ownership and accountable representative
 
-The provider owner can be an individual or a business. For a business-owned provider, the system will need a verified person who is accountable for operating the provider account. This is an account-control requirement, not a Phase 1 staffing subsystem.
+Phase 1 supports two provider owner types:
 
-Still unresolved:
-- Whether a business provider has one legal owner, multiple beneficial owners, or a designated authorized representative.
-- Required evidence for authority to act for a business.
-- How representative replacement is authorized and audited.
-- Whether ownership transfer is supported through self-service or platform review.
+1. **Individual-owned provider:** the natural person is the provider owner and the single accountable account holder.
+2. **Business-owned provider:** the legal business entity is the provider owner. One verified natural person is recorded as its sole accountable representative for the Vybe provider account.
 
-Do not implement generic staff invitations, team roles, or delegated staff access as a shortcut for this unresolved business-representative model.
+For a business-owned provider:
+- The business remains the legal/commercial owner; the representative is not personally substituted as the provider owner.
+- The representative must provide identity verification and evidence that they are authorized to act for the business. Evidence requirements must be jurisdiction-aware and proportionate; accepted evidence and review rules belong in the verification policy.
+- Only the designated representative can control the provider account in Phase 1.
+- Changing the representative requires a platform-reviewed, auditable process with evidence of the new representative's authority. The former representative's access is revoked as part of the approved change.
+- The representative cannot create staff accounts, delegate access, or appoint additional operators in Phase 1.
+- Provider subscription ownership remains with the provider entity. A separately authorized payer may fund it without acquiring ownership or account-control rights.
+
+**Joint provider ownership is out of scope for Phase 1.** The provider has one accountable owner: the individual in the individual-owned case, or the business entity with one designated representative in the business-owned case. Beneficial ownership disclosure may still be required by verification/compliance policy, but it does not create multiple application account owners.
+
+Ownership transfer is not self-service in Phase 1. It requires platform review, evidence, an explicit ownership-change record, and a controlled transfer of account control, subscription continuity, and existing customer commitments.
+
+This is not a staffing subsystem. It is the minimum accountable control path required to operate an individual- or business-owned provider safely.
 
 ## 5. Provider lifecycle
 
@@ -226,17 +239,18 @@ The migration mapping and provider identity must be resolved before subscription
 
 ## 10. Decisions still required before schema/API implementation
 
-1. **Business account authority:** who is the accountable representative for a business-owned provider, what evidence proves authority, and how can that representative be replaced?
-2. **Multiple owners:** whether joint ownership is supported in Phase 1 or one accountable owner is mandatory.
-3. **Contact uniqueness:** whether organizer and provider accounts may reuse email/phone contacts while remaining separate identities.
-4. **Provider verification:** required identity/business evidence, review states, expiry, and re-verification rules.
-5. **Registration and review:** exact submit, reject, resubmit, appeal, and reinstatement transitions.
-6. **Ownership transfer:** permitted cases, approval authority, evidence, and treatment of subscriptions and existing commitments.
-7. **Provider-to-organizer engagement:** whether Phase 1 needs a formal accepted service relationship or whether the existing organizer workflow is sufficient initially.
-8. **Legacy mapping:** how existing organization-scoped provider records map to one or more independent providers, based on verified ownership rather than assumptions.
-9. **Closure and retention:** account closure, legal retention, and deletion/anonymization policy.
+The Phase 1 ownership baseline is now defined: one accountable owner, no joint ownership, one designated representative for a business-owned provider, and separate organizer/provider account identities with controlled contact reuse. The following policy and technical details remain open:
 
-These are not reasons to delay documenting the architecture. They are gates that must be resolved before schema and API implementation.
+1. **Verification policy:** exact identity and business evidence accepted by jurisdiction, authority checks, evidence expiry, re-verification triggers, and review service levels.
+2. **Registration and review:** exact submit, reject, resubmit, appeal, and reinstatement transitions.
+3. **Representative-change procedure:** evidence requirements, review authority, emergency replacement, notification, and dispute handling.
+4. **Contact/authentication feasibility:** validate email/phone reuse, account selection, credential isolation, and recovery behavior against the current authentication provider and existing unique constraints.
+5. **Provider-to-organizer engagement:** whether Phase 1 needs a formal accepted service relationship or whether the existing organizer workflow is sufficient initially.
+6. **Legacy mapping:** how existing organization-scoped provider records map to one or more independent providers, based on verified ownership rather than assumptions.
+7. **Closure and retention:** account closure, legal retention, and deletion/anonymization policy.
+8. **Ownership transfer execution:** platform review authority, evidence, notifications, subscription continuity, and treatment of existing commitments.
+
+These are implementation and operational policy gates; they do not reopen the Phase 1 ownership decisions recorded above.
 
 ## 11. Phase 1 acceptance criteria
 
