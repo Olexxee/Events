@@ -86,8 +86,10 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Lock the product boundary: organizer and Vybe provider accounts are independent; the same person may separately own both, but there is no shared identity, role, permission, or subscription.
 - [x] Exclude provider staffing from Phase 1: no staff accounts, invitations, team roles, delegated permissions, or staff allowances.
 - [x] Confirm that Free providers may operate every approved category within basic limits; managed locations and active offerings use provider-wide allowances; confirmed bookings have no monthly cap.
-- [ ] Resolve business-owned provider account authority, representative evidence/replacement, and whether joint ownership is supported.
-- [ ] Resolve cross-domain email/phone uniqueness and authentication policy without merging organizer/provider identities.
+- [x] Set Phase 1 ownership baseline: individual-owned provider or business-owned provider with one designated accountable representative; joint provider ownership and provider staffing are excluded.
+- [x] Define separate organizer/provider account identities and permit verified contact reuse only with explicit account selection, isolated sessions/permissions, and account-specific recovery.
+- [ ] Define jurisdiction-aware identity/business verification evidence, representative authority checks, expiry and re-verification policy.
+- [ ] Validate contact reuse and account-selection behavior against the current authentication provider and its uniqueness constraints.
 - [ ] Define provider verification, review, rejection, resubmission, appeal, suspension, reinstatement, transfer, and closure policies.
 - [ ] Audit every organization-scoped provider application, approval, offering, location, inventory, reservation, evidence, audit and outbox record; define verified mapping to independent provider identities.
 - [ ] Design provider-scoped authorization and API contracts before changing existing organization-scoped ownership paths.
