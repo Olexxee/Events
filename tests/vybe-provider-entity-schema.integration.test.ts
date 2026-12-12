@@ -49,7 +49,7 @@ describe.skipIf(!enabled)(
           data: {
             ownershipType: "INDIVIDUAL",
             displayName: "Individual provider",
-            individualOwnerUserId: user.id
+            individualOwnerUserId: user.id,
           }
         });
         const businessOne = await createBusiness(user.id);
@@ -59,7 +59,7 @@ describe.skipIf(!enabled)(
         expect(businessOne.representativeUserId).toBe(user.id);
         expect(businessTwo.representativeUserId).toBe(user.id);
         expect(businessOne.id).not.toBe(businessTwo.id);
-      }
+      },
     );
 
     it(
@@ -70,7 +70,7 @@ describe.skipIf(!enabled)(
           data: {
             ownershipType: "INDIVIDUAL",
             displayName: "First individual provider",
-            individualOwnerUserId: user.id
+            individualOwnerUserId: user.id,
           }
         });
 
@@ -79,11 +79,11 @@ describe.skipIf(!enabled)(
             data: {
               ownershipType: "INDIVIDUAL",
               displayName: "Second individual provider",
-              individualOwnerUserId: user.id
+              individualOwnerUserId: user.id,
             }
           })
         ).rejects.toThrow();
-      }
+      },
     );
 
     it(
@@ -94,7 +94,7 @@ describe.skipIf(!enabled)(
           data: {
             ownershipType: "INDIVIDUAL",
             displayName: "First individual provider",
-            individualOwnerUserId: user.id
+            individualOwnerUserId: user.id,
           }
         });
 
@@ -111,12 +111,12 @@ describe.skipIf(!enabled)(
           data: {
             ownershipType: "INDIVIDUAL",
             displayName: "Replacement individual provider",
-            individualOwnerUserId: user.id
+            individualOwnerUserId: user.id,
           }
         });
 
         expect(second.individualOwnerUserId).toBe(user.id);
-      }
+      },
     );
 
     it(
@@ -129,11 +129,11 @@ describe.skipIf(!enabled)(
               ownershipType: "INDIVIDUAL",
               displayName: "Invalid mixed owner",
               individualOwnerUserId: user.id,
-              representativeUserId: user.id
+              representativeUserId: user.id,
             }
           })
         ).rejects.toThrow();
-      }
+      },
     );
 
     it(
@@ -145,11 +145,11 @@ describe.skipIf(!enabled)(
             data: {
               ownershipType: "BUSINESS",
               displayName: "Incomplete business",
-              representativeUserId: user.id
+              representativeUserId: user.id,
             }
           })
         ).rejects.toThrow();
-      }
+      },
     );
 
     it(
@@ -161,21 +161,21 @@ describe.skipIf(!enabled)(
           data: {
             name: "Provider profile organization one",
             slug: "provider-profile-one-" + crypto.randomUUID(),
-            createdById: user.id
+            createdById: user.id,
           }
         });
         const secondOrganization = await prisma.organization.create({
           data: {
             name: "Provider profile organization two",
             slug: "provider-profile-two-" + crypto.randomUUID(),
-            createdById: user.id
+            createdById: user.id,
           }
         });
 
         await prisma.vybeProviderProfile.create({
           data: {
             organizationId: firstOrganization.id,
-            providerEntityId: entity.id
+            providerEntityId: entity.id,
           }
         });
 
@@ -183,11 +183,11 @@ describe.skipIf(!enabled)(
           prisma.vybeProviderProfile.create({
             data: {
               organizationId: secondOrganization.id,
-              providerEntityId: entity.id
+              providerEntityId: entity.id,
             }
           })
         ).rejects.toThrow();
-      }
+      },
     );
-  }
+  },
 );
