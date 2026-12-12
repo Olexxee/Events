@@ -108,7 +108,7 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Complete a read-only audit of the current user/session authentication flow and organization-owned Vybe provider application/approval path against the agreed target boundary.
 - [x] Document the current-state mismatch, target identity/provider entity model, migration principles, API authorization boundary, dependency order and implementation gate in [docs/VYBE_ACCOUNT_AND_PROVIDER_OWNERSHIP_MIGRATION_DESIGN.md](VYBE_ACCOUNT_AND_PROVIDER_OWNERSHIP_MIGRATION_DESIGN.md).
 - [x] Inventory current Provider Profile/Application, approval, offering, location, inventory, reservation, time-slot, accommodation, booking, evidence and media ownership paths in [docs/VYBE_PROVIDER_ENTITY_OWNERSHIP_TRANSITION_DESIGN.md](VYBE_PROVIDER_ENTITY_OWNERSHIP_TRANSITION_DESIGN.md). Audit/outbox actor provenance must remain User-scoped; resource scope resolves through the owning Provider Entity.
-- [ ] Decide whether one individual may control multiple Provider Entities and whether one person may represent multiple business-owned Provider Entities. The proposed schema deliberately avoids a one-provider-per-user uniqueness constraint until this is decided.
+- [x] Approve Provider Entity cardinality: at most one active individual-owned Provider Entity per User; multiple distinct business-owned Provider Entities may be represented by one User; one User may also independently hold an individual Provider Entity and represent business entities. Enforce individual cardinality with a partial unique index; do not constrain business representatives by User ID.
 - [ ] Define jurisdiction-aware identity/business verification evidence, representative authority checks, expiry and re-verification policy.
 - [x] Resolve AccountIdentity strategy: retain the existing User as the sole human authentication principal; do not add a separate Organizer/Provider account identity. Preserve existing User-scoped credential, session, verification and recovery records.
 - [ ] Define provider verification, review, rejection, resubmission, appeal, suspension, reinstatement, transfer, and closure policies.
@@ -133,7 +133,7 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [ ] Finalize whether one user may own multiple Organizations and define reviewed ownership transfer.
 - [ ] Finalize Brand owner/control cardinality and typed association tables.
 - [x] Define Provider Entity-owned media/evidence scope, Showcase attachment and consent boundaries, and migration away from Organization-based asset authorization in the ownership transition design.
-- [ ] Implement Provider Entity schema, owner/representative constraints and provider-scoped application/authorization contracts after the remaining cardinality and verification policy decisions are approved.
+- [ ] Implement the additive Provider Entity schema and owner/representative constraints. Ownership cardinality is approved; complete the jurisdiction-aware business verification and lifecycle transition contract before application and authorization cutover.
 - [ ] Integrate frontend workspace switching and public Vybe application only after backend contracts are implemented.
 
 ## Vybe marketplace scope expansion
