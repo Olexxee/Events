@@ -35,11 +35,11 @@ The audited backend currently has:
 - Provider applications that require an `organizationId` and organization OWNER/ADMIN authority.
 - Provider-side operations and media records that still carry organization scope.
 
-The user reports that the deployed database currently contains login records only and no stored organizer, provider, brand or operational business records. This has not been independently verified against a production database snapshot in this audit.
+**Verified production baseline after the user-authorized 2026-12-12 application-data reset:** all 73 application tables were confirmed at zero rows; `_prisma_migrations` retained 41 completed migration records. Schema, indexes and constraints were preserved. This is a post-reset point-in-time verification, not a guarantee that rows have not been created since that check or that non-production environments are empty. Cloudinary objects were not deleted by the database reset.
 
-**Consequence if verified:** we can establish the new domain ownership schema without migrating live provider inventory, bookings, applications or brand data. Existing `User`, password credential and account-security records should remain intact. Do not reset passwords, rotate all sessions or recreate users merely to introduce the new domain model.
+**Consequence:** there were no production Organizer, Provider, Brand, media-reference, booking or operational business rows to map at the time of post-reset verification. Existing `User`, password credential and account-security records were preserved. Do not reset passwords, rotate all sessions or recreate users merely to introduce the new domain model.
 
-Before the first schema migration, verify the claim using read-only row counts for the relevant production tables. If any business rows exist, stop and produce a mapping plan rather than assuming the database is empty.
+Before the first schema migration, repeat read-only row counts against the target environment and verify the current baseline. If any new business rows exist, stop and produce a mapping plan rather than assuming the database is empty.
 
 ## 3. Human identity and authentication
 
