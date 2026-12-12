@@ -1,6 +1,6 @@
 # Vybe Account Identity and Provider Ownership Migration Design
 
-**Status:** Read-only backend audit completed; target architecture and migration sequence proposed. Product decisions and technical contracts remain subject to review. No schema or API implementation is authorized by this document.
+**Status:** Historical audit draft. Its separate human Organizer/Provider account-identity proposal is superseded by [Platform Identity and Domain Ownership Architecture](PLATFORM_IDENTITY_AND_DOMAIN_OWNERSHIP_ARCHITECTURE.md), which is authoritative for the one-user/one-login decision. Provider Entity ownership, operational migration safeguards and category/inventory invariants remain useful inputs. No schema or API implementation is authorized by this document.
 **Audited baseline:** `main` at `5d5c4648a1523ab67b1193dfd46190b163250df3`.
 **Related:** [Provider Identity and Ownership](VYBE_PROVIDER_IDENTITY_OWNERSHIP_DESIGN.md), [Vybe Marketplace Scope Audit](VYBE_MARKETPLACE_SCOPE_AUDIT.md), [Vybe Commerce Integration Audit](VYBE_COMMERCE_INTEGRATION_AUDIT.md).
 
@@ -10,13 +10,7 @@ The current backend does not implement the approved independent organizer-accoun
 
 This is a domain-model mismatch, not a route-prefix problem. Adding a provider profile screen or a subscription table without changing the ownership boundary would preserve the coupling and create a second migration later.
 
-The recommended direction is:
-
-1. Separate the human/contact concept from independently authenticated account identities.
-2. Keep organizer accounts and provider accounts as distinct security principals.
-3. Make an independent Provider Entity the root owner of Vybe applications, approvals, offerings, locations, inventory, reservations, evidence and provider-side booking records.
-4. Represent organizer-provider work as an explicit service relationship/engagement.
-5. Attach Vybe subscriptions and entitlements to the Provider Entity, not an organization or a human login account.
+The current authoritative direction is one human User and one login, with independently owned and authorized Organizer, Provider and Brand domain entities. Do not introduce separate Organizer and Provider credentials or sessions. The independent Provider Entity, explicit organizer-provider service relationship, provider-scoped authorization and provider-owned subscription principles below remain in force; see the canonical architecture document for the corrected identity model.
 
 ## 2. Audited current implementation
 
@@ -87,7 +81,10 @@ The ownership migration must preserve the existing domain capabilities rather th
 
 Inventory strategies remain category-specific. This migration must not flatten stock, capacity, exclusive resources and room-nights into one generic inventory abstraction.
 
-## 3. Target domain model
+## 3. Historical target domain model (identity section superseded)
+
+The diagram and account-identity discussion in this section predate the unified one-user/one-login decision. Use the canonical architecture document for the current human identity, Organizer, Provider and Brand relationships. Provider Entity ownership and Organization-provider engagement boundaries remain applicable.
+
 
 ```text
 Human / Contact Identity
