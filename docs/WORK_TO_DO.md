@@ -1,3 +1,20 @@
+## Active phase: Provider ownership, Showcase and platform-relevant onboarding
+
+- [x] Lock Phase 1 onboarding as platform-relevant verification, not universal personal KYC, in [docs/PLATFORM_RELEVANT_PROVIDER_VERIFICATION_POLICY.md](PLATFORM_RELEVANT_PROVIDER_VERIFICATION_POLICY.md).
+- [x] Define **Provider Showcase** as the customer-facing collection of provider photos, videos, portfolio links and work examples; separate public Showcase media from exceptional restricted verification records.
+- [x] Separate profile/marketplace display permission, optional platform promotional reuse consent and third-party usage agreement; no blanket promotional licence.
+- [x] Define the current top-level category baseline and initial category/Showcase/evidence matrix in [docs/VYBE_PROVIDER_CATEGORY_AND_SHOWCASE_MATRIX.md](VYBE_PROVIDER_CATEGORY_AND_SHOWCASE_MATRIX.md).
+- [x] Audit existing Vybe category, offering, inventory, quote, reservation, accommodation and booking contracts in [docs/VYBE_CATEGORY_INVENTORY_BOOKING_COMPATIBILITY_AUDIT.md](VYBE_CATEGORY_INVENTORY_BOOKING_COMPATIBILITY_AUDIT.md); align candidate taxonomy limitations in the category matrix.
+- [ ] Define Provider Entity-owned media and consent records; do not reuse organization-scoped media authorization. Current MediaAsset and upload authorization are Organization-rooted.
+- [ ] Define Provider Entity ownership, individual/business representative authority and standalone application contracts. Current applications, profiles, approvals, offerings, inventory and booking records remain Organization-rooted.
+- [ ] Resolve booking quote gaps (quantity-pool/time-slot), accommodation booking conversion, age-restricted drinks boundary, VIP/Ticketing separation, and booking verifier money serialization before any Commerce adapter work.
+- [ ] Build the standalone Vybe provider application and Showcase workspace after backend contracts are stable.
+- [ ] Integrate subscription entitlements only after provider ownership, category approval and media permissions are enforced.
+
+**Phase guardrails:** No default government ID/NIN/passport/DOB/residential-address collection. No social media account credentials. Showcase upload is not publication. Promotional reuse is optional and separately revocable. Subscription payment cannot purchase verification or category approval.
+
+---
+
 # Work To Do — Events Platform
 
 ## Active: PostgreSQL integration-test isolation and transaction hardening
@@ -79,6 +96,45 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [ ] Wire the existing Vybe booking converter through a trusted Commerce confirmation adapter only after its cross-domain contract is approved.
 - [ ] Keep customer selection preview-only until the complete free-order fulfilment path or trusted Payments handoff is implemented.
 - [ ] Keep Payments provider integration for the final phase; never treat a reservation or order intent as payment confirmation.
+
+## Vybe provider identity and subscription foundation
+
+- [x] Record the Phase 1 provider identity, ownership, account-separation, lifecycle and migration design in [docs/VYBE_PROVIDER_IDENTITY_OWNERSHIP_DESIGN.md](VYBE_PROVIDER_IDENTITY_OWNERSHIP_DESIGN.md).
+- [x] Lock the product boundary: organizer and Vybe provider accounts are independent; the same person may separately own both, but there is no shared identity, role, permission, or subscription.
+- [x] Exclude provider staffing from Phase 1: no staff accounts, invitations, team roles, delegated permissions, or staff allowances.
+- [x] Confirm that Free providers may operate every approved category within basic limits; managed locations and active offerings use provider-wide allowances; confirmed bookings have no monthly cap.
+- [x] Set Phase 1 ownership baseline: individual-owned provider or business-owned provider with one designated accountable representative; joint provider ownership and provider staffing are excluded.
+- [x] Lock one human User/login with independent Organizer and Provider domain entities; retain User-scoped credentials, sessions, verification and recovery. No separate Organizer/Provider login identities or duplicate accounts.
+- [x] Complete a read-only audit of the current user/session authentication flow and organization-owned Vybe provider application/approval path against the agreed target boundary.
+- [x] Document the current-state mismatch, target identity/provider entity model, migration principles, API authorization boundary, dependency order and implementation gate in [docs/VYBE_ACCOUNT_AND_PROVIDER_OWNERSHIP_MIGRATION_DESIGN.md](VYBE_ACCOUNT_AND_PROVIDER_OWNERSHIP_MIGRATION_DESIGN.md).
+- [x] Inventory current Provider Profile/Application, approval, offering, location, inventory, reservation, time-slot, accommodation, booking, evidence and media ownership paths in [docs/VYBE_PROVIDER_ENTITY_OWNERSHIP_TRANSITION_DESIGN.md](VYBE_PROVIDER_ENTITY_OWNERSHIP_TRANSITION_DESIGN.md). Audit/outbox actor provenance must remain User-scoped; resource scope resolves through the owning Provider Entity.
+- [x] Approve Provider Entity cardinality: at most one active individual-owned Provider Entity per User; multiple distinct business-owned Provider Entities may be represented by one User; one User may also independently hold an individual Provider Entity and represent business entities. Enforce individual cardinality with a partial unique index; do not constrain business representatives by User ID.
+- [ ] Define jurisdiction-aware identity/business verification evidence, representative authority checks, expiry and re-verification policy.
+- [x] Resolve AccountIdentity strategy: retain the existing User as the sole human authentication principal; do not add a separate Organizer/Provider account identity. Preserve existing User-scoped credential, session, verification and recovery records.
+- [ ] Define provider verification, review, rejection, resubmission, appeal, suspension, reinstatement, transfer, and closure policies.
+- [x] Define the Provider Entity ownership root, provider-scoped authorization contract, target API boundary, legacy route adapter constraints and expand/backfill/enforce/contract migration sequence in [docs/VYBE_PROVIDER_ENTITY_OWNERSHIP_TRANSITION_DESIGN.md](VYBE_PROVIDER_ENTITY_OWNERSHIP_TRANSITION_DESIGN.md).
+- [x] Define the Provider-to-Organization engagement boundary and distinguish legacy provider-Organization provenance from future customer/event service context in the ownership transition design.
+- [ ] Only after provider identity and ownership are settled, define provider subscription lifecycle and validate numerical shared/category-specific entitlements against actual data models.
+- [ ] Keep provider staffing and team-management design deferred until provider identity, ownership, subscription lifecycle and entitlements are stable.
+
+### Unified human identity and domain ownership (2026-12-12)
+
+- [x] Lock one human `User` and one login across Organizer, Vybe Provider and Brand contexts; reject separate Organizer/Provider credentials and duplicate user accounts.
+- [x] Lock independent domain entities, ownership, subscriptions and authorization; workspace switching is navigation only and never grants permissions.
+- [x] Lock Phase 1 Organizer cardinality: one active accountable organizer user per Organization; no additional organizer admins, members, staff or delegated access.
+- [x] Confirm an Organizer may independently own or represent a Vybe Provider business using the same human login; Organizer status never grants Provider approval or access.
+- [x] Define Provider Entity individual/business ownership with one designated business representative; keep provider staffing excluded.
+- [x] Define Brand as a separate entity with explicit ownership/control relationships; do not equate Brand, Organization and Provider.
+- [x] Record verified post-reset production baseline: all 73 application tables had zero rows and 41 completed Prisma migration records were retained; repeat read-only counts immediately before migration and verify other environments independently.
+- [x] Publish [Platform Identity and Domain Ownership Architecture](PLATFORM_IDENTITY_AND_DOMAIN_OWNERSHIP_ARCHITECTURE.md) as the canonical identity and ownership decision.
+- [ ] Verify production table row counts for User/security records and all Organizer, Provider, Brand, media, booking, inventory and subscription tables before the first schema migration.
+- [ ] Baseline and regression-test login, refresh, logout, verification, password recovery and session revocation before schema changes.
+- [ ] Audit every organization membership write/read path and design the one-active-organizer-per-organization database/service enforcement.
+- [ ] Finalize whether one user may own multiple Organizations and define reviewed ownership transfer.
+- [ ] Finalize Brand owner/control cardinality and typed association tables.
+- [x] Define Provider Entity-owned media/evidence scope, Showcase attachment and consent boundaries, and migration away from Organization-based asset authorization in the ownership transition design.
+- [ ] Implement the additive Provider Entity schema and owner/representative constraints. Ownership cardinality is approved; complete the jurisdiction-aware business verification and lifecycle transition contract before application and authorization cutover.
+- [ ] Integrate frontend workspace switching and public Vybe application only after backend contracts are implemented.
 
 ## Vybe marketplace scope expansion
 
