@@ -178,3 +178,22 @@ This phase does not:
 - Add provider staff, staff invitations or delegated accounts.
 - Give Organizer entities control over Provider Showcase assets.
 - Grant the platform unlimited promotional rights over uploaded content.
+
+## 10. Backend compatibility clarification
+
+The compatibility audit in [docs/VYBE_CATEGORY_INVENTORY_BOOKING_COMPATIBILITY_AUDIT.md](VYBE_CATEGORY_INVENTORY_BOOKING_COMPATIBILITY_AUDIT.md) is authoritative when interpreting these taxonomy candidates.
+
+Do not read the candidate subcategories above as a statement that all of them are currently supported by the backend. Current category keys are legacy top-level enums. Actual readiness differs:
+
+| Category | Supported initial operational path | Explicit limitation |
+|---|---|---|
+| Stays & Accommodation | Dedicated property/room-category/night-allocation engine | Separate room-night booking conversion is required before Commerce; do not route through generic booking converter |
+| Food & Dining | Quantity pool and time-slot capacity; stock variants also support DINING | Restaurant reservations, prepared stock and catering require distinct subcategory/fulfilment rules |
+| Drinks & Beverage | Physical stock variants, immutable price versions, quotes and stock reservations for non-age-restricted drinks | Age-restricted/alcohol service is not supported by the current stock quote/reservation workflow |
+| Tables & Lounges | Time-slot capacity and exclusive-resource reservations | A source-specific immutable price quote is still required for Commerce |
+| VIP Experiences | Generic capacity/quantity paths | No dedicated VIP entitlement/admission model; Ticketing remains the owner of admission rights |
+| Other Experiences & Services | Generic capacity/quantity paths with exception launch gate | Not an open-ended category; keep unavailable until each service is explicitly mapped and approved |
+
+The current provider application still requires an Organizer Organization and does not collect the proposed structured service/subcategory/Showcase contract. The current media system is Organization-owned. These are architectural blockers, not frontend-only gaps.
+
+The current offering schema also has no controlled subcategory ID or taxonomy version. Category-specific attribute strings are not a substitute for a controlled taxonomy. Keep candidate subcategories provisional until their inventory, price, booking, cancellation and fulfilment contracts are approved.
