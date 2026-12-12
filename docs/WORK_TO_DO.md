@@ -1,3 +1,20 @@
+## Active phase: Provider ownership, Showcase and platform-relevant onboarding
+
+- [x] Lock Phase 1 onboarding as platform-relevant verification, not universal personal KYC, in [docs/PLATFORM_RELEVANT_PROVIDER_VERIFICATION_POLICY.md](PLATFORM_RELEVANT_PROVIDER_VERIFICATION_POLICY.md).
+- [x] Define **Provider Showcase** as the customer-facing collection of provider photos, videos, portfolio links and work examples; separate public Showcase media from exceptional restricted verification records.
+- [x] Separate profile/marketplace display permission, optional platform promotional reuse consent and third-party usage agreement; no blanket promotional licence.
+- [x] Define the current top-level category baseline and initial category/Showcase/evidence matrix in [docs/VYBE_PROVIDER_CATEGORY_AND_SHOWCASE_MATRIX.md](VYBE_PROVIDER_CATEGORY_AND_SHOWCASE_MATRIX.md).
+- [ ] Cross-check proposed subcategories and required fields against existing Vybe inventory, variant, quote and booking contracts before finalizing the API schema.
+- [ ] Define Provider Entity-owned media and consent records; do not reuse organization-scoped media authorization.
+- [ ] Define Provider Entity ownership, individual/business representative authority and standalone application contracts.
+- [ ] Implement category-scoped application/review lifecycle and Provider Showcase publishing controls with PostgreSQL integration tests.
+- [ ] Build the standalone Vybe provider application and Showcase workspace after backend contracts are stable.
+- [ ] Integrate subscription entitlements only after provider ownership, category approval and media permissions are enforced.
+
+**Phase guardrails:** No default government ID/NIN/passport/DOB/residential-address collection. No social media account credentials. Showcase upload is not publication. Promotional reuse is optional and separately revocable. Subscription payment cannot purchase verification or category approval.
+
+---
+
 # Work To Do — Events Platform
 
 ## Active: PostgreSQL integration-test isolation and transaction hardening
