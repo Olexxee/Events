@@ -245,8 +245,9 @@ Use an additive, restartable transition. Do not rename/drop the current owner FK
 
 ### Phase 0 — data and invariant preflight
 
+- The 2026-12-12 production reset was verified to leave all 73 application tables empty while retaining 41 completed Prisma migration records. Re-run exact row counts immediately before migration because this is a point-in-time baseline; verify staging/development independently.
 - Record exact row counts for every Vybe, media, booking, inventory, evidence, audit/outbox and Organization table in each target environment.
-- Confirm no production rows are being assumed absent based only on a prior reset or a user report.
+- Confirm no new rows or external references have appeared since the verified reset; do not assume non-production environments are empty.
 - Check orphaned FKs, duplicate provider profiles per Organization, applications with no matching profile, bookings with mismatched profile/offering, and any shared media references.
 - Capture migration baseline and backup/snapshot according to the production migration runbook.
 - Stop if any legacy Provider record cannot be mapped to a verified accountable owner.
