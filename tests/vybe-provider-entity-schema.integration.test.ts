@@ -22,8 +22,7 @@ describe.skipIf(!enabled)(
     async function createUser() {
       return prisma.user.create({
         data: {
-          email:
-            "provider-entity-" + crypto.randomUUID() + "@events.test",
+          email: `provider-entity-${crypto.randomUUID()}@events.test`,
         },
       });
     }
@@ -33,10 +32,10 @@ describe.skipIf(!enabled)(
       return prisma.vybeProviderEntity.create({
         data: {
           ownershipType: "BUSINESS",
-          displayName: "Business provider " + suffix,
-          businessLegalName: "Business Legal Name " + suffix,
+          displayName: `Business provider ${suffix}`,
+          businessLegalName: `Business Legal Name ${suffix}`,
           businessJurisdiction: "NG",
-          representativeUserId
+          representativeUserId,
         },
       });
     }
@@ -80,8 +79,8 @@ describe.skipIf(!enabled)(
               ownershipType: "INDIVIDUAL",
               displayName: "Second individual provider",
               individualOwnerUserId: user.id,
-            }
-          })
+            },
+          }),
         ).rejects.toThrow();
       },
     );
@@ -103,7 +102,7 @@ describe.skipIf(!enabled)(
           data: {
             status: "CLOSED",
             closedAt: new Date(),
-            version: { increment: 1 }
+            version: { increment: 1 },
           },
         });
 
@@ -130,8 +129,8 @@ describe.skipIf(!enabled)(
               displayName: "Invalid mixed owner",
               individualOwnerUserId: user.id,
               representativeUserId: user.id,
-            }
-          })
+            },
+          }),
         ).rejects.toThrow();
       },
     );
@@ -146,8 +145,8 @@ describe.skipIf(!enabled)(
               ownershipType: "BUSINESS",
               displayName: "Incomplete business",
               representativeUserId: user.id,
-            }
-          })
+            },
+          }),
         ).rejects.toThrow();
       },
     );
@@ -160,14 +159,14 @@ describe.skipIf(!enabled)(
         const firstOrganization = await prisma.organization.create({
           data: {
             name: "Provider profile organization one",
-            slug: "provider-profile-one-" + crypto.randomUUID(),
+            slug: `provider-profile-one-${crypto.randomUUID()}`,
             createdById: user.id,
           },
         });
         const secondOrganization = await prisma.organization.create({
           data: {
             name: "Provider profile organization two",
-            slug: "provider-profile-two-" + crypto.randomUUID(),
+            slug: `provider-profile-two-${crypto.randomUUID()}`,
             createdById: user.id,
           },
         });
@@ -184,8 +183,8 @@ describe.skipIf(!enabled)(
             data: {
               organizationId: secondOrganization.id,
               providerEntityId: entity.id,
-            }
-          })
+            },
+          }),
         ).rejects.toThrow();
       },
     );
