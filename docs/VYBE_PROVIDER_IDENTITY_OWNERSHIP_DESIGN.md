@@ -1,6 +1,6 @@
 # Vybe Provider Identity, Ownership and Phase 1 Lifecycle
 
-**Status:** Product design proposal; Phase 1 scope decisions recorded. No schema or API implementation is authorized by this document alone.  
+**Status:** Historical provider-domain design. Its separate Organizer/Provider login-account requirement is superseded by [Platform Identity and Domain Ownership Architecture](PLATFORM_IDENTITY_AND_DOMAIN_OWNERSHIP_ARCHITECTURE.md). Provider Entity ownership, one accountable business representative, category approval, subscription boundaries and Phase 1 staffing exclusions remain relevant. No schema or API implementation is authorized by this document alone.  
 **Scope:** Independent Vybe provider identity, account separation from organizers, ownership, category approval, subscription boundary, lifecycle, and migration principles.  
 **Related documents:** [Vybe Marketplace Scope Audit](VYBE_MARKETPLACE_SCOPE_AUDIT.md), [Vybe × Commerce Integration Audit](VYBE_COMMERCE_INTEGRATION_AUDIT.md), [Vybe Provider Platform Cancellation Design](VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md).
 
@@ -8,7 +8,7 @@
 
 Vybe providers are independent platform participants and commercial entities. They are not organizer accounts, organizer organizations, or an extension of organizer permissions.
 
-An individual may participate in both sides of the marketplace only through **separate, independent account identities**. An organizer account cannot be converted into, or used as, a Vybe provider account. The platform must not automatically link organizer and provider permissions, profiles, subscriptions, teams, or commercial entitlements.
+A person uses one human User account and one login across the platform. That user may independently own or represent an Organizer Organization and a Vybe Provider Entity. The entities, permissions, profiles, subscriptions and operational workspaces remain separate. Organizer status never grants Provider access, and Provider approval never grants Organizer authority.
 
 A Vybe provider may serve multiple organizer organizations through explicit service relationships. Such a relationship is a customer/supplier or service engagement boundary; it does not make the provider part of the organizer organization, transfer ownership, or grant organizer members access to provider operations.
 
@@ -18,7 +18,7 @@ Phase 1 deliberately excludes staffing and team management. Establishing provide
 
 | Area | Decision |
 |---|---|
-| Organizer/provider separation | Separate account identities and independent platform domains. An organizer account cannot operate a Vybe provider. |
+| Organizer/provider separation | One human login; independent Organizer and Provider domain entities, ownership and authorization. Organizer status never grants Provider access. |
 | Same natural person | A person may separately own an organizer account and a provider business/account, but the identities and permissions remain independent. |
 | Provider ownership | A provider is independently owned by an individual or a business. The exact business representative and multi-owner rules remain design decisions. |
 | Organization relationships | A provider may serve multiple organizer organizations through explicit service relationships. No ownership or permission inheritance. |
@@ -92,14 +92,14 @@ The provider account must not be represented merely by an organizer organization
 ### 4.2 Account separation and contact reuse
 
 - Provider onboarding begins through the Vybe provider journey, not by silently adding a provider role to an organizer account.
-- Organizer and provider are separate account identities with separate account IDs, authorization contexts, sessions, permissions, profiles, and subscription relationships.
+- Organizer and provider are separate domain entities and authorization contexts, not separate human login accounts. The same User may own/represent both.
 - Organizer credentials do not automatically confer provider access; provider credentials do not automatically confer organizer access.
 - No automatic profile, organization membership, role, subscription, or entitlement synchronization is allowed between the two domains.
 - The same natural person may independently hold both account identities.
-- A verified email address or phone number may be reused as a contact/recovery channel across the two identities, but it must not collapse them into one account or silently select the wrong account.
-- Sign-in must explicitly resolve the intended account context when a contact matches more than one identity. Sessions and tokens must be scoped to one account identity and domain at a time.
+- One User has one login email, credential and recovery lifecycle. There is no cross-account contact reuse or account-selection problem because there are not duplicate Organizer and Provider user accounts.
+- After sign-in, the user may select an authorized workspace. Workspace selection is navigation only; the backend independently authorizes every request against the relevant domain entity.
 - Account recovery and sensitive actions must identify the target account explicitly. Recovery of one identity must not grant access to the other.
-- Credentials and authorization grants must not be implicitly shared. Any future unified sign-in experience must preserve separate account IDs, explicit context selection, and independent authorization.
+- The human credential and session authenticate the User only. Domain permissions are independently granted and checked; the same login does not imply shared business ownership or permissions.
 - Internal fraud, identity, or compliance systems may detect common beneficial ownership, but that must not merge product accounts or grant cross-domain permissions.
 
 This is a product-level contact policy. The implementation must be checked against the current authentication provider's uniqueness constraints before API/schema design. If the current authentication system cannot safely support contact reuse and account selection, document the limitation and propose a migration; do not silently weaken account separation.
