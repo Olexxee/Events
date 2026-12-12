@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   connectDatabase,
   disconnectDatabase,
-  getPrismaClient
+  getPrismaClient,
 } from "../src/infrastructure/database/prisma.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -23,7 +23,7 @@ describe.skipIf(!enabled)(
       return prisma.user.create({
         data: {
           email:
-            "provider-entity-" + crypto.randomUUID() + "@events.test"
+            "provider-entity-" + crypto.randomUUID() + "@events.test",
         }
       });
     }
