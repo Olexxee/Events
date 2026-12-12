@@ -365,3 +365,17 @@ The following implementation details were checked against the current backend `m
 - The current Prisma schema contains no dedicated Brand, Subscription, BillingAccount or Entitlement models. Their ownership boundaries can therefore be designed before those dependencies are introduced.
 
 These are code/schema findings, not a production data inspection. Production row counts still require read-only database access before the first migration.
+
+
+## 15. Provider Entity technical transition design
+
+The detailed, code-aligned transition plan is maintained in [docs/VYBE_PROVIDER_ENTITY_OWNERSHIP_TRANSITION_DESIGN.md](VYBE_PROVIDER_ENTITY_OWNERSHIP_TRANSITION_DESIGN.md). It defines:
+- `VybeProviderEntity` as the independent ownership and authorization root.
+- `VybeProviderProfile` retained as a one-to-one operational/profile aggregate during migration, avoiding a risky mass rename of existing resource foreign keys.
+- Individual owner versus business entity with one accountable representative, enforced through typed columns and database constraints rather than an unconstrained polymorphic owner reference.
+- Provider-scoped application, evidence, media, inventory, booking and API authorization.
+- A dedicated Provider-to-Organization engagement boundary.
+- Separation of legacy `providerOrganizationId` provenance from any future customer/event service Organization context.
+- An additive expand/backfill/enforce/contract migration sequence with explicit reconciliation and regression gates.
+
+The technical design intentionally leaves owner cardinality (whether one User may control multiple Provider Entities) as an explicit product decision. It does not authorize schema or production changes.
