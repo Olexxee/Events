@@ -4,10 +4,10 @@
 - [x] Define **Provider Showcase** as the customer-facing collection of provider photos, videos, portfolio links and work examples; separate public Showcase media from exceptional restricted verification records.
 - [x] Separate profile/marketplace display permission, optional platform promotional reuse consent and third-party usage agreement; no blanket promotional licence.
 - [x] Define the current top-level category baseline and initial category/Showcase/evidence matrix in [docs/VYBE_PROVIDER_CATEGORY_AND_SHOWCASE_MATRIX.md](VYBE_PROVIDER_CATEGORY_AND_SHOWCASE_MATRIX.md).
-- [ ] Cross-check proposed subcategories and required fields against existing Vybe inventory, variant, quote and booking contracts before finalizing the API schema.
-- [ ] Define Provider Entity-owned media and consent records; do not reuse organization-scoped media authorization.
-- [ ] Define Provider Entity ownership, individual/business representative authority and standalone application contracts.
-- [ ] Implement category-scoped application/review lifecycle and Provider Showcase publishing controls with PostgreSQL integration tests.
+- [x] Audit existing Vybe category, offering, inventory, quote, reservation, accommodation and booking contracts in [docs/VYBE_CATEGORY_INVENTORY_BOOKING_COMPATIBILITY_AUDIT.md](VYBE_CATEGORY_INVENTORY_BOOKING_COMPATIBILITY_AUDIT.md); align candidate taxonomy limitations in the category matrix.
+- [ ] Define Provider Entity-owned media and consent records; do not reuse organization-scoped media authorization. Current MediaAsset and upload authorization are Organization-rooted.
+- [ ] Define Provider Entity ownership, individual/business representative authority and standalone application contracts. Current applications, profiles, approvals, offerings, inventory and booking records remain Organization-rooted.
+- [ ] Resolve booking quote gaps (quantity-pool/time-slot), accommodation booking conversion, age-restricted drinks boundary, VIP/Ticketing separation, and booking verifier money serialization before any Commerce adapter work.
 - [ ] Build the standalone Vybe provider application and Showcase workspace after backend contracts are stable.
 - [ ] Integrate subscription entitlements only after provider ownership, category approval and media permissions are enforced.
 
