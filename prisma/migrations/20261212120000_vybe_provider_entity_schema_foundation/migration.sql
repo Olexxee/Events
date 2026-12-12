@@ -34,7 +34,9 @@ CREATE TABLE "vybe_provider_entities" (
       "ownership_type" = 'BUSINESS'
       AND "individual_owner_user_id" IS NULL
       AND "representative_user_id" IS NOT NULL
+      AND "business_legal_name" IS NOT NULL
       AND length(btrim("business_legal_name")) > 0
+      AND "business_jurisdiction" IS NOT NULL
       AND length(btrim("business_jurisdiction")) > 0
     )
   )
@@ -54,4 +56,4 @@ ALTER TABLE "vybe_provider_profiles" ADD COLUMN "provider_entity_id" UUID;
 ALTER TABLE "vybe_provider_profiles" ADD CONSTRAINT "vybe_provider_profiles_provider_entity_id_fkey"
   FOREIGN KEY ("provider_entity_id") REFERENCES "vybe_provider_entities"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 CREATE UNIQUE INDEX "vybe_provider_profiles_provider_entity_id_key"
-  ON "vybe_provider_profiles"("provider_entity_id") WHERE "provider_entity_id" IS NOT NULL;
+  ON "vybe_provider_profiles"("provider_entity_id");
