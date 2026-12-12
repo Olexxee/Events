@@ -314,3 +314,19 @@ Do not parallelize a dependent phase before its ownership and authorization cont
 This document establishes the canonical product and domain-ownership direction. It does not authorize production migrations, schema changes, authentication changes or feature implementation.
 
 The next implementation PR must be narrowly scoped to the first topological dependency and include tests, migration safety, documentation and rollback/recovery considerations. Do not add the public Vybe application UI until the backend provider ownership and application contracts exist.
+
+
+## 14. Code-level audit confirmation
+
+The following implementation details were checked against the current backend `main` branch:
+
+- `src/modules/organizations/organizations.contracts.ts`: `assertOrganizationAuthority` authorizes by active OrganizationMembership and a caller-supplied allowed-role list. It does not enforce one active user per Organization.
+- `prisma/schema.prisma`: OrganizationMembership has a unique Organization/User pair, but no uniqueness constraint limiting an Organization to one active membership. Its role enum includes OWNER, ADMIN and MEMBER.
+- `src/modules/organizers/organizers.db.ts`: organizer application submission checks for an active OWNER membership. This is distinct from the desired single-user invariant and does not prevent additional active memberships.
+- `src/modules/vybe-provider/vybe-provider.db.ts`: provider application submission, management and evidence operations use organization authority checks; provider profiles are found/created by `organizationId`. This is the direct coupling that must be removed.
+- `src/modules/media/media.db.ts` and `src/modules/media/media.service.ts`: media creation and evidence ownership are organization-scoped; uploader authority is checked through organization OWNER/ADMIN membership.
+- `prisma/schema.prisma`: `MediaAsset.organizationId` is required. Provider evidence/media cannot become independently provider-owned by changing only the provider profile relation.
+- `VybeBooking` retains provider profile and provider organization references. The organization reference must be classified as historical/service/transaction context before it is removed or renamed.
+- The current Prisma schema contains no dedicated Brand, Subscription, BillingAccount or Entitlement models. Their ownership boundaries can therefore be designed before those dependencies are introduced.
+
+These are code/schema findings, not a production data inspection. Production row counts still require read-only database access before the first migration.
