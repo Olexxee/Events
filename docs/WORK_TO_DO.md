@@ -125,7 +125,7 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Confirm an Organizer may independently own or represent a Vybe Provider business using the same human login; Organizer status never grants Provider approval or access.
 - [x] Define Provider Entity individual/business ownership with one designated business representative; keep provider staffing excluded.
 - [x] Define Brand as a separate entity with explicit ownership/control relationships; do not equate Brand, Organization and Provider.
-- [x] Record the user's report that production contains login records only; production row-count verification remains a required pre-migration gate.
+- [x] Record verified post-reset production baseline: all 73 application tables had zero rows and 41 completed Prisma migration records were retained; repeat read-only counts immediately before migration and verify other environments independently.
 - [x] Publish [Platform Identity and Domain Ownership Architecture](PLATFORM_IDENTITY_AND_DOMAIN_OWNERSHIP_ARCHITECTURE.md) as the canonical identity and ownership decision.
 - [ ] Verify production table row counts for User/security records and all Organizer, Provider, Brand, media, booking, inventory and subscription tables before the first schema migration.
 - [ ] Baseline and regression-test login, refresh, logout, verification, password recovery and session revocation before schema changes.
