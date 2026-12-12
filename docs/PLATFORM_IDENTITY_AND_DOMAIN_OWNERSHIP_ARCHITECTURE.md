@@ -215,21 +215,56 @@ Keep separate:
 
 Do not let a paid tier bypass provider approval, organizer authorization, moderation or safety controls.
 
-## 8. Media and evidence ownership
+## 8. Provider Showcase, media and restricted verification ownership
 
-The current `MediaAsset` model requires `organizationId`, which is incompatible with independent provider and brand ownership if reused unchanged.
+The current `MediaAsset` model requires `organizationId`, which is incompatible with independent Provider Entity and Brand ownership if reused unchanged. New media ownership must be entity-scoped and must not rely on Organizer membership.
 
-Before media implementation for new entity types, define an owner-scoped media contract that supports User, Organization, Provider Entity and Brand ownership without weakening private evidence access.
+### 8.1 Provider Showcase
+
+**Provider Showcase** is the customer-facing collection of provider photos, videos, portfolio links and examples of work. Use this name in onboarding, the provider workspace, discovery and platform copy.
+
+Approved copy direction:
+- Heading: **“Show us what you bring to the experience.”**
+- Supporting text: “Add photos, videos or links that show the services and experiences you offer. Help customers discover your style, understand your offerings and see what makes your business worth choosing.”
+
+Provider Showcase supports:
+- Provider profile galleries and cover images.
+- Relevant Vybe discovery and category listings.
+- Media associated with a specific service, product, venue, facility or experience.
+- Optional website and social portfolio links.
+
+The provider controls selection, ordering, captions and publication. Uploading is not publication. Assets must pass upload safety and moderation checks before public display.
+
+### 8.2 Permissions and promotional use
+
+Keep three permissions distinct:
+1. **Profile and marketplace display:** explicit permission to display selected assets on the provider profile and relevant marketplace listings.
+2. **Platform promotion:** separate optional opt-in for the platform's official website, social channels, campaigns and promotional materials.
+3. **Third-party use:** no default right to share assets with advertisers, sponsors or unrelated third parties; obtain a separate explicit agreement.
+
+Do not bundle optional promotional reuse into mandatory provider terms. Record the consent purpose, version, actor, timestamp and applicable asset/scope. Provide withdrawal and takedown workflows. Explain that withdrawal stops future use within a stated operational period but cannot recall copies already distributed or cached.
+
+Providers must have appropriate rights to uploaded content. Where identifiable people appear, require appropriate permission for the intended display and promotional use. Provide a rights/privacy complaint and takedown route.
+
+### 8.3 Restricted verification records
+
+Do not treat ordinary Showcase media as private evidence. Restricted verification records exist only when an approved category and jurisdiction require a specific licence, permit or operational check.
+
+They are never public profile content and never used for marketing. Restrict access to authorized reviewers, use short-lived authorized retrieval, audit every access and define retention/deletion. Do not create a generic upload bucket or default identity-document collection.
+
+### 8.4 Technical media boundaries
+
+Before implementation, define an owner-scoped media contract supporting User, Organization, Provider Entity and Brand ownership without weakening access controls.
 
 Preserve:
-- Private evidence access and signed retrieval rules.
-- Upload ownership checks.
-- Scan/moderation status.
-- Attachment provenance.
-- Audit history and retention.
-- Distinct public profile media versus private compliance evidence.
+- Upload ownership checks and entity-scoped authorization.
+- File type/size limits, content inspection and malware scanning.
+- Moderation and publication status.
+- Attachment provenance and audit history.
+- Retention, deletion and takedown controls.
+- Separation between public Showcase media and restricted verification records.
 
-Do not make evidence public merely because the Provider Entity has a public profile.
+Public delivery must be explicit and must not expose draft, unpublished or restricted assets. Provider media ownership must not be inferred from an associated Organizer Organization.
 
 ## 9. Required domain authorization matrix
 
