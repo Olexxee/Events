@@ -24,7 +24,7 @@ describe.skipIf(!enabled)(
         data: {
           email:
             "provider-entity-" + crypto.randomUUID() + "@events.test",
-        }
+        },
       });
     }
 
@@ -37,7 +37,7 @@ describe.skipIf(!enabled)(
           businessLegalName: "Business Legal Name " + suffix,
           businessJurisdiction: "NG",
           representativeUserId
-        }
+        },
       });
     }
 
@@ -50,7 +50,7 @@ describe.skipIf(!enabled)(
             ownershipType: "INDIVIDUAL",
             displayName: "Individual provider",
             individualOwnerUserId: user.id,
-          }
+          },
         });
         const businessOne = await createBusiness(user.id);
         const businessTwo = await createBusiness(user.id);
@@ -71,7 +71,7 @@ describe.skipIf(!enabled)(
             ownershipType: "INDIVIDUAL",
             displayName: "First individual provider",
             individualOwnerUserId: user.id,
-          }
+          },
         });
 
         await expect(
@@ -95,7 +95,7 @@ describe.skipIf(!enabled)(
             ownershipType: "INDIVIDUAL",
             displayName: "First individual provider",
             individualOwnerUserId: user.id,
-          }
+          },
         });
 
         await prisma.vybeProviderEntity.update({
@@ -104,7 +104,7 @@ describe.skipIf(!enabled)(
             status: "CLOSED",
             closedAt: new Date(),
             version: { increment: 1 }
-          }
+          },
         });
 
         const second = await prisma.vybeProviderEntity.create({
@@ -112,7 +112,7 @@ describe.skipIf(!enabled)(
             ownershipType: "INDIVIDUAL",
             displayName: "Replacement individual provider",
             individualOwnerUserId: user.id,
-          }
+          },
         });
 
         expect(second.individualOwnerUserId).toBe(user.id);
@@ -162,21 +162,21 @@ describe.skipIf(!enabled)(
             name: "Provider profile organization one",
             slug: "provider-profile-one-" + crypto.randomUUID(),
             createdById: user.id,
-          }
+          },
         });
         const secondOrganization = await prisma.organization.create({
           data: {
             name: "Provider profile organization two",
             slug: "provider-profile-two-" + crypto.randomUUID(),
             createdById: user.id,
-          }
+          },
         });
 
         await prisma.vybeProviderProfile.create({
           data: {
             organizationId: firstOrganization.id,
             providerEntityId: entity.id,
-          }
+          },
         });
 
         await expect(
