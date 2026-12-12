@@ -94,7 +94,7 @@ The owner/representative is not a staff role. No invitations, extra operators, d
 
 The schema should enforce this via typed owner/representative columns and database checks, rather than relying only on service code. If a later design uses a control table, it must enforce one active controller per Provider Entity and preserve immutable history of controller changes.
 
-A User may be the accountable controller for more than one Provider Entity only if product policy explicitly permits it. **This cardinality remains a policy decision.** Do not bake a global one-provider-per-user uniqueness constraint into the first migration. The schema should safely support multiple Provider Entities while duplicate-business detection and review rules are decided.
+A User may be the accountable controller for more than one Provider Entity only if product policy explicitly permits it. **Approved cardinality (2026-12-12):** enforce at most one active individual-owned Provider Entity per User; permit a User to represent multiple distinct business-owned Provider Entities subject to business verification and duplicate-entity review. The same User may hold both capacities independently.
 
 ### 3.3 Provider profile
 
@@ -106,6 +106,24 @@ Retain `VybeProviderProfile` as the existing operational/profile record with:
 The existing `organizationId` becomes a deprecated legacy/provenance field during a bounded compatibility period. It must not authorize reads/writes and must not be required for new provider creation. Once all data and API clients are reconciled, remove the FK and column in a separate migration.
 
 Do not keep `organizationId` as the silent fallback owner for new entities.
+
+
+
+## 3.3A Approved ownership cardinality (2026-12-12)
+
+The following Phase 1 cardinality is approved and is an implementation invariant:
+
+- **Individual-owned Provider Entity:** at most one active individual-owned Provider Entity per User. A closed or otherwise non-active historical entity does not permit concurrent duplicate active individual ownership.
+- **Business-owned Provider Entity:** one User may own or represent multiple distinct business-owned Provider Entities, subject to the platform's business verification and duplicate-entity review policy.
+- **Locations, categories and offerings:** multiple locations, approved categories and offerings belong to the same Provider Entity; none of these creates another Provider Entity.
+- **Dual capacity:** the same User may independently own an individual Provider Entity and represent one or more business Provider Entities.
+- **Phase 1 control:** exactly one accountable controller per Provider Entity. No joint ownership, additional representatives, staff or delegated access.
+
+Implementation consequences:
+- Enforce the individual active-entity cardinality with a partial unique database index over `individual_owner_user_id` for active individual entities; do not apply this uniqueness rule to business representatives.
+- Business entity uniqueness must not be inferred from representative User ID. Distinct business entities require separate review and, where available, jurisdiction-scoped registration identifiers; do not invent a global identifier requirement.
+- Database CHECK constraints must enforce the mutually exclusive individual/business ownership shapes.
+- Keep Organizer Organization membership and permissions entirely separate.
 
 ## 4. Application and approval lifecycle
 
