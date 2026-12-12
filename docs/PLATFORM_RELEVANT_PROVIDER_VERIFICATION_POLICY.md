@@ -1,6 +1,6 @@
 # Platform-Relevant Provider Verification Policy
 
-**Status:** Locked Phase 1 product policy, 2026-12-12.  
+**Status:** Locked Phase 1 product policy, 2026-12-12 (including Provider Showcase media and consent rules).  
 **Authority:** Supplements `PLATFORM_IDENTITY_AND_DOMAIN_OWNERSHIP_ARCHITECTURE.md`; this document is authoritative for the Phase 1 provider application and verification evidence boundary.  
 **Scope:** Vybe Provider onboarding, category approval, operational capability review and evidence handling. This is not a general personal-identity KYC policy.
 
@@ -13,7 +13,7 @@ The application is built around:
 - Which controlled service categories and subcategories they want approved for.
 - Where and how they can fulfil those services.
 - What relevant work they have already completed.
-- What public portfolio or social evidence supports their claims.
+- What public-facing Provider Showcase content helps customers understand their work and offerings.
 - Any category-specific operational or regulatory evidence required for the requested activity.
 
 A social link is supporting evidence, not proof of identity, ownership, quality or legal compliance by itself.
@@ -65,19 +65,23 @@ For each requested category, collect:
 
 Do not use free-text category names as the canonical category value. The server validates category IDs against the active taxonomy and rejects duplicate or unsupported selections.
 
-### 3.3 Portfolio and proof of work
+### 3.3 Provider Showcase
+
+The customer-facing and onboarding concept is **Provider Showcase**. Use this language in the application, provider workspace, discovery experience and platform copy. Suggested onboarding heading: **“Show us what you bring to the experience.”** Supporting copy: “Add photos, videos or links that show the services and experiences you offer. Help customers discover your style, understand your offerings and see what makes your business worth choosing.”
 
 Allow applicants to provide:
 - Public portfolio, website or business-page URLs.
 - TikTok, Instagram, YouTube or other relevant public social profile URLs.
 - Links to specific examples of completed work.
 - A short explanation of what each link demonstrates.
-- Optional platform-hosted images/videos/documents showing relevant work.
+- Platform-hosted photos and videos of services, products, venues, facilities, experiences and completed work.
+- A selected cover image and an ordered gallery for the provider profile and relevant category listings.
+- Captions and category/service associations so media appears in the right context.
 - Optional references or past-client/event examples where appropriate and safe to disclose.
 
 Evidence must be relevant to the requested category. An applicant offering catering should show catering work; a DJ should show performances or mixes; an accommodation provider should show the property and the facilities being offered.
 
-A social URL alone is not a verification result. Reviewers must record whether the link is reachable, relevant, appears controlled by or associated with the applicant/business, and supports the claimed capability. Do not assume that follower count, views or a blue check proves service quality or legitimacy.
+A social URL alone is not proof of capability or ownership. Reviewers may assess whether a link is reachable, relevant and reasonably associated with the applicant/business. Do not treat follower count, views or a verification badge as proof of service quality or legitimacy. Social links are optional; applicants must not be excluded merely because they do not use social media.
 
 Where ownership of a social account matters, Phase 1 may use a manual challenge (for example, a temporary code in a profile bio) or a supported platform authorization flow. Do not scrape private content, request passwords, or treat a pasted URL as ownership proof.
 
@@ -125,7 +129,49 @@ Reviewer decisions must record:
 
 Do not overwrite prior decisions. Preserve an append-only review history.
 
-## 5. Evidence integrity, privacy and security
+## 5. Provider Showcase media, permissions and restricted verification
+
+Provider Showcase media and restricted verification records are different data classes with different purposes, access rules and retention policies.
+
+### 5.1 Public Showcase media
+
+- Showcase uploads are provider-controlled content intended for display on the provider profile, relevant Vybe discovery/category surfaces and customer-facing listings.
+- The provider chooses which uploaded assets to publish, their order, cover image and category/service associations.
+- Uploading an asset does not automatically publish it.
+- Public delivery requires an explicit publish action and the asset must pass upload safety, moderation and ownership checks.
+- Providers can replace, unpublish or remove their Showcase assets, subject to transaction/legal retention requirements that are disclosed separately.
+- Store media ownership against the Provider Entity, not an Organizer Organization.
+- Support attribution preferences where content is used in platform placements.
+
+### 5.2 Separate consent for promotional reuse
+
+Use distinct, understandable permissions:
+1. **Profile and marketplace display:** permission to display selected media on the provider profile and relevant marketplace listings.
+2. **Platform promotion:** a separate optional opt-in for use on the platform's official website, social channels, campaigns and promotional materials.
+3. **Third-party use:** no permission to provide media to advertisers, sponsors or unrelated third parties by default; this requires a separate explicit agreement.
+
+Do not bundle promotional reuse into mandatory provider terms. Record consent purpose, version, actor, timestamp, asset/scope where relevant, and withdrawal. Withdrawal must stop future promotional use within a defined operational period; it cannot guarantee recall of already distributed or cached copies. Do not imply otherwise.
+
+Applicants/providers are responsible for having appropriate rights and permissions for uploaded content. Where identifiable people appear, require appropriate permission/consent for the intended publication and promotional use. Provide a reporting and takedown path for rights/privacy complaints.
+
+### 5.3 Restricted verification records
+
+Do not call ordinary Showcase uploads “private evidence.” Restricted records exist only where a category-specific legal or operational requirement justifies them, such as a required licence or permit. They:
+- Are not public profile content and are never used for website decoration or marketing.
+- Are collected only for the specific category and jurisdiction that requires them.
+- Are accessible only to authorized reviewers and narrowly scoped personnel.
+- Use private storage, short-lived authorized retrieval, access audit and defined retention/deletion controls.
+- Must not become a catch-all upload bucket or default identity-document collection.
+
+### 5.4 Shared upload and link security
+
+- Enforce file type/size limits, content inspection/malware scanning, ownership checks and rate limits for all uploads.
+- Keep public Showcase assets and restricted verification records in separate asset classes and access policies.
+- Store external URLs as validated URLs with safe schemes; block script/data/file schemes and unsafe redirects.
+- Treat external links as untrusted. Reviewers should not be forced to authenticate to third-party accounts or download unknown files.
+- Do not request social account passwords, session cookies, one-time codes or private messages.
+- Define retention, deletion, moderation, withdrawal and legal-hold rules before production rollout.
+
 
 - Store uploaded evidence as private assets; public profile media and private review evidence are separate asset classes.
 - Enforce file type/size limits, content inspection/malware scanning, ownership checks and rate limits.
@@ -172,12 +218,12 @@ The category taxonomy and evidence requirement versions used at submission must 
 - An applicant can apply without an Organizer Organization.
 - One application can request one to three supported categories.
 - Each category is reviewed and approved independently.
-- The application captures proposed services, fulfilment, operating area/capacity and relevant proof of work.
+- The application captures proposed services, fulfilment, operating area/capacity and Provider Showcase content.
 - Public portfolio/social links are optional evidence channels, not mandatory social-media participation.
 - Reviewers can record relevance and control/association checks without treating popularity metrics as proof.
 - Category-specific evidence requirements are explicit and jurisdiction-aware.
 - No default government ID, NIN, passport, DOB or residential-address collection exists in the Phase 1 flow.
-- Private evidence cannot be read by another provider, an organizer, a customer or an unauthorised reviewer.
+- Restricted verification records cannot be read by another provider, an organizer, a customer or an unauthorized reviewer; public Showcase media is served only after explicit publication.
 - Subscription/payment status cannot grant provider or category approval.
 - Every review decision and evidence access is auditable.
 - Frontend forms are built only after the backend contract, taxonomy and authorization rules are approved.
@@ -189,8 +235,8 @@ The category taxonomy and evidence requirement versions used at submission must 
 3. Define provider application, category review, portfolio-link and evidence contracts.
 4. Implement independent Provider Entity ownership and applicant authorization.
 5. Implement application submission, draft/update, review history and category-specific decisions.
-6. Add private evidence and safe external-link handling with tests and audit.
+6. Implement Provider Showcase media ownership, publication controls and separate promotional consent; add narrowly scoped restricted verification records only for approved category requirements.
 7. Integrate the standalone Vybe application frontend.
 8. Integrate subscription entitlements only after approval and ownership boundaries are enforced.
 
-No production migration, personal-document collection, payment activation or automatic provider approval is authorized by this policy.
+No production migration, default personal-document collection, payment activation or automatic provider approval is authorized by this policy.
