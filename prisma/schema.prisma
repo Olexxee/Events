@@ -216,6 +216,23 @@ enum MediaAssetStatus {
   @@map("media_asset_status")
 }
 
+enum VybeProviderEntityOwnershipType {
+  INDIVIDUAL
+  BUSINESS
+
+  @@map("vybe_provider_entity_ownership_type")
+}
+
+enum VybeProviderEntityStatus {
+  DRAFT
+  SUBMITTED
+  ACTIVE
+  SUSPENDED
+  CLOSED
+
+  @@map("vybe_provider_entity_status")
+}
+
 enum VybeCategory {
   ACCOMMODATION
   DINING
@@ -513,6 +530,8 @@ model User {
   vybeAccommodationAdjustments        VybeAccommodationAllocationAdjustment[]
   vybeAccommodationHolds              VybeAccommodationHold[]
   vybeApplicationsSubmitted           VybeProviderApplication[]               @relation("VybeApplicationApplicant")
+  vybeIndividualProviderEntities      VybeProviderEntity[]                     @relation("VybeProviderIndividualOwner")
+  vybeRepresentedBusinessEntities     VybeProviderEntity[]                     @relation("VybeProviderBusinessRepresentative")
   vybeProviderReviews                 VybeProviderReview[]
   vybeEvidenceReviewed                VybeProviderEvidence[]                  @relation("VybeEvidenceReviewer")
   vybeApprovalsGranted                VybeProviderApproval[]                  @relation("VybeApprovalGrantor")
@@ -975,12 +994,38 @@ model TicketHoldLine {
   @@map("ticket_hold_lines")
 }
 
+model VybeProviderEntity {
+  id                             String                          @id @default(uuid()) @db.Uuid
+  ownershipType                  VybeProviderEntityOwnershipType @map("ownership_type")
+  status                         VybeProviderEntityStatus         @default(DRAFT)
+  displayName                    String                          @map("display_name") @db.VarChar(160)
+  individualOwnerUserId          String?                         @map("individual_owner_user_id") @db.Uuid
+  businessLegalName              String?                         @map("business_legal_name") @db.VarChar(200)
+  businessJurisdiction           String?                         @map("business_jurisdiction") @db.VarChar(100)
+  businessRegistrationIdentifier String?                         @map("business_registration_identifier") @db.VarChar(120)
+  representativeUserId           String?                         @map("representative_user_id") @db.Uuid
+  version                        Int                             @default(1)
+  createdAt                      DateTime                        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                      DateTime                        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  closedAt                       DateTime?                       @map("closed_at") @db.Timestamptz(6)
+  individualOwner                User?                            @relation("VybeProviderIndividualOwner", fields: [individualOwnerUserId], references: [id], onDelete: Restrict)
+  representative                 User?                            @relation("VybeProviderBusinessRepresentative", fields: [representativeUserId], references: [id], onDelete: Restrict)
+  profile                        VybeProviderProfile?
+
+  @@index([individualOwnerUserId, status], map: "vybe_provider_entities_individual_owner_status_idx")
+  @@index([representativeUserId, status], map: "vybe_provider_entities_representative_status_idx")
+  @@index([ownershipType, status, createdAt], map: "vybe_provider_entities_type_status_created_idx")
+  @@map("vybe_provider_entities")
+}
+
 model VybeProviderProfile {
   id                          String                          @id @default(uuid()) @db.Uuid
   organizationId              String                          @unique @map("organization_id") @db.Uuid
+  providerEntityId             String?                         @unique @map("provider_entity_id") @db.Uuid
   createdAt                   DateTime                        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                   DateTime                        @updatedAt @map("updated_at") @db.Timestamptz(6)
   organization                Organization                    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  providerEntity              VybeProviderEntity?              @relation(fields: [providerEntityId], references: [id], onDelete: Restrict)
   approvals                   VybeProviderApproval[]
   offerings                   VybeOffering[]
   timeSlotResources           VybeTimeSlotResource[]
