@@ -88,11 +88,15 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [x] Confirm that Free providers may operate every approved category within basic limits; managed locations and active offerings use provider-wide allowances; confirmed bookings have no monthly cap.
 - [x] Set Phase 1 ownership baseline: individual-owned provider or business-owned provider with one designated accountable representative; joint provider ownership and provider staffing are excluded.
 - [x] Define separate organizer/provider account identities and permit verified contact reuse only with explicit account selection, isolated sessions/permissions, and account-specific recovery.
+- [x] Complete a read-only audit of the current user/session authentication flow and organization-owned Vybe provider application/approval path against the agreed target boundary.
+- [x] Document the current-state mismatch, target identity/provider entity model, migration principles, API authorization boundary, dependency order and implementation gate in [docs/VYBE_ACCOUNT_AND_PROVIDER_OWNERSHIP_MIGRATION_DESIGN.md](VYBE_ACCOUNT_AND_PROVIDER_OWNERSHIP_MIGRATION_DESIGN.md).
+- [ ] Inventory every remaining organization-scoped provider relation across offerings, locations, inventory, reservations, evidence, bookings, audit and outbox; define the complete legacy mapping.
+- [ ] Define whether one individual/business may own multiple Provider Entities and whether one person may represent multiple businesses.
 - [ ] Define jurisdiction-aware identity/business verification evidence, representative authority checks, expiry and re-verification policy.
-- [ ] Validate contact reuse and account-selection behavior against the current authentication provider and its uniqueness constraints.
+- [ ] Finalize the AccountIdentity strategy (extend User versus introduce a separate account identity), contact reuse, account selection, recovery and existing-session migration.
 - [ ] Define provider verification, review, rejection, resubmission, appeal, suspension, reinstatement, transfer, and closure policies.
-- [ ] Audit every organization-scoped provider application, approval, offering, location, inventory, reservation, evidence, audit and outbox record; define verified mapping to independent provider identities.
 - [ ] Design provider-scoped authorization and API contracts before changing existing organization-scoped ownership paths.
+- [ ] Define the provider-to-organization service engagement and preserve the separate organization/event context on booking records.
 - [ ] Only after provider identity and ownership are settled, define provider subscription lifecycle and validate numerical shared/category-specific entitlements against actual data models.
 - [ ] Keep provider staffing and team-management design deferred until provider identity, ownership, subscription lifecycle and entitlements are stable.
 
