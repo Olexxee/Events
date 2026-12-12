@@ -100,6 +100,25 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [ ] Only after provider identity and ownership are settled, define provider subscription lifecycle and validate numerical shared/category-specific entitlements against actual data models.
 - [ ] Keep provider staffing and team-management design deferred until provider identity, ownership, subscription lifecycle and entitlements are stable.
 
+### Unified human identity and domain ownership (2026-12-12)
+
+- [x] Lock one human `User` and one login across Organizer, Vybe Provider and Brand contexts; reject separate Organizer/Provider credentials and duplicate user accounts.
+- [x] Lock independent domain entities, ownership, subscriptions and authorization; workspace switching is navigation only and never grants permissions.
+- [x] Lock Phase 1 Organizer cardinality: one active accountable organizer user per Organization; no additional organizer admins, members, staff or delegated access.
+- [x] Confirm an Organizer may independently own or represent a Vybe Provider business using the same human login; Organizer status never grants Provider approval or access.
+- [x] Define Provider Entity individual/business ownership with one designated business representative; keep provider staffing excluded.
+- [x] Define Brand as a separate entity with explicit ownership/control relationships; do not equate Brand, Organization and Provider.
+- [x] Record the user's report that production contains login records only; production row-count verification remains a required pre-migration gate.
+- [x] Publish [Platform Identity and Domain Ownership Architecture](PLATFORM_IDENTITY_AND_DOMAIN_OWNERSHIP_ARCHITECTURE.md) as the canonical identity and ownership decision.
+- [ ] Verify production table row counts for User/security records and all Organizer, Provider, Brand, media, booking, inventory and subscription tables before the first schema migration.
+- [ ] Baseline and regression-test login, refresh, logout, verification, password recovery and session revocation before schema changes.
+- [ ] Audit every organization membership write/read path and design the one-active-organizer-per-organization database/service enforcement.
+- [ ] Finalize whether one user may own multiple Organizations and define reviewed ownership transfer.
+- [ ] Finalize Brand owner/control cardinality and typed association tables.
+- [ ] Design provider-owned media/evidence scope; current MediaAsset organizationId requirement must not be bypassed.
+- [ ] Implement Provider Entity and provider-scoped application/authorization contracts only after the identity and organizer cardinality foundations are approved.
+- [ ] Integrate frontend workspace switching and public Vybe application only after backend contracts are implemented.
+
 ## Vybe marketplace scope expansion
 
 - [x] Confirm the broader Vybe direction: food, beverages, nightlife/VIP, accommodation, wellness, recreation and other bookable experiences/services.
