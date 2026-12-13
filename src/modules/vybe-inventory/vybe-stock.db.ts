@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -107,7 +108,11 @@ export async function createVybeFulfilmentLocation(input: {
       }
     });
 
-    if (!profile || profile.organization.status !== "ACTIVE") {
+    if (
+      !profile ||
+      !profile.organization ||
+      profile.organization.status !== "ACTIVE"
+    ) {
       fail(
         "VYBE_PROVIDER_PROFILE_REQUIRED",
         "An active Vybe provider profile is required",
@@ -357,7 +362,9 @@ export async function recordVybeStockMovement(input: {
         );
       }
 
-      const organizationId = variant.offering.providerProfile.organizationId;
+      const organizationId = requireOrganizationScope(
+        variant.offering.providerProfile.organizationId
+      );
       await assertOrganizationAuthority(tx, {
         organizationId,
         userId: input.actorUserId,

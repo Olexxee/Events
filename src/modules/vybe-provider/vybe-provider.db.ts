@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { requireOrganizationScope } from "./vybe-provider-ownership.js";
 import type {
   Prisma,
   VybeCategory,
@@ -196,7 +197,9 @@ export async function submitProviderApplications(input: {
           payload: {
             applicationId: application.id,
             applicationGroupId,
-            organizationId: application.organizationId,
+            organizationId: requireOrganizationScope(
+              application.organizationId
+            ),
             category: application.category
           }
         });
@@ -360,7 +363,7 @@ export async function reviewProviderApplication(input: {
     }
 
     await assertIndependentOrganizationReviewer(tx, {
-      organizationId: application.organizationId,
+      organizationId: requireOrganizationScope(application.organizationId),
       reviewerUserId: input.reviewerUserId
     });
 
@@ -427,8 +430,12 @@ export async function reviewProviderApplication(input: {
       }
 
       const profile = await tx.vybeProviderProfile.upsert({
-        where: { organizationId: application.organizationId },
-        create: { organizationId: application.organizationId },
+        where: {
+          organizationId: requireOrganizationScope(application.organizationId)
+        },
+        create: {
+          organizationId: requireOrganizationScope(application.organizationId)
+        },
         update: {}
       });
 
@@ -523,7 +530,7 @@ export async function reviewProviderApplication(input: {
       deduplicationKey: `vybe.provider_application:${application.id}:review:${review.id}`,
       payload: {
         applicationId: application.id,
-        organizationId: application.organizationId,
+        organizationId: requireOrganizationScope(application.organizationId),
         category: application.category,
         decision: input.decision,
         reviewId: review.id
@@ -539,7 +546,7 @@ export async function reviewProviderApplication(input: {
         payload: {
           approvalId: approvedId,
           applicationId: application.id,
-          organizationId: application.organizationId,
+          organizationId: requireOrganizationScope(application.organizationId),
           category: application.category
         }
       });
@@ -553,7 +560,7 @@ export async function reviewProviderApplication(input: {
         resourceType: "vybe_provider_application",
         resourceId: application.id,
         metadata: {
-          organizationId: application.organizationId,
+          organizationId: requireOrganizationScope(application.organizationId),
           category: application.category,
           reason: input.reason,
           evidenceDecisions: (input.evidenceDecisions ?? []).map((item) => ({
@@ -615,13 +622,13 @@ export async function addProviderApplicationEvidence(input: {
     }
 
     await assertOrganizationAuthority(tx, {
-      organizationId: application.organizationId,
+      organizationId: requireOrganizationScope(application.organizationId),
       userId: input.applicantUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
     await assertPrivateEvidenceAssets(
       tx,
-      application.organizationId,
+      requireOrganizationScope(application.organizationId),
       input.evidence,
       "VYBE_PROVIDER_EVIDENCE"
     );
@@ -673,7 +680,7 @@ export async function addProviderApplicationEvidence(input: {
       deduplicationKey: `vybe.provider_application:${application.id}:evidence:${randomUUID()}`,
       payload: {
         applicationId: application.id,
-        organizationId: application.organizationId,
+        organizationId: requireOrganizationScope(application.organizationId),
         evidenceCount: created.count
       }
     });
@@ -732,7 +739,9 @@ export async function changeProviderApprovalStatus(input: {
     }
 
     await assertIndependentOrganizationReviewer(tx, {
-      organizationId: approval.application.organizationId,
+      organizationId: requireOrganizationScope(
+        approval.application.organizationId
+      ),
       reviewerUserId: input.reviewerUserId
     });
 
@@ -790,7 +799,9 @@ export async function changeProviderApprovalStatus(input: {
       payload: {
         approvalId: approval.id,
         applicationId: approval.applicationId,
-        organizationId: approval.application.organizationId,
+        organizationId: requireOrganizationScope(
+          approval.application.organizationId
+        ),
         category: approval.category,
         action: input.action,
         reviewId: review.id
@@ -806,7 +817,9 @@ export async function changeProviderApprovalStatus(input: {
         resourceId: approval.id,
         metadata: {
           applicationId: approval.applicationId,
-          organizationId: approval.application.organizationId,
+          organizationId: requireOrganizationScope(
+            approval.application.organizationId
+          ),
           category: approval.category,
           reason: input.reason
         }
@@ -937,7 +950,8 @@ async function getProviderEvidenceForDownload(input: {
       deniedReason = "evidence_not_found";
     } else if (
       input.organizationId &&
-      evidence.application.organizationId !== input.organizationId
+      requireOrganizationScope(evidence.application.organizationId) !==
+        input.organizationId
     ) {
       deniedReason = "organization_scope_mismatch";
     } else if (!["PENDING", "ACCEPTED", "REJECTED"].includes(evidence.status)) {
@@ -945,7 +959,9 @@ async function getProviderEvidenceForDownload(input: {
     } else if (input.accessMode === "APPLICANT") {
       try {
         await assertOrganizationAuthority(tx, {
-          organizationId: evidence.application.organizationId,
+          organizationId: requireOrganizationScope(
+            evidence.application.organizationId
+          ),
           userId: input.actorUserId,
           allowedRoles: ["OWNER", "ADMIN"]
         });
@@ -957,7 +973,9 @@ async function getProviderEvidenceForDownload(input: {
     } else {
       try {
         await assertIndependentOrganizationReviewer(tx, {
-          organizationId: evidence.application.organizationId,
+          organizationId: requireOrganizationScope(
+            evidence.application.organizationId
+          ),
           reviewerUserId: input.actorUserId
         });
       } catch {
@@ -969,7 +987,9 @@ async function getProviderEvidenceForDownload(input: {
       ? await tx.mediaAsset.findFirst({
           where: {
             id: evidence.mediaAssetId,
-            organizationId: evidence.application.organizationId,
+            organizationId: requireOrganizationScope(
+              evidence.application.organizationId
+            ),
             accessScope: "PRIVATE_EVIDENCE",
             purpose: "VYBE_PROVIDER_EVIDENCE",
             status: "ACTIVE",

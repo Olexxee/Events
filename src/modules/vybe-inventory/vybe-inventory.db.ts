@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -52,7 +53,10 @@ export async function assertOfferingCanTrade(
       404
     );
   }
-  if (offering.providerProfile.organization.status !== "ACTIVE") {
+  if (
+    !offering.providerProfile.organization ||
+    offering.providerProfile.organization.status !== "ACTIVE"
+  ) {
     fail(
       "VYBE_PROVIDER_INACTIVE",
       "The provider organization is not active",
@@ -80,7 +84,7 @@ export async function assertOfferingCanTrade(
     );
   }
   const organizationLock = await tx.$queryRaw<Array<{ id: string }>>(
-    Prisma.sql`SELECT id FROM organizations WHERE id = ${offering.providerProfile.organization.id}::uuid AND status = 'ACTIVE' FOR SHARE`
+    Prisma.sql`SELECT id FROM organizations WHERE id = ${requireOrganizationScope(offering.providerProfile.organizationId)}::uuid AND status = 'ACTIVE' FOR SHARE`
   );
   if (organizationLock.length === 0) {
     fail(
@@ -272,7 +276,9 @@ export async function adjustInventoryAllocation(input: {
         404
       );
     await assertOrganizationAuthority(tx, {
-      organizationId: initialPool.offering.providerProfile.organizationId,
+      organizationId: requireOrganizationScope(
+        initialPool.offering.providerProfile.organizationId
+      ),
       userId: input.actorUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
@@ -310,7 +316,9 @@ export async function adjustInventoryAllocation(input: {
       }
     });
     await createVybeInventoryEvidence(tx, {
-      organizationId: pool.offering.providerProfile.organizationId,
+      organizationId: requireOrganizationScope(
+        pool.offering.providerProfile.organizationId
+      ),
       actorUserId: input.actorUserId,
       resourceType: "INVENTORY_ALLOCATION",
       resourceId: allocation.id,
