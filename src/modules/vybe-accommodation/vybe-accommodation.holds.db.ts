@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
-import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import { Prisma } from "@prisma/client";
 import type { Prisma as PrismaClientTypes } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
@@ -173,7 +172,7 @@ async function assertAccommodationCategoryAvailable(
   }
   const activeCapacityEvidence = await tx.vybeInventoryEvidence.findFirst({
     where: {
-      organizationId: requireOrganizationScope(requireOrganizationScope(category.providerProfile.organizationId)),
+      organizationId: requireOrganizationScope(category.providerProfile.organizationId),
       resourceType: "ACCOMMODATION_ROOM_CATEGORY",
       resourceId: category.id,
       evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY",
@@ -326,7 +325,7 @@ async function assertAccommodationCategoryAvailable(
 
   const organizationLock = await tx.$queryRaw<Array<{ id: string }>>(
     Prisma.sql`SELECT id FROM organizations
-      WHERE id = ${requireOrganizationScope(requireOrganizationScope(category.providerProfile.organizationId))}::uuid
+      WHERE id = ${requireOrganizationScope(category.providerProfile.organizationId)}::uuid
         AND status = 'ACTIVE'
       FOR SHARE`
   );
