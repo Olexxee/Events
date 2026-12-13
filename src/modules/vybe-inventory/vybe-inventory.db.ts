@@ -273,7 +273,7 @@ export async function adjustInventoryAllocation(input: {
         404
       );
     await assertOrganizationAuthority(tx, {
-      organizationId: requireOrganizationScope(initialPool.offering.providerProfile.organizationId)),
+      organizationId: requireOrganizationScope(initialPool.offering.providerProfile.organizationId),
       userId: input.actorUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
@@ -311,7 +311,7 @@ export async function adjustInventoryAllocation(input: {
       }
     });
     await createVybeInventoryEvidence(tx, {
-      organizationId: requireOrganizationScope(pool.offering.providerProfile.organizationId)),
+      organizationId: requireOrganizationScope(pool.offering.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       resourceType: "INVENTORY_ALLOCATION",
       resourceId: allocation.id,
