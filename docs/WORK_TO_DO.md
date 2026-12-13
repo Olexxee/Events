@@ -133,7 +133,14 @@ This is the implementation queue, not a statement that listed capabilities alrea
 - [ ] Finalize whether one user may own multiple Organizations and define reviewed ownership transfer.
 - [ ] Finalize Brand owner/control cardinality and typed association tables.
 - [x] Define Provider Entity-owned media/evidence scope, Showcase attachment and consent boundaries, and migration away from Organization-based asset authorization in the ownership transition design.
-- [ ] Implement the additive Provider Entity schema and owner/representative constraints. Ownership cardinality is approved; complete the jurisdiction-aware business verification and lifecycle transition contract before application and authorization cutover.
+- [x] Implement the additive Provider Entity schema and owner/representative constraints in backend PR #141; main CI passed on `99b6327`. No production migration has been run.
+- [x] Audit the Organization-rooted provider application, reviewer, evidence, media and profile dependencies in [docs/VYBE_PROVIDER_APPLICATION_OWNERSHIP_MIGRATION_AUDIT.md](VYBE_PROVIDER_APPLICATION_OWNERSHIP_MIGRATION_AUDIT.md).
+- [ ] Finalize Provider Entity lifecycle policy: rejection/resubmission eligibility, appeal window, representative-change evidence and suspension/closure handling for existing bookings.
+- [ ] Define jurisdiction-specific business verification and representative-authority evidence before enabling business approval; do not collect personal government ID by default.
+- [ ] Implement XOR ownership paths for legacy Organization and new Provider Entity applications, profiles and media assets, with PostgreSQL constraint tests.
+- [ ] Implement Provider Entity controller authorization and reviewer conflict checks without Organization permission inheritance.
+- [ ] Implement independent grouped Provider Entity application submission, review, evidence upload/download, approval and audit/outbox while preserving legacy Organization workflows.
+- [ ] Migrate provider reads/writes and frontend contracts to Provider Entity authorization; retire Organization-rooted provider ownership only after data reconciliation and telemetry.
 - [ ] Integrate frontend workspace switching and public Vybe application only after backend contracts are implemented.
 
 ## Vybe marketplace scope expansion
