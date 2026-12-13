@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
+import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import type { Prisma, VybeCategory } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -232,7 +233,7 @@ export async function updateOfferingDraft(input: {
     if (offering.status === "ARCHIVED")
       fail("VYBE_OFFERING_ARCHIVED", "Archived offerings cannot be edited");
     await assertOrganizationAuthority(tx, {
-      organizationId: requireOrganizationScope(offering.providerProfile.organizationId),
+      organizationId: requireOrganizationScope(requireOrganizationScope(offering.providerProfile.organizationId)),
       userId: input.actorUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
@@ -250,7 +251,7 @@ export async function updateOfferingDraft(input: {
     );
     await assertEventAssociationScope(
       tx,
-      requireOrganizationScope(offering.providerProfile.organizationId),
+      requireOrganizationScope(requireOrganizationScope(offering.providerProfile.organizationId)),
       input.content
     );
     let draft = offering.versions.find((version) => version.status === "DRAFT");
@@ -344,7 +345,7 @@ export async function publishOffering(input: {
     if (!offering)
       fail("VYBE_OFFERING_NOT_FOUND", "Offering was not found", 404);
     await assertOrganizationAuthority(tx, {
-      organizationId: requireOrganizationScope(offering.providerProfile.organizationId),
+      organizationId: requireOrganizationScope(requireOrganizationScope(offering.providerProfile.organizationId)),
       userId: input.actorUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
