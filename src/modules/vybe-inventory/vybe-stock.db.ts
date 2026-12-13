@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
-import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
