@@ -246,7 +246,6 @@ describe.skipIf(!enabled)(
         scanStatus: "CLEAN" as const,
         status: "ACTIVE" as const,
         publicId: `providers/${entity.id}/evidence/${crypto.randomUUID()}`,
-        cloudinaryAssetId: `cloudinary-${crypto.randomUUID()}`,
         secureUrl: null,
         format: "jpg",
         bytes: 1024,
@@ -255,12 +254,17 @@ describe.skipIf(!enabled)(
       };
 
       const legacyAsset = await prisma.mediaAsset.create({
-        data: { ...assetData, organizationId: organization.id }
+        data: {
+          ...assetData,
+          organizationId: organization.id,
+          cloudinaryAssetId: `cloudinary-legacy-${crypto.randomUUID()}`
+        }
       });
       const entityAsset = await prisma.mediaAsset.create({
         data: {
           ...assetData,
           providerEntityId: entity.id,
+          cloudinaryAssetId: `cloudinary-entity-${crypto.randomUUID()}`,
           publicId: `providers/${entity.id}/evidence/${crypto.randomUUID()}`
         }
       });
@@ -274,6 +278,7 @@ describe.skipIf(!enabled)(
         prisma.mediaAsset.create({
           data: {
             ...assetData,
+            cloudinaryAssetId: `cloudinary-invalid-none-${crypto.randomUUID()}`,
             publicId: `providers/invalid/${crypto.randomUUID()}`
           }
         })
@@ -284,6 +289,7 @@ describe.skipIf(!enabled)(
             ...assetData,
             organizationId: organization.id,
             providerEntityId: entity.id,
+            cloudinaryAssetId: `cloudinary-invalid-both-${crypto.randomUUID()}`,
             publicId: `providers/invalid-both/${crypto.randomUUID()}`
           }
         })
