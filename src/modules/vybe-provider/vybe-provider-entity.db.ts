@@ -1,4 +1,4 @@
-import type { Prisma, VybeProviderEntityStatus } from "@prisma/client";
+import type { VybeProviderEntityStatus } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { assertProviderEntityAuthority } from "./vybe-provider-entity.authorization.js";
