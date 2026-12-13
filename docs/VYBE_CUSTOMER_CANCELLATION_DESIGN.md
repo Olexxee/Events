@@ -123,10 +123,10 @@ Cancellation acceptance, inventory release, booking state transition, cancellati
 
 Use the same inventory serialization anchors as hold conversion and acquire locks in a documented deterministic order. Re-read and validate the booking and source hold under lock. Require source hold status `CONVERTED` and exact source/booking ownership consistency.
 
-| Booking source | Atomic release |
-| --- | --- |
-| Quantity pool | Lock pool and source hold; decrement `committedQuantity` by the booking's immutable source-hold quantity exactly once. Enforce non-negative committed quantity. Keep the source hold `CONVERTED` as historical provenance. |
-| Capacity session | Lock occurrence/capacity and source hold; decrement `committedQuantity` by the exact held capacity quantity exactly once. Enforce non-negative committed quantity. Keep the source hold `CONVERTED`. |
+| Booking source     | Atomic release                                                                                                                                                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quantity pool      | Lock pool and source hold; decrement `committedQuantity` by the booking's immutable source-hold quantity exactly once. Enforce non-negative committed quantity. Keep the source hold `CONVERTED` as historical provenance. |
+| Capacity session   | Lock occurrence/capacity and source hold; decrement `committedQuantity` by the exact held capacity quantity exactly once. Enforce non-negative committed quantity. Keep the source hold `CONVERTED`.                       |
 | Exclusive resource | Lock booking/occupancy in established order; transition the same occupancy row `COMMITTED → RELEASED`. Do not delete/reinsert occupancy or create a gap in the GiST exclusion guarantee. Keep the source hold `CONVERTED`. |
 
 The source hold is not changed to `RELEASED`: it records the historical conversion that created the booking. The cancellation decision and occupancy/commitment state record the later release. Releasing a commitment must never permit an allocation counter to go negative or release more than once.

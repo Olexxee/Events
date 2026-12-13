@@ -36,12 +36,12 @@ The request is limited to one file. Images are limited to 12 MiB; videos are lim
 
 The client chooses only a validated purpose. It cannot supply a Cloudinary folder, public ID, transformation, delivery type or overwrite behavior.
 
-| Purpose | Destination suffix |
-|---|---|
-| `EVENT_COVER` | `events/covers` |
-| `EVENT_GALLERY` | `events/gallery` |
+| Purpose                 | Destination suffix       |
+| ----------------------- | ------------------------ |
+| `EVENT_COVER`           | `events/covers`          |
+| `EVENT_GALLERY`         | `events/gallery`         |
 | `ORGANIZATION_BRANDING` | `organizations/branding` |
-| `VYBE_OFFERING` | `vybe/offerings` |
+| `VYBE_OFFERING`         | `vybe/offerings`         |
 
 The full path is rooted under `events/organizations/{organizationId}/` and ends in a server-generated UUID.
 
@@ -85,11 +85,11 @@ Authenticated OWNER/ADMIN requests replace the complete attachment set:
 
 Supported target types and roles:
 
-| Target | Roles | Constraints |
-|---|---|---|
-| `events` | `COVER`, `GALLERY` | Draft events only; one cover and up to 10 gallery assets |
-| `vybe-offerings` | `GALLERY` | Current draft version only; up to 12 assets |
-| `organizations` | `BRAND_LOGO`, `BRAND_COVER` | One logo and one cover |
+| Target           | Roles                       | Constraints                                              |
+| ---------------- | --------------------------- | -------------------------------------------------------- |
+| `events`         | `COVER`, `GALLERY`          | Draft events only; one cover and up to 10 gallery assets |
+| `vybe-offerings` | `GALLERY`                   | Current draft version only; up to 12 assets              |
+| `organizations`  | `BRAND_LOGO`, `BRAND_COVER` | One logo and one cover                                   |
 
 Body shape: `{ "attachments": [{ "mediaAssetId": "<uuid>", "role": "GALLERY" }] }`. An empty array removes all attachments for that target. The operation is transactional and audited.
 
@@ -113,7 +113,6 @@ Vybe offering content no longer accepts non-empty legacy `mediaRefs`; historical
 3. Add reusable frontend multipart upload and attachment controls with progress, retry and cancellation.
 4. Add request rate limiting/concurrency controls and moderation/quarantine before broad public exposure.
 5. Design private provider evidence separately; do not route it through this public media model.
-
 
 ## Private provider evidence
 

@@ -29,6 +29,7 @@ The current identity flow is user-centric:
 - The optional profile phone field is not the login identity and is not a unique account selector in the audited model.
 
 Relevant implementation paths:
+
 - `src/modules/identity/identity.service.ts`
 - `src/modules/identity/identity.authentication.ts`
 - `src/modules/identity/identity.routes.ts`
@@ -53,6 +54,7 @@ The audited provider model is organization-rooted:
 - Booking records preserve a `providerOrganizationId` context in addition to provider-profile references.
 
 Relevant implementation paths include:
+
 - `src/modules/vybe-provider/vybe-provider.routes.ts`
 - `src/modules/vybe-provider/vybe-provider.db.ts`
 - `src/modules/organizations/organizations.contracts.ts`
@@ -85,7 +87,6 @@ Inventory strategies remain category-specific. This migration must not flatten s
 
 The diagram and account-identity discussion in this section predate the unified one-user/one-login decision. Use the canonical architecture document for the current human identity, Organizer, Provider and Brand relationships. Provider Entity ownership and Organization-provider engagement boundaries remain applicable.
 
-
 ```text
 Human / Contact Identity
 ├── Organizer Account Identity
@@ -115,6 +116,7 @@ Contact points may be reused across independently authenticated account identiti
 ### 3.2 Account identity
 
 An account identity is a security principal with its own:
+
 - Account domain/type (organizer or provider).
 - Credential and authentication lifecycle.
 - Session and refresh-token family.
@@ -131,6 +133,7 @@ A unified sign-in experience may be considered later, but it must preserve expli
 The Provider Entity is the commercial and operational owner of Vybe. It is not the same as the representative's login account.
 
 Phase 1 owner types:
+
 - **Individual-owned:** the natural person is the provider owner and accountable account holder.
 - **Business-owned:** the business is the legal/commercial owner; one verified natural person is its accountable representative for account control.
 
@@ -139,6 +142,7 @@ Phase 1 excludes joint provider ownership, provider staff accounts, invitations,
 ### 3.4 Organization-provider relationship
 
 An organization and provider may have explicit service relationships or engagements. These records describe the commercial/service context and must not:
+
 - Transfer provider ownership to the organization.
 - Make the provider an organization member.
 - Give organization members provider operational permissions.
@@ -146,6 +150,7 @@ An organization and provider may have explicit service relationships or engageme
 - Delete provider history when the relationship ends.
 
 A booking may need to retain both:
+
 - The owning Provider Entity.
 - The organization/event/service-engagement context associated with that booking.
 
@@ -188,6 +193,7 @@ Do not silently reinterpret existing organizer sessions as provider sessions. Th
 Introduce a Provider Entity as the owner of provider operations. Applications, approvals, offerings, fulfilment locations, inventory, reservations and evidence must ultimately resolve to this entity.
 
 The final schema must distinguish:
+
 - Provider owner type and owner reference.
 - Account identity allowed to act for the provider.
 - Business representative and evidence of authority.
@@ -202,6 +208,7 @@ Do not make the representative the legal owner of a business-owned provider.
 Existing organization-scoped provider data cannot be blindly assigned to an individual or business. A verified mapping exercise is required.
 
 For each legacy provider profile/application:
+
 1. Identify the real-world provider owner from submitted application and supporting evidence.
 2. Determine whether the owner is an individual or a business.
 3. Verify the accountable representative and authority evidence where business-owned.
@@ -215,6 +222,7 @@ For each legacy provider profile/application:
 ### 5.3 Preserve operational invariants
 
 Migration must preserve:
+
 - Primary IDs where feasible, or provide immutable crosswalks where IDs must change.
 - Active holds, confirmed bookings and customer commitments.
 - Inventory balances, allocation history and expected-version counters.
@@ -230,6 +238,7 @@ No migration may silently release holds, cancel confirmed bookings, reset invent
 The current organization-scoped provider routes are not a sufficient long-term provider authorization contract.
 
 The target API must:
+
 - Resolve the authenticated Provider Account Identity.
 - Resolve the Provider Entity it is authorized to operate.
 - Check provider ownership/representative authority and provider status.
@@ -246,6 +255,7 @@ Organization membership must not be used as a proxy for provider ownership. Exis
 The Vybe subscription owner is the Provider Entity.
 
 The subscription must not be owned by:
+
 - The human/contact identity.
 - The provider representative's login account.
 - An organizer account.
@@ -298,6 +308,7 @@ Do not parallelize phases whose contracts are dependencies for each other.
 ## 9. Acceptance criteria before implementation approval
 
 ### Authentication
+
 - A person can hold independent organizer and provider identities.
 - Contact reuse, if enabled, cannot cause ambiguous authentication or recovery.
 - Access and refresh tokens are scoped to one account identity.
@@ -305,6 +316,7 @@ Do not parallelize phases whose contracts are dependencies for each other.
 - Cross-account access tests prove isolation.
 
 ### Provider ownership
+
 - Individual and business ownership are represented without conflating owner and representative.
 - One accountable representative is enforced for business-owned providers in Phase 1.
 - Provider Entity can serve multiple organizations without membership or ownership transfer.
@@ -312,6 +324,7 @@ Do not parallelize phases whose contracts are dependencies for each other.
 - Ownership and representative changes are reviewed and auditable.
 
 ### Data migration
+
 - Every legacy provider record is mapped, explicitly marked unresolved, or quarantined.
 - Existing approvals, evidence, inventory, holds, reservations and bookings remain traceable.
 - No customer commitment or inventory invariant is violated.
@@ -319,6 +332,7 @@ Do not parallelize phases whose contracts are dependencies for each other.
 - Historical organization context remains available without implying provider ownership.
 
 ### Commercial
+
 - Provider subscription and entitlements attach to Provider Entity.
 - Billing authorization does not grant ownership or permissions.
 - Category approval, compliance and safety remain independent from paid tier.
@@ -344,6 +358,7 @@ The following require product or technical resolution:
 ## 11. Explicit implementation gate
 
 This document records an audited current-state mismatch and a proposed target architecture. It does **not** authorize:
+
 - Prisma schema changes.
 - Database migrations or production data updates.
 - Authentication/session changes.

@@ -27,7 +27,6 @@
 - [ ] Verify the full PostgreSQL integration suite, typecheck, lint, format check and build on the exact PR head before merge.
 - [ ] Keep local test data disposable; never point integration tests at the development or production Neon database.
 
-
 Updated: 2026-12-08
 
 ## Completed: Vybe inventory private evidence migrations

@@ -23,13 +23,15 @@ export const createProviderEntityDraftController: RequestHandler = async (
 ) => {
   try {
     const principal = requireAuth(req);
-    const body = getValidatedRequest<{ body: {
-      ownershipType: "INDIVIDUAL" | "BUSINESS";
-      displayName: string;
-      businessLegalName?: string;
-      businessJurisdiction?: string;
-      businessRegistrationIdentifier?: string;
-    } }>(res).body;
+    const body = getValidatedRequest<{
+      body: {
+        ownershipType: "INDIVIDUAL" | "BUSINESS";
+        displayName: string;
+        businessLegalName?: string;
+        businessJurisdiction?: string;
+        businessRegistrationIdentifier?: string;
+      };
+    }>(res).body;
     const entity = await createProviderEntityDraft({ principal, ...body });
     return successResponse(res, { entity }, 201);
   } catch (error) {
@@ -77,13 +79,15 @@ export const updateMyProviderEntityDraftController: RequestHandler = async (
   try {
     const principal = requireAuth(req);
     const { id } = getValidatedRequest<{ params: { id: string } }>(res).params;
-    const body = getValidatedRequest<{ body: {
-      expectedVersion: number;
-      displayName?: string;
-      businessLegalName?: string;
-      businessJurisdiction?: string;
-      businessRegistrationIdentifier?: string | null;
-    } }>(res).body;
+    const body = getValidatedRequest<{
+      body: {
+        expectedVersion: number;
+        displayName?: string;
+        businessLegalName?: string;
+        businessJurisdiction?: string;
+        businessRegistrationIdentifier?: string | null;
+      };
+    }>(res).body;
     const entity = await updateMyProviderEntityDraft({
       principal,
       providerEntityId: id,

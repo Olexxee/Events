@@ -9,6 +9,7 @@
 Phase 1 will verify whether an applicant is credible and operationally suitable to provide the services they list on the platform. It will **not** collect government identity documents or personal identity attributes as a default onboarding requirement.
 
 The application is built around:
+
 - What the applicant intends to offer.
 - Which controlled service categories and subcategories they want approved for.
 - Where and how they can fulfil those services.
@@ -21,6 +22,7 @@ A social link is supporting evidence, not proof of identity, ownership, quality 
 ## 2. Explicit Phase 1 exclusions
 
 Do not require or collect by default:
+
 - Government-issued identity document images or numbers.
 - National identity numbers or passport details.
 - Date of birth.
@@ -38,6 +40,7 @@ If a category or jurisdiction legally requires a specific licence, permit, age c
 ### 3.1 Applicant and provider context
 
 Capture only what is needed to operate and review the provider application:
+
 - Authenticated `userId` from the session; never accept it as applicant identity from the request body.
 - Provider ownership type: individual-owned or business-owned.
 - Provider/public trading name.
@@ -54,6 +57,7 @@ The platform account remains the login identity. Do not create a second account 
 A single grouped application may request **one to three categories**. Category approvals remain independent.
 
 For each requested category, collect:
+
 - Controlled category and subcategory IDs from the platform taxonomy.
 - Specific services/products/experiences the provider intends to offer.
 - Description of the service and fulfilment method.
@@ -70,6 +74,7 @@ Do not use free-text category names as the canonical category value. The server 
 The customer-facing and onboarding concept is **Provider Showcase**. Use this language in the application, provider workspace, discovery experience and platform copy. Suggested onboarding heading: **“Show us what you bring to the experience.”** Supporting copy: “Add photos, videos or links that show the services and experiences you offer. Help customers discover your style, understand your offerings and see what makes your business worth choosing.”
 
 Allow applicants to provide:
+
 - Public portfolio, website or business-page URLs.
 - TikTok, Instagram, YouTube or other relevant public social profile URLs.
 - Links to specific examples of completed work.
@@ -88,6 +93,7 @@ Where ownership of a social account matters, Phase 1 may use a manual challenge 
 ### 3.4 Category-specific evidence
 
 The taxonomy must define evidence requirements per category/subcategory and jurisdiction. Examples may include:
+
 - Food preparation: relevant premises/food-safety or hygiene evidence where legally required.
 - Alcohol service: applicable licence and responsible-service controls before the category can be activated.
 - Accommodation: property/facility evidence and any locally required operating approval.
@@ -101,6 +107,7 @@ These are examples, not a blanket list of required uploads. The product owner mu
 Keep provider identity/application review separate from category approval and operational readiness.
 
 Recommended application lifecycle:
+
 - `DRAFT`
 - `SUBMITTED`
 - `UNDER_REVIEW`
@@ -110,6 +117,7 @@ Recommended application lifecycle:
 - `WITHDRAWN`
 
 Each requested category has its own review outcome:
+
 - `PENDING`
 - `APPROVED`
 - `ACTION_REQUIRED`
@@ -119,6 +127,7 @@ Each requested category has its own review outcome:
 A provider may operate only categories that are approved and whose operational readiness checks pass. Approval of one category must not approve another category automatically.
 
 Reviewer decisions must record:
+
 - Reviewer user ID.
 - Decision and reason code.
 - Applicant-facing explanation.
@@ -146,6 +155,7 @@ Provider Showcase media and restricted verification records are different data c
 ### 5.2 Separate consent for promotional reuse
 
 Use distinct, understandable permissions:
+
 1. **Profile and marketplace display:** permission to display selected media on the provider profile and relevant marketplace listings.
 2. **Platform promotion:** a separate optional opt-in for use on the platform's official website, social channels, campaigns and promotional materials.
 3. **Third-party use:** no permission to provide media to advertisers, sponsors or unrelated third parties by default; this requires a separate explicit agreement.
@@ -157,6 +167,7 @@ Applicants/providers are responsible for having appropriate rights and permissio
 ### 5.3 Restricted verification records
 
 Do not call ordinary Showcase uploads “private evidence.” Restricted records exist only where a category-specific legal or operational requirement justifies them, such as a required licence or permit. They:
+
 - Are not public profile content and are never used for website decoration or marketing.
 - Are collected only for the specific category and jurisdiction that requires them.
 - Are accessible only to authorized reviewers and narrowly scoped personnel.
@@ -171,7 +182,6 @@ Do not call ordinary Showcase uploads “private evidence.” Restricted records
 - Treat external links as untrusted. Reviewers should not be forced to authenticate to third-party accounts or download unknown files.
 - Do not request social account passwords, session cookies, one-time codes or private messages.
 - Define retention, deletion, moderation, withdrawal and legal-hold rules before production rollout.
-
 
 - Store uploaded evidence as private assets; public profile media and private review evidence are separate asset classes.
 - Enforce file type/size limits, content inspection/malware scanning, ownership checks and rate limits.
@@ -200,6 +210,7 @@ Verification is not a paid feature and payment cannot purchase approval.
 Before implementation, model application data and evidence in typed, entity-scoped records rather than a large unvalidated JSON blob.
 
 Expected concepts (names are provisional):
+
 - ProviderApplication.
 - ProviderApplicationCategory.
 - ProviderOfferingProposal.

@@ -24,6 +24,7 @@ The six existing top-level categories do not map one-to-one to these engines. So
 ### 2.1 Provider application today
 
 The current `VybeProviderApplication`:
+
 - Requires `organizationId`.
 - Stores `applicantUserId`, one top-level `VybeCategory`, service description, supply-authority statement/attestation, terms version and acceptance time.
 - Supports grouped applications through `applicationGroupId`; submission accepts one to three distinct categories.
@@ -38,6 +39,7 @@ The API currently requires `organizationId` in both single and grouped request b
 ### 2.2 Offering today
 
 Offerings are separate from applications and are created as drafts after category approval. The current offering content is a strict discriminated union keyed by the same six top-level categories. It contains:
+
 - Title and description.
 - Category-specific attributes.
 - Location and optional event association.
@@ -46,6 +48,7 @@ Offerings are separate from applications and are created as drafts after categor
 - Cancellation terms/policy and fulfilment terms.
 
 The offering content is stored as versioned JSON. Published versions are immutable snapshots. Publication requires:
+
 - An active provider approval for the offering category.
 - The category's staged launch activation.
 - Category-specific supply readiness.
@@ -56,20 +59,21 @@ There is no first-class subcategory taxonomy/version table in the current schema
 
 ## 3. Current category-to-engine compatibility
 
-| Existing category | Current operational engine(s) | What is genuinely represented | Compatibility assessment |
-|---|---|---|---|
-| `ACCOMMODATION` | Dedicated property → room category → dated allocation → room-night hold | Property, room type, occupancy, physical unit count, provider-evidenced capacity, nightly allocations, per-night availability, check-in/check-out, cutoff and multi-night holds | Dedicated operational model exists. Commerce booking conversion is not implemented for it. Keep separate from generic time-slot/quantity holds. |
-| `DINING` | Quantity pool and time-slot capacity; stock variants also permit DINING | Dining offering attributes include cuisine, service periods, party-size limits and reservation duration. Readiness accepts future service capacity or prepared quantity. Sellable stock variants can also be created for DINING. | Multiple fulfilment patterns exist, but they represent different subtypes. Do not force restaurant table reservations, prepared meal quantities and catering packages into one inventory contract. |
-| `DRINKS` | Physical stock by variant/location, quote and stock reservation; generic time-slot path is technically possible only where configured | Package type, quantity, service window and ageRestricted flag. Stock quote and reservation path explicitly rejects age-restricted drinks unless `ageRestricted === false`. | Non-age-restricted stock workflow exists. Alcohol/age-restricted service is explicitly unsupported by this stock path. Do not infer support from the DRINKS enum. |
-| `TABLES_LOUNGES` | Time-slot capacity or exclusive-resource reservation | Resource type, occupancy range and duration; occurrence timezone, service window, pre/post buffers; capacity holds or exclusive resource occupancy | Strong fit for reservable tables, booths, rooms or lounge resources. Pricing quote is not first-class on the hold path; a trusted quote adapter is required before Commerce fulfilment. |
-| `VIP_EXPERIENCES` | Generic future capacity or quantity-pool readiness; booking converter supports those source types | Experience type, capacity and eligibility description; launch gate explicitly requires inclusions/exclusions, eligibility controls and separation from Ticketing admission | Partially represented. No dedicated VIP entitlement/admission model. Use only for a clearly defined service/package layered on a separately valid booking source; do not duplicate or replace Ticketing admission. |
-| `OTHER_SERVICES` | Generic future capacity or quantity-pool readiness | Service type, claimed scarce resource and fulfilment evidence; launch gate requires an exception process | Not a general service marketplace. Keep closed behind manual product review until a specific service has a defined inventory, pricing, booking and fulfilment contract. |
+| Existing category | Current operational engine(s)                                                                                                         | What is genuinely represented                                                                                                                                                                                                    | Compatibility assessment                                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ACCOMMODATION`   | Dedicated property → room category → dated allocation → room-night hold                                                               | Property, room type, occupancy, physical unit count, provider-evidenced capacity, nightly allocations, per-night availability, check-in/check-out, cutoff and multi-night holds                                                  | Dedicated operational model exists. Commerce booking conversion is not implemented for it. Keep separate from generic time-slot/quantity holds.                                                                    |
+| `DINING`          | Quantity pool and time-slot capacity; stock variants also permit DINING                                                               | Dining offering attributes include cuisine, service periods, party-size limits and reservation duration. Readiness accepts future service capacity or prepared quantity. Sellable stock variants can also be created for DINING. | Multiple fulfilment patterns exist, but they represent different subtypes. Do not force restaurant table reservations, prepared meal quantities and catering packages into one inventory contract.                 |
+| `DRINKS`          | Physical stock by variant/location, quote and stock reservation; generic time-slot path is technically possible only where configured | Package type, quantity, service window and ageRestricted flag. Stock quote and reservation path explicitly rejects age-restricted drinks unless `ageRestricted === false`.                                                       | Non-age-restricted stock workflow exists. Alcohol/age-restricted service is explicitly unsupported by this stock path. Do not infer support from the DRINKS enum.                                                  |
+| `TABLES_LOUNGES`  | Time-slot capacity or exclusive-resource reservation                                                                                  | Resource type, occupancy range and duration; occurrence timezone, service window, pre/post buffers; capacity holds or exclusive resource occupancy                                                                               | Strong fit for reservable tables, booths, rooms or lounge resources. Pricing quote is not first-class on the hold path; a trusted quote adapter is required before Commerce fulfilment.                            |
+| `VIP_EXPERIENCES` | Generic future capacity or quantity-pool readiness; booking converter supports those source types                                     | Experience type, capacity and eligibility description; launch gate explicitly requires inclusions/exclusions, eligibility controls and separation from Ticketing admission                                                       | Partially represented. No dedicated VIP entitlement/admission model. Use only for a clearly defined service/package layered on a separately valid booking source; do not duplicate or replace Ticketing admission. |
+| `OTHER_SERVICES`  | Generic future capacity or quantity-pool readiness                                                                                    | Service type, claimed scarce resource and fulfilment evidence; launch gate requires an exception process                                                                                                                         | Not a general service marketplace. Keep closed behind manual product review until a specific service has a defined inventory, pricing, booking and fulfilment contract.                                            |
 
 ### 3.1 Category activation is an additional gate
 
 All six categories have explicit launch checklists in `vybe-catalogue.db.ts`. Offering publication checks category activation and supply readiness. Time-slot setup and customer availability/hold operations also re-check provider category approval and category activation.
 
 The required launch checks include:
+
 - Accommodation: secured room-category allocation, nightly capacity/concurrency, occupancy/check-in/out, overbooking/reaccommodation, pricing/terms, support and safety/licensing/privacy.
 - Dining: secured table or prepared quantity, service-period capacity, party size/turnaround, pricing/terms, support and food safety/privacy.
 - Drinks: secured quantity, service window, responsible service, pricing/terms, support and age/licensing/safety.
@@ -144,6 +148,7 @@ These are platform launch gates, not proof that every provider in the category i
 ## 5. Booking confirmation and Commerce boundary
 
 The current trusted booking converter accepts only:
+
 - `QUANTITY_POOL`
 - `CAPACITY_SESSION`
 - `EXCLUSIVE_RESOURCE`
@@ -153,6 +158,7 @@ It checks the source hold owner, active/unexpired state, source type, exact hold
 The verifier interface currently returns `amountMinor: number`, and validation requires a JavaScript safe integer. The approved Commerce contract uses decimal integer strings across service/JSON boundaries and BigInt/integer arithmetic internally. **This mismatch must be resolved before the Commerce/Vybe adapter is implemented.**
 
 The booking model also requires `providerOrganizationId` and stores it alongside `providerProfileId`. This field cannot be dropped or casually renamed during Provider Entity work. Audit whether it is:
+
 - a legacy owner reference,
 - an event/service relationship context,
 - or a transaction-time provider organization snapshot.
@@ -162,6 +168,7 @@ The approved architecture says Provider Entity owns fulfilment, while an Organiz
 ## 6. Provider Showcase and media compatibility
 
 Current media is not independently Provider-owned:
+
 - `MediaAsset.organizationId` is required.
 - Upload routes/service require an Organization ID and Organization authority.
 - Cloudinary IDs are created under organization-oriented paths.
@@ -191,10 +198,13 @@ Therefore, a Provider Showcase implementation cannot be completed by adding a ga
 These are design recommendations based on current code, not new implementation authorization.
 
 ### ACCOMMODATION
+
 Keep one category with controlled property and room-type subcategories. The existing property/room-category and room-night engine is the canonical source. Do not create accommodation as generic time slots. Commerce remains excluded until its dedicated conversion contract exists.
 
 ### DINING
+
 Split the service taxonomy at least conceptually into:
+
 - Table/restaurant reservations (time-slot capacity, party size and turnaround).
 - Prepared meals / food packages (quantity-pool or stock variants).
 - Catering / off-site food service (needs explicit fulfilment location, event context, preparation capacity and fulfilment evidence; current model needs further audit before activation).
@@ -202,15 +212,19 @@ Split the service taxonomy at least conceptually into:
 Do not use one generic `DINING` inventory model for all three.
 
 ### DRINKS
+
 Keep beverage package/service as the category family, but separate non-age-restricted stock from age-restricted/alcohol service. Only the non-age-restricted stock workflow is currently supported by the stock quote/reservation path. Alcohol must remain disabled until its responsible-service, legal eligibility, quote, inventory and age-control requirements have a separately approved design.
 
 ### TABLES_LOUNGES
+
 Use time-slot capacity for shared seating capacity and exclusive-resource reservations for individually reservable tables, booths or lounge resources. Define whether table bookings are per table, per seat, minimum spend or package; the current generic time-slot source does not decide the commercial pricing semantics.
 
 ### VIP_EXPERIENCES
+
 Use only for a defined experience package with capacity or resource constraints. Ticketing admission remains owned by Ticketing. If an offering includes an event ticket, model the ticket as a separate Ticketing line and the VIP benefit as a separate Vybe service item; do not let a VIP offering mint admission rights.
 
 ### OTHER_SERVICES
+
 Do not expose as an unrestricted applicant-selected category. Keep a controlled exception/review path. A proposed service must be mapped to an existing category or receive an approved subcategory, supply model, quote, booking, fulfilment and safety contract before publication.
 
 ## 9. Required gates before provider application API/schema design

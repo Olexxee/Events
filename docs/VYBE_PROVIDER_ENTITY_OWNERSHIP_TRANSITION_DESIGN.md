@@ -10,6 +10,7 @@
 The target owner of Vybe operations is an independent **Provider Entity**, not an Organizer Organization.
 
 Retain the existing human `User` as the only authentication principal. A Provider Entity is an independently created domain entity whose accountable controller is either:
+
 - The individual User who owns the provider; or
 - One designated User representing a business-owned provider.
 
@@ -31,6 +32,7 @@ This minimizes destructive FK rewrites while moving authorization to the correct
 ### 2.2 Provider root and application
 
 Current schema:
+
 - `VybeProviderProfile.organizationId` is required and unique.
 - `VybeProviderApplication.organizationId` is required.
 - Provider application submission requires OWNER/ADMIN Organization authority.
@@ -42,22 +44,22 @@ Current API examples use `/organizations/:organizationId/vybe/...`. This is not 
 
 ### 2.3 Existing ownership references
 
-| Record family | Current provider ownership path | Transition target |
-|---|---|---|
-| Provider profile | `organizationId` unique FK | `providerEntityId` unique FK; remove Organization as owner |
-| Provider applications | `organizationId` FK; applicant user | `providerEntityId` FK; applicant remains an audit/submitter actor |
-| Application locations/evidence/reviews | Application FK | Remain application-owned; inherit Provider Entity through application |
-| Category approvals | `providerProfileId` | Retain profile FK; resolve Provider Entity through profile |
-| Offerings and versions | Offering → profile; version → offering | Retain operational FKs; authorization root is Provider Entity |
-| Quantity pool, allocations and holds | Pool/hold → offering | Resolve through offering → profile → Provider Entity |
-| Sellable variants, versions, stock, quotes and reservations | Variant/location → offering/profile | Resolve through offering/location → profile → Provider Entity |
-| Time-slot occurrences, capacities, resources, groups, holds and occupancies | Occurrence → offering; resource/group → profile | Resolve through offering/resource → profile → Provider Entity |
-| Accommodation properties, room categories, allocations, nights and holds | Property/category → profile; dependent FK chains | Resolve through room category/property → profile → Provider Entity |
-| Bookings and booking history/cancellations | Booking → profile and offering; status actors remain User | Provider ownership remains explicit through profile/entity; preserve customer and actor relations |
-| Inventory evidence | Required `organizationId` plus generic resource type/id | Add explicit Provider Entity scope; resolve resource belongs to entity; do not trust caller-supplied organization |
-| Media assets | Required `organizationId`; uploader `ownerUserId` | Add Provider Entity ownership as a distinct asset owner scope; uploader remains actor |
-| Media attachments | Offering version, Organization or Event attachment | Add Provider Showcase/provider attachment scope; retain offering-version attachment |
-| Audit/outbox/stock movement actors | Actor User and resource references | Preserve actor/provenance; resource authorization resolves to Provider Entity |
+| Record family                                                               | Current provider ownership path                           | Transition target                                                                                                 |
+| --------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Provider profile                                                            | `organizationId` unique FK                                | `providerEntityId` unique FK; remove Organization as owner                                                        |
+| Provider applications                                                       | `organizationId` FK; applicant user                       | `providerEntityId` FK; applicant remains an audit/submitter actor                                                 |
+| Application locations/evidence/reviews                                      | Application FK                                            | Remain application-owned; inherit Provider Entity through application                                             |
+| Category approvals                                                          | `providerProfileId`                                       | Retain profile FK; resolve Provider Entity through profile                                                        |
+| Offerings and versions                                                      | Offering → profile; version → offering                    | Retain operational FKs; authorization root is Provider Entity                                                     |
+| Quantity pool, allocations and holds                                        | Pool/hold → offering                                      | Resolve through offering → profile → Provider Entity                                                              |
+| Sellable variants, versions, stock, quotes and reservations                 | Variant/location → offering/profile                       | Resolve through offering/location → profile → Provider Entity                                                     |
+| Time-slot occurrences, capacities, resources, groups, holds and occupancies | Occurrence → offering; resource/group → profile           | Resolve through offering/resource → profile → Provider Entity                                                     |
+| Accommodation properties, room categories, allocations, nights and holds    | Property/category → profile; dependent FK chains          | Resolve through room category/property → profile → Provider Entity                                                |
+| Bookings and booking history/cancellations                                  | Booking → profile and offering; status actors remain User | Provider ownership remains explicit through profile/entity; preserve customer and actor relations                 |
+| Inventory evidence                                                          | Required `organizationId` plus generic resource type/id   | Add explicit Provider Entity scope; resolve resource belongs to entity; do not trust caller-supplied organization |
+| Media assets                                                                | Required `organizationId`; uploader `ownerUserId`         | Add Provider Entity ownership as a distinct asset owner scope; uploader remains actor                             |
+| Media attachments                                                           | Offering version, Organization or Event attachment        | Add Provider Showcase/provider attachment scope; retain offering-version attachment                               |
+| Audit/outbox/stock movement actors                                          | Actor User and resource references                        | Preserve actor/provenance; resource authorization resolves to Provider Entity                                     |
 
 The operational child tables generally do not need a duplicate Provider Entity foreign key if a strict, indexed FK path to the profile is available. Direct provider scope is required where the current model uses generic resource references without a relational path (notably inventory evidence), and may be added to high-volume records only when query and isolation requirements justify it.
 
@@ -70,6 +72,7 @@ Use a typed ownership model, not an unconstrained `ownerType + ownerId` polymorp
 Recommended first implementation shape:
 
 **`VybeProviderEntity`**
+
 - `id` UUID primary key.
 - `ownershipType`: `INDIVIDUAL` or `BUSINESS`.
 - `status`: explicit provider identity lifecycle (DRAFT, SUBMITTED, ACTIVE, SUSPENDED, CLOSED; rejection/resubmission/appeal transitions require a separate state-machine definition).
@@ -79,6 +82,7 @@ Recommended first implementation shape:
 - `createdAt`, `updatedAt`, lifecycle timestamps and optimistic version.
 
 Database CHECK constraint must enforce exactly one valid ownership shape:
+
 - INDIVIDUAL: individual owner present; business fields and representative absent.
 - BUSINESS: business legal name/jurisdiction and representative present; individual owner absent.
 
@@ -87,6 +91,7 @@ The business Provider Entity record represents the business-owned provider princ
 ### 3.2 Accountable control
 
 Phase 1 has exactly one active accountable controller per Provider Entity:
+
 - Individual-owned: the individual owner User.
 - Business-owned: the designated representative User.
 
@@ -99,6 +104,7 @@ A User may be the accountable controller for more than one Provider Entity only 
 ### 3.3 Provider profile
 
 Retain `VybeProviderProfile` as the existing operational/profile record with:
+
 - `providerEntityId` required and unique.
 - Existing profile-owned relations (approvals, offerings, bookings, locations, resources, accommodation records).
 - No new authorization decisions based on `organizationId`.
@@ -106,8 +112,6 @@ Retain `VybeProviderProfile` as the existing operational/profile record with:
 The existing `organizationId` becomes a deprecated legacy/provenance field during a bounded compatibility period. It must not authorize reads/writes and must not be required for new provider creation. Once all data and API clients are reconciled, remove the FK and column in a separate migration.
 
 Do not keep `organizationId` as the silent fallback owner for new entities.
-
-
 
 ## 3.3A Approved ownership cardinality (2026-12-12)
 
@@ -120,6 +124,7 @@ The following Phase 1 cardinality is approved and is an implementation invariant
 - **Phase 1 control:** exactly one accountable controller per Provider Entity. No joint ownership, additional representatives, staff or delegated access.
 
 Implementation consequences:
+
 - Enforce the individual active-entity cardinality with a partial unique database index over `individual_owner_user_id` for active individual entities; do not apply this uniqueness rule to business representatives.
 - Business entity uniqueness must not be inferred from representative User ID. Distinct business entities require separate review and, where available, jurisdiction-scoped registration identifiers; do not invent a global identifier requirement.
 - Database CHECK constraints must enforce the mutually exclusive individual/business ownership shapes.
@@ -132,6 +137,7 @@ Implementation consequences:
 A signed-in User starts a provider application without creating or joining an Organizer Organization.
 
 Recommended sequence:
+
 1. Create a Provider Entity in DRAFT with the correct individual/business ownership shape and accountable controller.
 2. Create a Provider Profile linked one-to-one to the entity.
 3. Submit one grouped application referencing the Provider Entity.
@@ -155,6 +161,7 @@ A draft Provider Entity is not publicly discoverable and cannot create/publish b
 A Provider Entity may serve multiple Organizer Organizations. This is a commercial/service relationship, not ownership or membership.
 
 Introduce a dedicated `VybeProviderEngagement` only when the product/API needs accepted relationship workflows. It should use real typed FKs:
+
 - `providerEntityId` → Provider Entity.
 - `organizationId` → Organization.
 - Optional event scope only when the engagement is event-specific and the Event belongs to that Organization.
@@ -167,6 +174,7 @@ For initial standalone provider registration and provider-wide offerings, no Org
 ## 6. Booking ownership and historical context
 
 Current `VybeBooking` stores:
+
 - `providerProfileId`, which identifies the operational provider.
 - `providerOrganizationId`, populated from `offering.providerProfile.organizationId`.
 - Customer User, offering/version, source hold and immutable offering/quote snapshots.
@@ -174,6 +182,7 @@ Current `VybeBooking` stores:
 **Do not reinterpret `providerOrganizationId` as the customer Organizer or service-engagement Organization.** In current code it is derived from the provider's Organization owner. That is legacy provider-owner provenance.
 
 Target booking model:
+
 - Provider Entity ownership resolves through the Provider Profile and is the authoritative provider owner.
 - Preserve a legacy provider-organization provenance field for historical bookings during transition; it must not grant access.
 - Add a separate nullable `serviceOrganizationId` and optional `providerEngagementId` only when a booking is actually made in an Organizer/event service context.
@@ -192,6 +201,7 @@ Current `MediaAsset.organizationId` is required; `ownerUserId` identifies the up
 Provider Showcase requires an independent Provider Entity owner. Extend the shared media contract with a typed Provider Entity ownership FK and explicit owner-scope rules. Do not use a free-form polymorphic owner ID.
 
 For the first transition:
+
 - Permit exactly one asset owner scope: Organization or Provider Entity (Brand can be added in its own schema decision).
 - Keep `ownerUserId` as uploader/actor.
 - Update upload authorization, storage path derivation, retrieval, moderation and deletion to use the asset's true owner scope.
@@ -201,6 +211,7 @@ For the first transition:
 ### 7.2 MediaAttachment and Showcase
 
 Add an explicit Provider Entity attachment target for Showcase gallery/cover use, with:
+
 - Selected asset.
 - Role (cover/gallery/service attachment).
 - Sort order and caption/alt text.
@@ -222,6 +233,7 @@ Uploading is not publishing. Marketplace display permission and optional platfor
 ### 8.1 New central contract
 
 Introduce a single provider authorization contract (name illustrative: `assertProviderEntityAuthority`) that:
+
 1. Accepts authenticated `userId`, `providerEntityId`, and a narrowly defined action.
 2. Loads Provider Entity ownership and lifecycle state from the database.
 3. Confirms the caller is the active individual owner or designated business representative.
@@ -246,6 +258,7 @@ No staff/role matrix should be introduced in Phase 1. Platform reviewer authorit
 ### 8.3 API boundary
 
 Target routes should be provider-scoped, for example:
+
 - `POST /vybe/providers` — create/start a Provider Entity.
 - `POST /vybe/providers/:providerId/applications` — submit grouped categories.
 - `GET /vybe/providers/:providerId/applications` — provider-owned application history.
@@ -284,6 +297,7 @@ Use an additive, restartable transition. Do not rename/drop the current owner FK
 ### Phase 2 — deterministic backfill
 
 For each existing provider profile:
+
 1. Resolve the current Organization.
 2. Identify the real individual/business accountable owner from verified records and platform review.
 3. Create exactly one Provider Entity for that provider business.
@@ -308,6 +322,7 @@ Do not automatically create a Provider Entity for every Organization. An Organiz
 ### Phase 4 — constraints and contract
 
 Only after reconciliation:
+
 - Make Provider Entity links mandatory for every active provider profile and provider application.
 - Remove Organization FK from `VybeProviderProfile` and `VybeProviderApplication`.
 - Remove Organization-based provider authorization and obsolete routes.
@@ -320,6 +335,7 @@ Every phase must be restartable, idempotent and observable. Backfills must use s
 ## 10. Required database invariants and tests
 
 ### Entity ownership
+
 - Every active Provider Profile has exactly one Provider Entity.
 - Every Provider Entity has exactly one accountable controller matching its ownership type.
 - Individual-owned entity cannot also have business representative fields.
@@ -328,12 +344,14 @@ Every phase must be restartable, idempotent and observable. Backfills must use s
 - Provider ownership transfer is reviewed, versioned, audited and cannot create an interval with two active controllers.
 
 ### Resource ownership
+
 - An offering belongs to one profile/entity.
 - Every nested inventory, location, stock, occurrence, resource, accommodation allocation, evidence and booking path resolves to the same Provider Entity.
 - Composite FKs that currently enforce profile consistency (notably accommodation property/room-category and resource group relationships) must remain intact.
 - Cross-provider resource IDs are rejected even if the caller is authorized for another Provider Entity.
 
 ### Booking and context
+
 - Existing confirmed bookings remain attached to the same provider profile/offering and customer.
 - Legacy provider Organization provenance is not used for new authorization.
 - Standalone bookings have no service Organization context.
@@ -341,6 +359,7 @@ Every phase must be restartable, idempotent and observable. Backfills must use s
 - Existing source holds, stock commitments, room-night allocations, resource occupancies, cancellation and status history remain unchanged.
 
 ### Media and evidence
+
 - Provider Showcase assets are Provider Entity-owned, not uploader-owned or Organization-owned by implication.
 - Draft/unpublished assets are not public.
 - Restricted evidence cannot be attached to public Showcase.
@@ -348,6 +367,7 @@ Every phase must be restartable, idempotent and observable. Backfills must use s
 - Asset access checks enforce Provider Entity ownership and record reviewer access.
 
 ### Auth regression
+
 - Existing login, refresh, logout, verification, password recovery and session revocation remain functional.
 - Organizer access is unchanged by Provider Entity creation or suspension.
 - Provider access is absent until a valid owner/representative relationship exists.
@@ -355,7 +375,7 @@ Every phase must be restartable, idempotent and observable. Backfills must use s
 
 ## 11. Topological implementation sequence
 
-~~~mermaid
+```mermaid
 flowchart TD
   A[Production data and schema preflight] --> B[Provider Entity schema]
   B --> C[Profile and application ownership links]
@@ -369,7 +389,7 @@ flowchart TD
   I --> J[Remove Organization ownership and legacy routes]
   J --> K[Frontend standalone provider workspace]
   K --> L[Subscription and entitlement implementation]
-~~~
+```
 
 **Dependency correction:** Provider Entity ownership and authorization must precede subscriptions. Provider media ownership can be implemented after the entity exists but before Showcase publication. Inventory and booking writes must not be cut over until every nested resource path has regression coverage.
 
@@ -389,6 +409,7 @@ The database design should not invent answers to these policy questions. The fir
 ## 13. Implementation exit criteria
 
 The ownership transition is complete only when:
+
 - Provider Entity is the authoritative ownership root.
 - Individual/business owner and accountable representative rules are enforced in the database and service layer.
 - Applications can be submitted without an Organizer Organization.

@@ -28,23 +28,23 @@ Both P1 defects, the P2 hold-lifecycle findings, organizer APIs, organizer UI, a
 
 ### Backend
 
-| Capability | Evidence | Assessment |
-|---|---|---|
-| Ticket type creation | `POST /managed/events/:eventId/ticket-types` | Implemented |
-| Organizer catalogue read | `GET /managed/events/:eventId/ticket-types` | Implemented |
-| Public/current-user catalogue read | `GET /events/:eventId/ticket-types` | Implemented |
-| Hold creation | `POST /events/:eventId/ticket-holds` | Implemented |
-| Hold release | `POST /ticket-holds/:id/release` | Implemented |
-| Immutable version update | `POST /managed/events/:eventId/ticket-types/:ticketTypeId/versions` | Implemented in PR #72 |
-| Sales-rule update | `PATCH /managed/events/:eventId/ticket-types/:ticketTypeId/sales-rules` | Implemented in PR #72 |
-| Ticket-type lifecycle | `PATCH /managed/events/:eventId/ticket-types/:ticketTypeId/status` | Implemented in PR #72 |
-| Capacity adjustment | `POST /managed/events/:eventId/ticket-types/:ticketTypeId/capacity-adjustments` | Implemented in PR #72 |
-| Organizer hold inspection | `GET /managed/events/:eventId/ticket-holds` | Implemented in PR #72 |
-| Price/benefit versions | `TicketTypeVersion` | Immutable snapshots; version updates create a new row |
-| Inventory availability | capacity − issued quantity − active unexpired holds | Derived |
-| Atomic multi-type hold | Serializable transaction; sorted `FOR UPDATE` locks | Implemented |
-| Hold expiry | Ten-minute hold; stale holds expired synchronously during allocation | Implemented |
-| Audit/outbox | Creation, release, version, sales-rule, lifecycle, and capacity transitions | Implemented |
+| Capability                         | Evidence                                                                        | Assessment                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Ticket type creation               | `POST /managed/events/:eventId/ticket-types`                                    | Implemented                                           |
+| Organizer catalogue read           | `GET /managed/events/:eventId/ticket-types`                                     | Implemented                                           |
+| Public/current-user catalogue read | `GET /events/:eventId/ticket-types`                                             | Implemented                                           |
+| Hold creation                      | `POST /events/:eventId/ticket-holds`                                            | Implemented                                           |
+| Hold release                       | `POST /ticket-holds/:id/release`                                                | Implemented                                           |
+| Immutable version update           | `POST /managed/events/:eventId/ticket-types/:ticketTypeId/versions`             | Implemented in PR #72                                 |
+| Sales-rule update                  | `PATCH /managed/events/:eventId/ticket-types/:ticketTypeId/sales-rules`         | Implemented in PR #72                                 |
+| Ticket-type lifecycle              | `PATCH /managed/events/:eventId/ticket-types/:ticketTypeId/status`              | Implemented in PR #72                                 |
+| Capacity adjustment                | `POST /managed/events/:eventId/ticket-types/:ticketTypeId/capacity-adjustments` | Implemented in PR #72                                 |
+| Organizer hold inspection          | `GET /managed/events/:eventId/ticket-holds`                                     | Implemented in PR #72                                 |
+| Price/benefit versions             | `TicketTypeVersion`                                                             | Immutable snapshots; version updates create a new row |
+| Inventory availability             | capacity − issued quantity − active unexpired holds                             | Derived                                               |
+| Atomic multi-type hold             | Serializable transaction; sorted `FOR UPDATE` locks                             | Implemented                                           |
+| Hold expiry                        | Ten-minute hold; stale holds expired synchronously during allocation            | Implemented                                           |
+| Audit/outbox                       | Creation, release, version, sales-rule, lifecycle, and capacity transitions     | Implemented                                           |
 
 The Ticketing router is mounted under the API version prefix in `src/app.ts`. The route handlers authenticate the caller and validate request bodies before invoking the service/database layer.
 
@@ -55,6 +55,7 @@ The organizer route `/organizer/:organizationId/ticketing` still renders `Organi
 ### Database
 
 The current schema contains only:
+
 - `TicketType`
 - `TicketTypeVersion`
 - `TicketHold`
@@ -73,6 +74,7 @@ At audit time, the expression was double-escaped and rejected ordinary digit-onl
 ### P1 — Invitation-only catalogue and hold checks disagree [RESOLVED — PR #68]
 
 **Locations:**
+
 - `src/modules/ticketing/ticketing.db.ts:189-202` — public catalogue access check
 - `src/modules/ticketing/ticketing.db.ts:367-380` — hold creation access check
 
@@ -116,21 +118,21 @@ Release reads an ACTIVE hold and then unconditionally updates it. Sequential rep
 
 These are not necessarily defects in the first implementation slice. They are prerequisites for a complete organizer/customer experience.
 
-| Priority | Capability | Current state | Required contract |
-|---|---|---|---|
-| P1 | Organizer catalogue editor | Backend APIs implemented; frontend absent | Event-scoped editor for immutable versions and sales rules |
-| P1 | Capacity management | Audited backend adjustment API implemented | Organizer UI, reason capture, conflict recovery, invariant visibility |
-| P1 | Organizer inventory controls | Backend summary and management APIs implemented | UI for capacity, issued, held, available, status, and version history |
-| P1 | Hold inspection | Event-scoped cursor-paginated backend API implemented | Organizer UI with hold states and line snapshots; no buyer PII |
-| P1 | Public ticket selection | Guest-readable backend catalogue for PUBLIC + OPEN events; frontend absent | Ticket cards, quantity limits, sold-out/sales-window states, access-required state, local quantity/subtotal preview |
-| P1 | API contract tests | PostgreSQL-backed HTTP tests cover new management commands | Extend as public/customer endpoints are added |
-| P2 | Hold consumption | Missing | Internal idempotent consume operation bound to verified order-item fulfilment |
-| P2 | Ticket issuance | Missing | One ticket per admission unit, only after verified paid order item or confirmed free order |
-| P2 | Customer ticket wallet | Missing | Own tickets, holder, status, event and authenticated QR retrieval |
-| P2 | Transfers | Missing | Recipient acceptance, one pending transfer, old credential invalidation |
-| P2 | Admission operations | Missing | Event-scoped staff roles, online validation, atomic one-time check-in |
-| P2 | Entitlements | Missing | Versioned ticket benefits and atomic bounded redemption |
-| P2 | Expiry worker/observability | Synchronous correctness exists | Durable cleanup/metrics/alerts; worker must not own expiry correctness |
+| Priority | Capability                   | Current state                                                              | Required contract                                                                                                   |
+| -------- | ---------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| P1       | Organizer catalogue editor   | Backend APIs implemented; frontend absent                                  | Event-scoped editor for immutable versions and sales rules                                                          |
+| P1       | Capacity management          | Audited backend adjustment API implemented                                 | Organizer UI, reason capture, conflict recovery, invariant visibility                                               |
+| P1       | Organizer inventory controls | Backend summary and management APIs implemented                            | UI for capacity, issued, held, available, status, and version history                                               |
+| P1       | Hold inspection              | Event-scoped cursor-paginated backend API implemented                      | Organizer UI with hold states and line snapshots; no buyer PII                                                      |
+| P1       | Public ticket selection      | Guest-readable backend catalogue for PUBLIC + OPEN events; frontend absent | Ticket cards, quantity limits, sold-out/sales-window states, access-required state, local quantity/subtotal preview |
+| P1       | API contract tests           | PostgreSQL-backed HTTP tests cover new management commands                 | Extend as public/customer endpoints are added                                                                       |
+| P2       | Hold consumption             | Missing                                                                    | Internal idempotent consume operation bound to verified order-item fulfilment                                       |
+| P2       | Ticket issuance              | Missing                                                                    | One ticket per admission unit, only after verified paid order item or confirmed free order                          |
+| P2       | Customer ticket wallet       | Missing                                                                    | Own tickets, holder, status, event and authenticated QR retrieval                                                   |
+| P2       | Transfers                    | Missing                                                                    | Recipient acceptance, one pending transfer, old credential invalidation                                             |
+| P2       | Admission operations         | Missing                                                                    | Event-scoped staff roles, online validation, atomic one-time check-in                                               |
+| P2       | Entitlements                 | Missing                                                                    | Versioned ticket benefits and atomic bounded redemption                                                             |
+| P2       | Expiry worker/observability  | Synchronous correctness exists                                             | Durable cleanup/metrics/alerts; worker must not own expiry correctness                                              |
 
 ## 5. Test coverage assessment
 

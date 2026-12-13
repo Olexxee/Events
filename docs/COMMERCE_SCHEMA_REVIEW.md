@@ -33,23 +33,24 @@ The field lists below are logical Prisma fields; exact naming/mapping can be fin
 
 ### 3.1 CommerceOrder
 
-| Field | Type / rule | Purpose |
-|---|---|---|
-| id | UUID PK | Internal order identity |
-| publicReference | varchar(32), unique | Non-sequential customer-facing reference |
-| customerUserId | UUID FK → User, RESTRICT | Authenticated owner |
-| status | CommerceOrderStatus | Saga lifecycle |
-| idempotencyKey | varchar(128) | Customer request key |
-| requestHash | char(64) | Hash of canonical request + contract version |
-| currency | char(3) | NGN only in first slice |
-| subtotalMinor | bigint nullable | Finalized only after every source reservation has returned its authoritative price snapshot |
-| totalMinor | bigint nullable | Equals subtotal in first slice; null while price snapshots are incomplete |
-| expiresAt | timestamptz nullable | Earliest acquired source hold expiry |
-| version | integer default 1 | Optimistic state mutation guard |
-| createdAt / updatedAt | timestamptz | Lifecycle timestamps |
-| confirmedAt / cancelledAt / completedAt | nullable timestamptz | Terminal/fulfilment timestamps |
+| Field                                   | Type / rule              | Purpose                                                                                     |
+| --------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------- |
+| id                                      | UUID PK                  | Internal order identity                                                                     |
+| publicReference                         | varchar(32), unique      | Non-sequential customer-facing reference                                                    |
+| customerUserId                          | UUID FK → User, RESTRICT | Authenticated owner                                                                         |
+| status                                  | CommerceOrderStatus      | Saga lifecycle                                                                              |
+| idempotencyKey                          | varchar(128)             | Customer request key                                                                        |
+| requestHash                             | char(64)                 | Hash of canonical request + contract version                                                |
+| currency                                | char(3)                  | NGN only in first slice                                                                     |
+| subtotalMinor                           | bigint nullable          | Finalized only after every source reservation has returned its authoritative price snapshot |
+| totalMinor                              | bigint nullable          | Equals subtotal in first slice; null while price snapshots are incomplete                   |
+| expiresAt                               | timestamptz nullable     | Earliest acquired source hold expiry                                                        |
+| version                                 | integer default 1        | Optimistic state mutation guard                                                             |
+| createdAt / updatedAt                   | timestamptz              | Lifecycle timestamps                                                                        |
+| confirmedAt / cancelledAt / completedAt | nullable timestamptz     | Terminal/fulfilment timestamps                                                              |
 
 Constraints and indexes:
+
 - Unique `(customerUserId, idempotencyKey)`.
 - Unique `publicReference`.
 - Index `(customerUserId, createdAt DESC, id DESC)` for owner-scoped history pagination.
@@ -60,29 +61,30 @@ Constraints and indexes:
 
 ### 3.2 CommerceOrderItem
 
-| Field | Type / rule | Purpose |
-|---|---|---|
-| id | UUID PK | Line identity |
-| orderId | UUID FK → CommerceOrder, RESTRICT | Parent order |
-| reservationGroupId | UUID FK → CommerceReservationGroup, RESTRICT | Group that reserves/fulfils this item |
-| lineNumber | integer | Stable order-local display position |
-| domain | CommerceDomain | TICKETING or VYBE |
-| sellableType | varchar/enum | Ticket type or supported Vybe source category |
-| sourceReference | varchar(180) | Opaque Ticketing/Vybe source identifier; no cross-domain FK |
-| sourceVersion | integer nullable | Immutable source version captured at quote time |
-| titleSnapshot | varchar(180) | Customer-readable name at purchase time |
-| itemSnapshot | JSON | Allowlisted display/terms snapshot, never private evidence |
-| quantity | integer | Positive quantity |
-| pricingUnit | varchar/enum | Explicit unit basis (ticket, item, session, resource) |
-| quoteReference | varchar(180) nullable | Owning-domain quote/hold reference where available |
-| quoteSnapshot | JSON nullable | Immutable allowlisted price/terms snapshot |
-| unitAmountMinor | bigint nullable | Authoritative source amount; null until source price is resolved |
-| lineAmountMinor | bigint nullable | Server-calculated unit × quantity; null until source price is resolved |
-| currency | char(3) | NGN |
-| status | CommerceOrderItemStatus | Reservation/fulfilment state |
-| createdAt / updatedAt | timestamptz | Timestamps |
+| Field                 | Type / rule                                  | Purpose                                                                |
+| --------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
+| id                    | UUID PK                                      | Line identity                                                          |
+| orderId               | UUID FK → CommerceOrder, RESTRICT            | Parent order                                                           |
+| reservationGroupId    | UUID FK → CommerceReservationGroup, RESTRICT | Group that reserves/fulfils this item                                  |
+| lineNumber            | integer                                      | Stable order-local display position                                    |
+| domain                | CommerceDomain                               | TICKETING or VYBE                                                      |
+| sellableType          | varchar/enum                                 | Ticket type or supported Vybe source category                          |
+| sourceReference       | varchar(180)                                 | Opaque Ticketing/Vybe source identifier; no cross-domain FK            |
+| sourceVersion         | integer nullable                             | Immutable source version captured at quote time                        |
+| titleSnapshot         | varchar(180)                                 | Customer-readable name at purchase time                                |
+| itemSnapshot          | JSON                                         | Allowlisted display/terms snapshot, never private evidence             |
+| quantity              | integer                                      | Positive quantity                                                      |
+| pricingUnit           | varchar/enum                                 | Explicit unit basis (ticket, item, session, resource)                  |
+| quoteReference        | varchar(180) nullable                        | Owning-domain quote/hold reference where available                     |
+| quoteSnapshot         | JSON nullable                                | Immutable allowlisted price/terms snapshot                             |
+| unitAmountMinor       | bigint nullable                              | Authoritative source amount; null until source price is resolved       |
+| lineAmountMinor       | bigint nullable                              | Server-calculated unit × quantity; null until source price is resolved |
+| currency              | char(3)                                      | NGN                                                                    |
+| status                | CommerceOrderItemStatus                      | Reservation/fulfilment state                                           |
+| createdAt / updatedAt | timestamptz                                  | Timestamps                                                             |
 
 Constraints and indexes:
+
 - Unique `(orderId, lineNumber)`.
 - Index `(orderId, status, lineNumber)`.
 - Index `(reservationGroupId, status)`.
@@ -93,22 +95,23 @@ Constraints and indexes:
 
 ### 3.3 CommerceReservationGroup
 
-| Field | Type / rule | Purpose |
-|---|---|---|
-| id | UUID PK | Reservation identity |
-| orderId | UUID FK → CommerceOrder, RESTRICT | Parent order |
-| domain | CommerceDomain | TICKETING or VYBE |
-| sourceType | enum | EVENT, QUANTITY_POOL, CAPACITY_SESSION, EXCLUSIVE_RESOURCE |
-| sourceReference | varchar(180) | Opaque event/pool/occurrence/resource reference |
-| sourceHoldReference | varchar(180) nullable | Opaque hold ID returned by owning domain |
-| idempotencyKey | varchar(160), unique | Stable source command key |
-| status | CommerceReservationStatus | Reservation/compensation state |
-| expiresAt | timestamptz nullable | Exact source hold expiry |
-| lastErrorCode | varchar(100) nullable | Sanitized machine-readable failure |
-| version | integer default 1 | Optimistic mutation guard |
-| createdAt / updatedAt | timestamptz | Timestamps |
+| Field                 | Type / rule                       | Purpose                                                    |
+| --------------------- | --------------------------------- | ---------------------------------------------------------- |
+| id                    | UUID PK                           | Reservation identity                                       |
+| orderId               | UUID FK → CommerceOrder, RESTRICT | Parent order                                               |
+| domain                | CommerceDomain                    | TICKETING or VYBE                                          |
+| sourceType            | enum                              | EVENT, QUANTITY_POOL, CAPACITY_SESSION, EXCLUSIVE_RESOURCE |
+| sourceReference       | varchar(180)                      | Opaque event/pool/occurrence/resource reference            |
+| sourceHoldReference   | varchar(180) nullable             | Opaque hold ID returned by owning domain                   |
+| idempotencyKey        | varchar(160), unique              | Stable source command key                                  |
+| status                | CommerceReservationStatus         | Reservation/compensation state                             |
+| expiresAt             | timestamptz nullable              | Exact source hold expiry                                   |
+| lastErrorCode         | varchar(100) nullable             | Sanitized machine-readable failure                         |
+| version               | integer default 1                 | Optimistic mutation guard                                  |
+| createdAt / updatedAt | timestamptz                       | Timestamps                                                 |
 
 Constraints and indexes:
+
 - Unique `(orderId, domain, sourceType, sourceReference)` to prevent duplicate groups for the same source reservation in one order.
 - Unique `idempotencyKey`; the key is generated from persisted Commerce identity, never from mutable client input.
 - Partial unique index on `(domain, sourceHoldReference)` where `sourceHoldReference IS NOT NULL` to prevent the same external hold being attached twice.
@@ -123,26 +126,27 @@ One Ticketing group can attach multiple Ticketing order items for the same event
 
 This table is Commerce's durable internal work queue, not a replacement for the shared integration-event outbox.
 
-| Field | Type / rule | Purpose |
-|---|---|---|
-| id | UUID PK | Command identity |
-| orderId | UUID FK → CommerceOrder, RESTRICT | Owning order |
-| reservationGroupId | UUID nullable FK → CommerceReservationGroup, RESTRICT | Optional group scope |
-| commandType | enum | RESERVE, RELEASE, FULFIL, RECONCILE, EXPIRE |
-| idempotencyKey | varchar(180), unique | Stable command identity |
-| status | enum | PENDING, PROCESSING, RETRY, COMPLETED, DEAD_LETTER |
-| payload | JSON | Validated command data; no credentials |
-| resultSnapshot | JSON nullable | Minimal allowlisted domain result |
-| attempts | integer default 0 | Attempt count |
-| maxAttempts | integer | Bounded retry limit |
-| availableAt | timestamptz | Retry/backoff eligibility |
-| leaseToken | UUID nullable | Fencing token for current worker |
-| leaseExpiresAt | timestamptz nullable | Crash recovery/reclaim boundary |
-| lastErrorCode | varchar(100) nullable | Sanitized failure |
-| completedAt / failedAt | nullable timestamptz | Terminal timestamps |
-| createdAt / updatedAt | timestamptz | Timestamps |
+| Field                  | Type / rule                                           | Purpose                                            |
+| ---------------------- | ----------------------------------------------------- | -------------------------------------------------- |
+| id                     | UUID PK                                               | Command identity                                   |
+| orderId                | UUID FK → CommerceOrder, RESTRICT                     | Owning order                                       |
+| reservationGroupId     | UUID nullable FK → CommerceReservationGroup, RESTRICT | Optional group scope                               |
+| commandType            | enum                                                  | RESERVE, RELEASE, FULFIL, RECONCILE, EXPIRE        |
+| idempotencyKey         | varchar(180), unique                                  | Stable command identity                            |
+| status                 | enum                                                  | PENDING, PROCESSING, RETRY, COMPLETED, DEAD_LETTER |
+| payload                | JSON                                                  | Validated command data; no credentials             |
+| resultSnapshot         | JSON nullable                                         | Minimal allowlisted domain result                  |
+| attempts               | integer default 0                                     | Attempt count                                      |
+| maxAttempts            | integer                                               | Bounded retry limit                                |
+| availableAt            | timestamptz                                           | Retry/backoff eligibility                          |
+| leaseToken             | UUID nullable                                         | Fencing token for current worker                   |
+| leaseExpiresAt         | timestamptz nullable                                  | Crash recovery/reclaim boundary                    |
+| lastErrorCode          | varchar(100) nullable                                 | Sanitized failure                                  |
+| completedAt / failedAt | nullable timestamptz                                  | Terminal timestamps                                |
+| createdAt / updatedAt  | timestamptz                                           | Timestamps                                         |
 
 Constraints and indexes:
+
 - Unique `idempotencyKey`.
 - Claim index `(status, availableAt, createdAt)` for pending/retry work.
 - Reclaim index `(status, leaseExpiresAt)` for expired processing leases.
@@ -155,20 +159,21 @@ Constraints and indexes:
 
 ### 3.5 CommerceOrderTransition
 
-| Field | Type / rule | Purpose |
-|---|---|---|
-| id | UUID PK | Transition identity |
-| orderId | UUID FK → CommerceOrder, RESTRICT | Order |
-| fromStatus | CommerceOrderStatus nullable | Null only for creation |
-| toStatus | CommerceOrderStatus | New state |
-| reasonCode | varchar(100) | Stable machine-readable reason |
-| actorType | varchar(40) | CUSTOMER, SYSTEM, OPERATOR, SERVICE |
-| actorId | varchar(180) nullable | Opaque actor reference |
-| requestId | varchar(100) nullable | Correlation |
-| metadata | JSON | Safe, allowlisted transition facts |
-| occurredAt | timestamptz | Append-only event time |
+| Field      | Type / rule                       | Purpose                             |
+| ---------- | --------------------------------- | ----------------------------------- |
+| id         | UUID PK                           | Transition identity                 |
+| orderId    | UUID FK → CommerceOrder, RESTRICT | Order                               |
+| fromStatus | CommerceOrderStatus nullable      | Null only for creation              |
+| toStatus   | CommerceOrderStatus               | New state                           |
+| reasonCode | varchar(100)                      | Stable machine-readable reason      |
+| actorType  | varchar(40)                       | CUSTOMER, SYSTEM, OPERATOR, SERVICE |
+| actorId    | varchar(180) nullable             | Opaque actor reference              |
+| requestId  | varchar(100) nullable             | Correlation                         |
+| metadata   | JSON                              | Safe, allowlisted transition facts  |
+| occurredAt | timestamptz                       | Append-only event time              |
 
 Indexes:
+
 - `(orderId, occurredAt, id)` for deterministic order history.
 - `(toStatus, occurredAt)` for operations reporting.
 - No update/delete path in application services. State change, transition insert, command enqueue and audit/outbox writes must commit atomically.
@@ -176,6 +181,7 @@ Indexes:
 ## 4. Enum/state contract
 
 Proposed enums:
+
 - `CommerceDomain`: TICKETING, VYBE.
 - `CommerceOrderStatus`: CREATED, RESERVING, RESERVED, FULFILMENT_PENDING, CONFIRMED, COMPENSATING, PARTIALLY_FULFILLED, FAILED, CANCELLED, EXPIRED.
 - `CommerceOrderItemStatus`: PENDING_RESERVATION, RESERVED, FULFILMENT_PENDING, FULFILLED, RELEASED, FAILED.
@@ -218,6 +224,7 @@ A uniqueness race on `(customerUserId, idempotencyKey)` must be resolved by read
 ## 6. Index, constraint and migration notes
 
 Prisma schema declarations do not express every required PostgreSQL invariant. The migration must include reviewed SQL for:
+
 - Non-negative monetary and positive quantity checks.
 - Initial NGN-only check.
 - Valid domain/source-type combinations.

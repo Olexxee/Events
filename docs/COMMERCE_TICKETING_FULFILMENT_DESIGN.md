@@ -51,6 +51,7 @@ The endpoint must not accept a price, amount, payment status, hold ID, ticket ID
 If the recomputed total is greater than zero, the free-order acceptance operation must reject with a stable `PAYMENT_REQUIRED` error and make no state changes.
 
 A later Payments integration must define:
+
 - an authenticated provider/webhook or service-to-service trust boundary;
 - signature verification, replay protection and provider-event idempotency;
 - exact order/currency/amount matching against immutable Commerce totals;
@@ -134,6 +135,7 @@ One Ticketing hold covers one event. A Commerce order may contain multiple reser
 ## 8. Required tests before enabling the path
 
 ### Commerce
+
 1. Customer cannot accept another customer's order.
 2. Acceptance is rejected unless the order is RESERVED and every group/item is eligible.
 3. Server recomputation rejects stale, null, mismatched and positive totals.
@@ -146,6 +148,7 @@ One Ticketing hold covers one event. A Commerce order may contain multiple reser
 10. A worker crash, expired lease, permanent error and duplicate command are handled deterministically.
 
 ### Ticketing
+
 1. Inactive customer and blocked/cancelled event cannot consume a hold.
 2. Event restriction racing issuance has a deterministic winner.
 3. Hold expiry racing issuance produces exactly one terminal outcome.

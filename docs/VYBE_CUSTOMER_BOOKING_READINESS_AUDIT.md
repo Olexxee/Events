@@ -23,6 +23,7 @@ Do not add a browser-facing "Confirm booking" action. The current booking conver
 - Frontend detail pages for catalogue, quantity-pool, time-slot and accommodation availability.
 
 Relevant merged work:
+
 - Backend [PR #54](https://github.com/Olexxee/Events/pull/54): public time-slot occurrence discovery.
 - Backend [PR #55](https://github.com/Olexxee/Events/pull/55): public accommodation room-category discovery.
 - Frontend [PR #29](https://github.com/Olexxee/event-frontend/pull/29): customer time-slot discovery and availability.
@@ -31,24 +32,26 @@ Relevant merged work:
 ### Media delivery
 
 Media delivery is now implemented:
+
 - Server-managed multipart uploads through POST /api/v1/media/upload using the VYBE_OFFERING purpose.
 - Organization-scoped relational attachments through PUT /api/v1/media/attachments/vybe-offerings/:offeringId, attached to the current draft version.
 - Public catalogue responses resolve active relational attachments into delivery metadata and secure URLs.
 - Arbitrary content.mediaRefs are not used; the content schema rejects mediaRefs and the attachment relation is the source of truth.
 
 Relevant merged work:
+
 - Backend PR #58: server-managed Cloudinary multipart uploads.
 - Backend PR #59: domain media attachments.
 - Backend PR #60: managed offering draft reads including active draft media attachments.
 
 ### Customer hold APIs
 
-| Inventory model | Create hold | Read hold | Release hold |
-| --- | --- | --- | --- |
-| Quantity pool | `POST /api/v1/vybe/inventory/holds` | No customer read route | `DELETE /api/v1/vybe/inventory/holds/:holdId` |
-| CAPACITY time slot | `POST /api/v1/vybe/time-slots/holds` | No customer read route | `DELETE /api/v1/vybe/time-slots/holds/:holdId` |
-| EXCLUSIVE time slot | `POST /api/v1/vybe/time-slots/resource-holds` | No customer read route | Same generic time-slot hold release route; dispatches by source hold type |
-| Accommodation stay | `POST /api/v1/vybe/accommodation/holds` | `GET /api/v1/vybe/accommodation/holds/:holdId` | `DELETE /api/v1/vybe/accommodation/holds/:holdId` |
+| Inventory model     | Create hold                                   | Read hold                                      | Release hold                                                              |
+| ------------------- | --------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------- |
+| Quantity pool       | `POST /api/v1/vybe/inventory/holds`           | No customer read route                         | `DELETE /api/v1/vybe/inventory/holds/:holdId`                             |
+| CAPACITY time slot  | `POST /api/v1/vybe/time-slots/holds`          | No customer read route                         | `DELETE /api/v1/vybe/time-slots/holds/:holdId`                            |
+| EXCLUSIVE time slot | `POST /api/v1/vybe/time-slots/resource-holds` | No customer read route                         | Same generic time-slot hold release route; dispatches by source hold type |
+| Accommodation stay  | `POST /api/v1/vybe/accommodation/holds`       | `GET /api/v1/vybe/accommodation/holds/:holdId` | `DELETE /api/v1/vybe/accommodation/holds/:holdId`                         |
 
 All hold creation/release operations are authenticated and owner-scoped. The availability endpoints remain read-only; they do not create holds.
 

@@ -14,25 +14,26 @@ Do not expose a customer-facing reserve/confirm/checkout action yet. Do not rout
 
 ## 2. Verified capability map
 
-| Capability | Current state | Readiness |
-|---|---|---|
-| Provider profile and category-scoped approval | Backend governance and organization-scoped approval reads exist | Foundation present |
-| Offering drafts and immutable published versions | Implemented, with managed reads and relational media attachments | Foundation present |
-| Public discovery and offering detail | Backend APIs and customer discovery/detail frontend exist | Read path present |
-| Quantity-pool availability and holds | Implemented; owner-scoped create/release | Hold primitive present |
-| Time-slot occurrence discovery and capacity holds | Implemented | Hold primitive present |
-| Exclusive-resource holds | Implemented with shared occupancy and PostgreSQL interval protection | Hold primitive present |
-| Accommodation room-category discovery, room-night availability and multi-night holds | Implemented with property-local dates, allocation lots and capacity guards | Hold primitive present |
-| Durable booking conversion | Internal atomic converter for QUANTITY_POOL, CAPACITY_SESSION and EXCLUSIVE_RESOURCE only | Internal only |
-| Customer booking reads and cancellation | Owner-scoped APIs and policy-snapshot cancellation implemented | Backend present |
-| Customer booking UI | No hold-to-order journey, booking list/detail or cancellation screens | Missing |
-| Provider inventory workspace | No complete organization-scoped read/update/deactivate lifecycle across pools, occurrences/resources and accommodation supply | Incomplete |
-| Provider booking operations | Provider booking views, completion/no-show and provider/platform cancellation remain separate work | Missing/incomplete |
-| Commerce integration | No Commerce runtime adapter or trusted confirmation verifier implementation | Missing |
-| Quote snapshot for Commerce | Holds preserve offering version, but there is no complete server-issued price quote snapshot contract for all supported inventory | Blocking gap |
-| Accommodation booking conversion | Explicitly excluded from current booking aggregate/converter | Separate design required |
+| Capability                                                                           | Current state                                                                                                                     | Readiness                |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Provider profile and category-scoped approval                                        | Backend governance and organization-scoped approval reads exist                                                                   | Foundation present       |
+| Offering drafts and immutable published versions                                     | Implemented, with managed reads and relational media attachments                                                                  | Foundation present       |
+| Public discovery and offering detail                                                 | Backend APIs and customer discovery/detail frontend exist                                                                         | Read path present        |
+| Quantity-pool availability and holds                                                 | Implemented; owner-scoped create/release                                                                                          | Hold primitive present   |
+| Time-slot occurrence discovery and capacity holds                                    | Implemented                                                                                                                       | Hold primitive present   |
+| Exclusive-resource holds                                                             | Implemented with shared occupancy and PostgreSQL interval protection                                                              | Hold primitive present   |
+| Accommodation room-category discovery, room-night availability and multi-night holds | Implemented with property-local dates, allocation lots and capacity guards                                                        | Hold primitive present   |
+| Durable booking conversion                                                           | Internal atomic converter for QUANTITY_POOL, CAPACITY_SESSION and EXCLUSIVE_RESOURCE only                                         | Internal only            |
+| Customer booking reads and cancellation                                              | Owner-scoped APIs and policy-snapshot cancellation implemented                                                                    | Backend present          |
+| Customer booking UI                                                                  | No hold-to-order journey, booking list/detail or cancellation screens                                                             | Missing                  |
+| Provider inventory workspace                                                         | No complete organization-scoped read/update/deactivate lifecycle across pools, occurrences/resources and accommodation supply     | Incomplete               |
+| Provider booking operations                                                          | Provider booking views, completion/no-show and provider/platform cancellation remain separate work                                | Missing/incomplete       |
+| Commerce integration                                                                 | No Commerce runtime adapter or trusted confirmation verifier implementation                                                       | Missing                  |
+| Quote snapshot for Commerce                                                          | Holds preserve offering version, but there is no complete server-issued price quote snapshot contract for all supported inventory | Blocking gap             |
+| Accommodation booking conversion                                                     | Explicitly excluded from current booking aggregate/converter                                                                      | Separate design required |
 
 Relevant implementation and design references:
+
 - `docs/VYBE_DESIGN.md`
 - `docs/VYBE_BOOKING_DESIGN.md`
 - `docs/VYBE_CUSTOMER_BOOKING_READINESS_AUDIT.md`
@@ -81,6 +82,7 @@ Required response: private evidence model; organization-scoped inventory read co
 ## 5. Booking lifecycle and policy findings
 
 Already implemented:
+
 - Atomic hold-to-booking conversion for the three supported source types.
 - Immutable offering, quote/confirmation and accepted terms snapshots in the booking.
 - Owner-scoped customer booking reads.
@@ -88,6 +90,7 @@ Already implemented:
 - Cancellation does not imply refund; refund/payment/finance consequences remain separate.
 
 Still outstanding:
+
 - Provider/platform cancellation design remains proposed and requires approval of its nine decisions in `docs/VYBE_PROVIDER_PLATFORM_CANCELLATION_DESIGN.md`.
 - Provider booking operations (view, scoped completion/no-show) and notifications are not complete.
 - Replacement-first rescheduling and operational reconciliation/observability remain later work.
@@ -100,6 +103,7 @@ Do not conflate a booking being CONFIRMED with paid/refunded state. Do not silen
 Commerce owns the order, order items, reservation groups and saga state. Vybe owns its source holds, bookings, inventory accounting, cancellation and service fulfilment.
 
 For supported Vybe types:
+
 - Preserve QUANTITY_POOL, CAPACITY_SESSION and EXCLUSIVE_RESOURCE as distinct adapter strategies.
 - Create one Commerce reservation group per Vybe holdable source commitment.
 - Persist opaque hold ID, exact expiry, quote snapshot/reference and source type in Commerce.

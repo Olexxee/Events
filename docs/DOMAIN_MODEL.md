@@ -39,8 +39,6 @@ When billing is designed, charges must be disclosed to the relevant payer, comme
 
 These boundaries allocate platform and participant responsibilities; they do not by themselves determine the platform's legal capacity for each transaction or displace mandatory legal obligations.
 
-
-
 ### Initial customer priority
 
 The initial Osun State launch prioritizes two organizer customer groups:
@@ -49,7 +47,6 @@ The initial Osun State launch prioritizes two organizer customer groups:
 - **Professional event organizers:** established operators and businesses managing events, including recurring or larger-scale productions.
 
 Corporate and institutional organizers, and curated-experience operators, remain supported customer segments but are not the primary drivers of initial product prioritization. This priority does not prohibit other eligible organizers from registering or publishing. Organizer access is granted through a lightweight application; routine CAC or identity-document KYC is not required for ordinary organizers. Permissions and moderation requirements remain applicable.
-
 
 ## 1. Design principles
 
@@ -66,20 +63,20 @@ Corporate and institutional organizers, and curated-experience operators, remain
 
 ## 2. Domain ownership map
 
-| Domain | Owns | Must not own |
-|---|---|---|
-| Identity & access | User identity, sessions, account status, platform permissions | Event admission or commercial entitlements |
-| Organizations | Organizations, memberships, scoped roles, verification cases | Ticket inventory or global user identity |
-| Events | Event definition, visibility, schedule, venue disclosure, lifecycle | Ticket issuance, payment settlement, Connect messages |
-| Event access | Invitations, access requests, organizer decisions, access grants | Ticket payment or check-in |
-| Ticketing & admission | Ticket types, inventory, holds, issued tickets, transfers, check-in | Payment-provider truth or organizer payout balances |
-| Hospitality | Provider profiles, offerings, inventory, bookings, fulfilment, redemption | General ticket state or platform ledger |
-| Commerce | Cart/checkout orchestration, orders, order items, purchase snapshots | Provider payment status or ledger balances |
-| Payments | Provider references, payment attempts, verified collections, refund execution | Ticket or hospitality fulfilment decisions |
-| Finance | Accounts, journal entries, fee allocations, settlement eligibility, batches and payouts | Editing original order or provider records |
-| Connect | Event participation projection, consent, discovery, connections, messages, blocks and reports | Ticket ownership or private hospitality details |
-| Operations & trust | Support, moderation, audit, operational incidents | Silent mutation of another domain's authoritative state |
-| Platform infrastructure | Outbox, job execution, notifications, integrations, observability | Domain-specific business decisions |
+| Domain                  | Owns                                                                                          | Must not own                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Identity & access       | User identity, sessions, account status, platform permissions                                 | Event admission or commercial entitlements              |
+| Organizations           | Organizations, memberships, scoped roles, verification cases                                  | Ticket inventory or global user identity                |
+| Events                  | Event definition, visibility, schedule, venue disclosure, lifecycle                           | Ticket issuance, payment settlement, Connect messages   |
+| Event access            | Invitations, access requests, organizer decisions, access grants                              | Ticket payment or check-in                              |
+| Ticketing & admission   | Ticket types, inventory, holds, issued tickets, transfers, check-in                           | Payment-provider truth or organizer payout balances     |
+| Hospitality             | Provider profiles, offerings, inventory, bookings, fulfilment, redemption                     | General ticket state or platform ledger                 |
+| Commerce                | Cart/checkout orchestration, orders, order items, purchase snapshots                          | Provider payment status or ledger balances              |
+| Payments                | Provider references, payment attempts, verified collections, refund execution                 | Ticket or hospitality fulfilment decisions              |
+| Finance                 | Accounts, journal entries, fee allocations, settlement eligibility, batches and payouts       | Editing original order or provider records              |
+| Connect                 | Event participation projection, consent, discovery, connections, messages, blocks and reports | Ticket ownership or private hospitality details         |
+| Operations & trust      | Support, moderation, audit, operational incidents                                             | Silent mutation of another domain's authoritative state |
+| Platform infrastructure | Outbox, job execution, notifications, integrations, observability                             | Domain-specific business decisions                      |
 
 ### 2.1 Dependency direction
 
@@ -102,7 +99,7 @@ These diagrams show principal relationships, not every field or join table.
 
 ### 3.1 Identity, organizations, and event access
 
-~~~mermaid
+```mermaid
 erDiagram
   USER ||--o{ ORGANIZATION_MEMBERSHIP : joins
   ORGANIZATION ||--o{ ORGANIZATION_MEMBERSHIP : has
@@ -119,11 +116,11 @@ erDiagram
   USER ||--o{ EVENT_ACCESS_GRANT : receives
   EVENT ||--o{ EVENT_SCHEDULE : contains
   VENUE ||--o{ EVENT : hosts
-~~~
+```
 
 ### 3.2 Ticketing, commerce, and payments
 
-~~~mermaid
+```mermaid
 erDiagram
   EVENT ||--o{ TICKET_TYPE : offers
   TICKET_TYPE ||--|| TICKET_INVENTORY : controls
@@ -143,11 +140,11 @@ erDiagram
   PAYMENT ||--o{ PAYMENT_ALLOCATION : allocates
   ORDER_ITEM ||--o{ PAYMENT_ALLOCATION : funded_by
   PAYMENT ||--o{ REFUND : refunded_by
-~~~
+```
 
 ### 3.3 Hospitality, Connect, and finance
 
-~~~mermaid
+```mermaid
 erDiagram
   ORGANIZATION ||--o| HOSPITALITY_PROVIDER : operates
   HOSPITALITY_PROVIDER ||--o{ HOSPITALITY_OFFERING : publishes
@@ -166,7 +163,7 @@ erDiagram
   JOURNAL_ENTRY ||--|{ JOURNAL_LINE : balances
   SETTLEMENT_BATCH ||--o{ SETTLEMENT_LINE : contains
   SETTLEMENT_BATCH ||--o{ PAYOUT : executes
-~~~
+```
 
 The diagrams are conceptual. The physical schema must use explicit foreign keys, unique constraints, appropriate check constraints, and database transactions. Some infrastructure metadata relationships are intentionally omitted.
 
@@ -251,145 +248,145 @@ This is the conceptual minimum, not a final scalar-field specification.
 
 ### 5.1 Identity and organizations
 
-| Entity | Owner | Purpose |
-|---|---|---|
-| User | Identity | Account identity, authentication subject, account status |
-| UserProfile | Identity | User-controlled profile attributes; separate public and private fields |
-| Session | Identity | Revocable authenticated session/device record |
-| Organization | Organizations | Organizer or hospitality business identity |
-| OrganizationMembership | Organizations | Scoped user relationship, role, and membership status |
-| OrganizerApplication | Organizations / Trust | Organization, applicant, application statement, status, reviewer, decision reason, timestamps, audit history |
-| EventStaffAssignment | Events / Access | Event-specific staff assignment and permission set |
+| Entity                 | Owner                 | Purpose                                                                                                      |
+| ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| User                   | Identity              | Account identity, authentication subject, account status                                                     |
+| UserProfile            | Identity              | User-controlled profile attributes; separate public and private fields                                       |
+| Session                | Identity              | Revocable authenticated session/device record                                                                |
+| Organization           | Organizations         | Organizer or hospitality business identity                                                                   |
+| OrganizationMembership | Organizations         | Scoped user relationship, role, and membership status                                                        |
+| OrganizerApplication   | Organizations / Trust | Organization, applicant, application statement, status, reviewer, decision reason, timestamps, audit history |
+| EventStaffAssignment   | Events / Access       | Event-specific staff assignment and permission set                                                           |
 
 ### 5.2 Events and access
 
-| Entity | Owner | Purpose |
-|---|---|---|
-| Event | Events | Owner organization, creator, lifecycle, visibility, access and venue disclosure policies |
-| EventSchedule | Events | Start/end times, timezone, session/occurrence identity |
-| Venue | Events | Venue/location; exact address may require restricted access |
-| EventInvitation | Event Access | Recipient, inviter, status, expiry, response |
-| EventAccessRequest | Event Access | Request, review status, reviewer, reason, timestamps |
-| EventAccessGrant | Event Access | Approved access entitlement, source and revocation details |
-| EventModerationCase | Trust | Platform oversight, restrictions, suspension, takedown history |
+| Entity              | Owner        | Purpose                                                                                  |
+| ------------------- | ------------ | ---------------------------------------------------------------------------------------- |
+| Event               | Events       | Owner organization, creator, lifecycle, visibility, access and venue disclosure policies |
+| EventSchedule       | Events       | Start/end times, timezone, session/occurrence identity                                   |
+| Venue               | Events       | Venue/location; exact address may require restricted access                              |
+| EventInvitation     | Event Access | Recipient, inviter, status, expiry, response                                             |
+| EventAccessRequest  | Event Access | Request, review status, reviewer, reason, timestamps                                     |
+| EventAccessGrant    | Event Access | Approved access entitlement, source and revocation details                               |
+| EventModerationCase | Trust        | Platform oversight, restrictions, suspension, takedown history                           |
 
 ### 5.3 Ticketing and admission
 
-| Entity | Owner | Purpose |
-|---|---|---|
-| TicketType | Ticketing | Event admission category, price reference, sales window, benefits |
-| TicketInventory | Ticketing | Capacity and reserved/issued inventory controls |
-| TicketHold | Ticketing | Temporary inventory hold, expiry, owner, consume/release state |
-| Ticket | Ticketing | Issued admission credential, current holder, status, order-item source |
-| TicketTransfer | Ticketing | Transfer request/acceptance history and old/new holder |
-| CheckIn | Ticketing / Operations | Scan outcome, staff/device, timestamp |
-| TicketEntitlement | Ticketing | Included benefit, quantity, validity, redemption policy |
-| EntitlementRedemption | Ticketing / Operations | Auditable benefit use or reversal |
+| Entity                | Owner                  | Purpose                                                                |
+| --------------------- | ---------------------- | ---------------------------------------------------------------------- |
+| TicketType            | Ticketing              | Event admission category, price reference, sales window, benefits      |
+| TicketInventory       | Ticketing              | Capacity and reserved/issued inventory controls                        |
+| TicketHold            | Ticketing              | Temporary inventory hold, expiry, owner, consume/release state         |
+| Ticket                | Ticketing              | Issued admission credential, current holder, status, order-item source |
+| TicketTransfer        | Ticketing              | Transfer request/acceptance history and old/new holder                 |
+| CheckIn               | Ticketing / Operations | Scan outcome, staff/device, timestamp                                  |
+| TicketEntitlement     | Ticketing              | Included benefit, quantity, validity, redemption policy                |
+| EntitlementRedemption | Ticketing / Operations | Auditable benefit use or reversal                                      |
 
 ### 5.4 Hospitality
 
-| Entity | Owner | Purpose |
-|---|---|---|
-| HospitalityProvider | Hospitality | Provider profile linked to an organization, with a hospitality-specific approval lifecycle independent of organizer-role approval |
-| HospitalityOffering | Hospitality | Accommodation, table, dining, transport, voucher, experience |
-| OfferingEvent | Hospitality | Explicit join when an offering serves multiple events |
-| InventoryResource | Hospitality | Resource being reserved: room, table, capacity pool, voucher pool |
-| InventorySlot | Hospitality | Date/time or room-night availability slice |
-| InventoryHold | Hospitality | Temporary resource reservation with expiry and concurrency-safe allocation |
-| HospitalityBooking | Hospitality | Customer booking, provider, offering, order item, status, price and policy snapshots |
-| HospitalityPurchaseArrangement | Commerce / Hospitality | Purchaser (attendee or organizer), booking channel, event linkage, payment terms and provider commitment conditions |
-| HospitalityFulfilment | Hospitality | Provider acceptance, service delivery, rejection, failure, completion |
-| HospitalityRedemption | Hospitality / Operations | Voucher/benefit redemption, staff, timestamp |
+| Entity                         | Owner                    | Purpose                                                                                                                           |
+| ------------------------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| HospitalityProvider            | Hospitality              | Provider profile linked to an organization, with a hospitality-specific approval lifecycle independent of organizer-role approval |
+| HospitalityOffering            | Hospitality              | Accommodation, table, dining, transport, voucher, experience                                                                      |
+| OfferingEvent                  | Hospitality              | Explicit join when an offering serves multiple events                                                                             |
+| InventoryResource              | Hospitality              | Resource being reserved: room, table, capacity pool, voucher pool                                                                 |
+| InventorySlot                  | Hospitality              | Date/time or room-night availability slice                                                                                        |
+| InventoryHold                  | Hospitality              | Temporary resource reservation with expiry and concurrency-safe allocation                                                        |
+| HospitalityBooking             | Hospitality              | Customer booking, provider, offering, order item, status, price and policy snapshots                                              |
+| HospitalityPurchaseArrangement | Commerce / Hospitality   | Purchaser (attendee or organizer), booking channel, event linkage, payment terms and provider commitment conditions               |
+| HospitalityFulfilment          | Hospitality              | Provider acceptance, service delivery, rejection, failure, completion                                                             |
+| HospitalityRedemption          | Hospitality / Operations | Voucher/benefit redemption, staff, timestamp                                                                                      |
 
 **Inventory warning:** Do not model all inventory as one integer availableQuantity. Room-night ranges and time-bound tables require conflict-aware allocations. The final design may use typed inventory tables for accommodation, time slots, and quantity pools.
 
 ### 5.5 Commerce, payments, refunds
 
-| Entity | Owner | Purpose |
-|---|---|---|
-| Cart | Commerce | Mutable pre-purchase selection; not financial truth |
-| Checkout | Commerce | Checkout attempt, idempotency key, totals and outcome |
-| Order | Commerce | Durable commercial purchase aggregate and customer |
-| OrderItem | Commerce | Independently priced/fulfilled item with immutable purchase snapshot |
-| Payment | Payments | Verified collection intent/transaction and provider references |
-| PaymentAttempt | Payments | Provider attempt, request/response references and status |
-| PaymentAllocation | Payments / Finance | Allocation of collection to order items and currency |
-| Refund | Payments | Refund execution state, amount, provider reference and reason |
-| RefundAllocation | Payments / Finance | Refund amount attributed to items and financial obligations |
+| Entity            | Owner              | Purpose                                                              |
+| ----------------- | ------------------ | -------------------------------------------------------------------- |
+| Cart              | Commerce           | Mutable pre-purchase selection; not financial truth                  |
+| Checkout          | Commerce           | Checkout attempt, idempotency key, totals and outcome                |
+| Order             | Commerce           | Durable commercial purchase aggregate and customer                   |
+| OrderItem         | Commerce           | Independently priced/fulfilled item with immutable purchase snapshot |
+| Payment           | Payments           | Verified collection intent/transaction and provider references       |
+| PaymentAttempt    | Payments           | Provider attempt, request/response references and status             |
+| PaymentAllocation | Payments / Finance | Allocation of collection to order items and currency                 |
+| Refund            | Payments           | Refund execution state, amount, provider reference and reason        |
+| RefundAllocation  | Payments / Finance | Refund amount attributed to items and financial obligations          |
 
 ### 5.6 Finance and settlement
 
-| Entity | Owner | Purpose |
-|---|---|---|
-| LedgerAccount | Finance | Chart-of-accounts account, owner/scope, currency, account type |
-| JournalEntry | Finance | Immutable accounting event, source, posting time, reversal relationship |
-| JournalLine | Finance | Debit/credit amount, currency, ledger account |
-| CommercialRule | Commerce / Finance | Future versioned pricing/charge rule, if required by the selected billing model |
-| ChargeSnapshot | Commerce / Finance | Immutable commercial charge calculation applied to a transaction, where applicable |
-| ModuleEntitlement | Platform Access | Future module capability grant, independent of how that access is commercially obtained |
-| SettlementPolicy | Finance | Versioned milestone/reserve policy for organizer/provider class |
-| SettlementMilestone | Finance | Configurable eligibility/release condition and amount/percentage rule |
-| SettlementBatch | Finance | Approved settlement grouping and status |
-| SettlementLine | Finance | Traceable payable allocation, reserve, hold, release, adjustment |
-| SettlementScope | Finance | Commercial category/source scope to which a settlement policy applies, keeping ticket, organizer-funded hospitality, and fulfilled partner hospitality proceeds distinct |
-| Payout | Finance | Payout execution and reconciliation reference |
-| ReconciliationRun | Finance | Comparison of internal records with provider/bank statements |
-| ReconciliationItem | Finance | Matched, unmatched, or exception record |
+| Entity              | Owner              | Purpose                                                                                                                                                                  |
+| ------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| LedgerAccount       | Finance            | Chart-of-accounts account, owner/scope, currency, account type                                                                                                           |
+| JournalEntry        | Finance            | Immutable accounting event, source, posting time, reversal relationship                                                                                                  |
+| JournalLine         | Finance            | Debit/credit amount, currency, ledger account                                                                                                                            |
+| CommercialRule      | Commerce / Finance | Future versioned pricing/charge rule, if required by the selected billing model                                                                                          |
+| ChargeSnapshot      | Commerce / Finance | Immutable commercial charge calculation applied to a transaction, where applicable                                                                                       |
+| ModuleEntitlement   | Platform Access    | Future module capability grant, independent of how that access is commercially obtained                                                                                  |
+| SettlementPolicy    | Finance            | Versioned milestone/reserve policy for organizer/provider class                                                                                                          |
+| SettlementMilestone | Finance            | Configurable eligibility/release condition and amount/percentage rule                                                                                                    |
+| SettlementBatch     | Finance            | Approved settlement grouping and status                                                                                                                                  |
+| SettlementLine      | Finance            | Traceable payable allocation, reserve, hold, release, adjustment                                                                                                         |
+| SettlementScope     | Finance            | Commercial category/source scope to which a settlement policy applies, keeping ticket, organizer-funded hospitality, and fulfilled partner hospitality proceeds distinct |
+| Payout              | Finance            | Payout execution and reconciliation reference                                                                                                                            |
+| ReconciliationRun   | Finance            | Comparison of internal records with provider/bank statements                                                                                                             |
+| ReconciliationItem  | Finance            | Matched, unmatched, or exception record                                                                                                                                  |
 
 ### 5.7 Connect and trust
 
-| Entity | Owner | Purpose |
-|---|---|---|
-| EventParticipation | Connect | Event-scoped participant projection and current eligibility source/status |
-| ConnectConsent | Connect | Opt-in scope, policy version, withdrawal and timestamps |
-| ConnectPreference | Connect | Discovery and profile visibility preferences |
-| ConnectConnection | Connect | Mutual connection between two participants of one event |
-| Conversation | Connect | Conversation enabled by a valid connection |
-| Message | Connect | Message content/reference, sender, status, moderation metadata |
-| ConnectBlock | Connect | Directional block relation and timestamps |
-| ConnectReport | Connect / Trust | Reported participant/content, reason, evidence and outcome |
-| ModerationCase | Trust | Investigation and enforcement history |
+| Entity             | Owner           | Purpose                                                                   |
+| ------------------ | --------------- | ------------------------------------------------------------------------- |
+| EventParticipation | Connect         | Event-scoped participant projection and current eligibility source/status |
+| ConnectConsent     | Connect         | Opt-in scope, policy version, withdrawal and timestamps                   |
+| ConnectPreference  | Connect         | Discovery and profile visibility preferences                              |
+| ConnectConnection  | Connect         | Mutual connection between two participants of one event                   |
+| Conversation       | Connect         | Conversation enabled by a valid connection                                |
+| Message            | Connect         | Message content/reference, sender, status, moderation metadata            |
+| ConnectBlock       | Connect         | Directional block relation and timestamps                                 |
+| ConnectReport      | Connect / Trust | Reported participant/content, reason, evidence and outcome                |
+| ModerationCase     | Trust           | Investigation and enforcement history                                     |
 
 ### 5.8 Platform operations
 
-| Entity | Owner | Purpose |
-|---|---|---|
-| SupportCase | Support | Customer/organizer/provider issue, assignment, status, resolution |
-| AuditLog | Platform | Actor, action, resource, reason, timestamp, safe metadata |
-| OutboxEvent | Infrastructure | Domain event committed with source transaction |
-| JobExecution | Infrastructure | Durable worker attempt, retry, result, failure metadata |
-| Notification | Notifications | Recipient, channel, template/version, delivery state |
-| ExternalIntegration | Infrastructure | Provider configuration/reference, credentials reference, capability profile, integration health and synchronization state |\n| InventorySource | Hospitality | Platform allocation, certified external system, or provider-confirmed/manual source; reliability classification and source-of-truth rules |\n| InventoryAllocation | Hospitality | Room-category/quantity allocation to the platform, effective window, allocated/consumed/released quantities and supplier agreement reference |\n| InventorySyncRun | Hospitality / Infrastructure | External inventory synchronization attempt, source cursor/version, freshness, result and reconciliation status |
+| Entity              | Owner          | Purpose                                                                                                                   |
+| ------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| SupportCase         | Support        | Customer/organizer/provider issue, assignment, status, resolution                                                         |
+| AuditLog            | Platform       | Actor, action, resource, reason, timestamp, safe metadata                                                                 |
+| OutboxEvent         | Infrastructure | Domain event committed with source transaction                                                                            |
+| JobExecution        | Infrastructure | Durable worker attempt, retry, result, failure metadata                                                                   |
+| Notification        | Notifications  | Recipient, channel, template/version, delivery state                                                                      |
+| ExternalIntegration | Infrastructure | Provider configuration/reference, credentials reference, capability profile, integration health and synchronization state | \n  | InventorySource | Hospitality | Platform allocation, certified external system, or provider-confirmed/manual source; reliability classification and source-of-truth rules | \n  | InventoryAllocation | Hospitality | Room-category/quantity allocation to the platform, effective window, allocated/consumed/released quantities and supplier agreement reference | \n  | InventorySyncRun | Hospitality / Infrastructure | External inventory synchronization attempt, source cursor/version, freshness, result and reconciliation status |
 
 ## 6. Integrity, uniqueness, and concurrency constraints
 
-| Area | Required invariant |
-|---|---|
-| Membership | Unique active membership for (organizationId, userId), unless explicit membership versioning is used |
-| Event participation | Unique (eventId, userId) |
-| Ticket type | Belongs to exactly one event |
-| Ticket issuance | Idempotent per order item; no duplicate active ticket for one fulfilled ticket item |
-| Ticket hold | Held quantity cannot exceed available inventory; expiry/release/consume occurs once |
-| Check-in | One successful admission per ticket unless explicit re-entry policy exists |
-| Access grant | No duplicate active grant for the same event/user/source scope |
-| Provider offering | Provider must have active hospitality approval and be active before new listings or reservations; organizer-role approval alone is insufficient |
-| Inventory allocation | No overlapping allocation for exclusive room/table resources; aggregate quantity cannot exceed capacity; platform bookings cannot consume beyond the platform's allocated pool |
-| Reservation confirmation | Controlled/synchronized inventory is held concurrency-safely during checkout and confirmed only after verified payment; provider approval is an explicit exception |
-| Hospitality payment | Attendee-led and organizer-led purchases identify the actual purchaser and retain item-level payment terms; full payment is the default before provider commitment, while deposits/staged payments require explicit provider agreement |
-| Organizer offering authority | An organizer may offer only hospitality inventory they own, control, or are contractually authorized to sell; inventory must be secured or contractually allocated before it is advertised as available for sale |
-| Settlement independence | Organizer settlement timing does not gate a customer's paid reservation, provider commitment, or an organizer's otherwise-authorized event-feature configuration; purchase, offering, fulfilment, and settlement are distinct workflows |
-| Quantity inventory | A reservation consumes the correct category pool exactly once; category specifications and price are snapshotted |
-| Booking | Reservation confirmation and service fulfilment are separate states |
-| Order item | Purchase snapshot is immutable except through explicit adjustment records |
-| Payment | Provider transaction/reference unique in provider/account scope |
-| Payment allocation | Cannot exceed verified captured amount |
-| Refund | Cumulative successful refunds cannot exceed refundable captured amount |
-| Ledger | Debits equal credits per journal entry and currency |
-| Ledger immutability | Posted entries cannot be edited/deleted |
-| Settlement | Payout cannot exceed approved, reconciled, available payable balance |
-| Connect connection | Unique normalized participant pair per event; both belong to same event |
-| Connect message | Sender is a conversation participant and currently authorized |
-| Outbox | Event identity/deduplication key unique for originating domain transition |
+| Area                         | Required invariant                                                                                                                                                                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Membership                   | Unique active membership for (organizationId, userId), unless explicit membership versioning is used                                                                                                                                    |
+| Event participation          | Unique (eventId, userId)                                                                                                                                                                                                                |
+| Ticket type                  | Belongs to exactly one event                                                                                                                                                                                                            |
+| Ticket issuance              | Idempotent per order item; no duplicate active ticket for one fulfilled ticket item                                                                                                                                                     |
+| Ticket hold                  | Held quantity cannot exceed available inventory; expiry/release/consume occurs once                                                                                                                                                     |
+| Check-in                     | One successful admission per ticket unless explicit re-entry policy exists                                                                                                                                                              |
+| Access grant                 | No duplicate active grant for the same event/user/source scope                                                                                                                                                                          |
+| Provider offering            | Provider must have active hospitality approval and be active before new listings or reservations; organizer-role approval alone is insufficient                                                                                         |
+| Inventory allocation         | No overlapping allocation for exclusive room/table resources; aggregate quantity cannot exceed capacity; platform bookings cannot consume beyond the platform's allocated pool                                                          |
+| Reservation confirmation     | Controlled/synchronized inventory is held concurrency-safely during checkout and confirmed only after verified payment; provider approval is an explicit exception                                                                      |
+| Hospitality payment          | Attendee-led and organizer-led purchases identify the actual purchaser and retain item-level payment terms; full payment is the default before provider commitment, while deposits/staged payments require explicit provider agreement  |
+| Organizer offering authority | An organizer may offer only hospitality inventory they own, control, or are contractually authorized to sell; inventory must be secured or contractually allocated before it is advertised as available for sale                        |
+| Settlement independence      | Organizer settlement timing does not gate a customer's paid reservation, provider commitment, or an organizer's otherwise-authorized event-feature configuration; purchase, offering, fulfilment, and settlement are distinct workflows |
+| Quantity inventory           | A reservation consumes the correct category pool exactly once; category specifications and price are snapshotted                                                                                                                        |
+| Booking                      | Reservation confirmation and service fulfilment are separate states                                                                                                                                                                     |
+| Order item                   | Purchase snapshot is immutable except through explicit adjustment records                                                                                                                                                               |
+| Payment                      | Provider transaction/reference unique in provider/account scope                                                                                                                                                                         |
+| Payment allocation           | Cannot exceed verified captured amount                                                                                                                                                                                                  |
+| Refund                       | Cumulative successful refunds cannot exceed refundable captured amount                                                                                                                                                                  |
+| Ledger                       | Debits equal credits per journal entry and currency                                                                                                                                                                                     |
+| Ledger immutability          | Posted entries cannot be edited/deleted                                                                                                                                                                                                 |
+| Settlement                   | Payout cannot exceed approved, reconciled, available payable balance                                                                                                                                                                    |
+| Connect connection           | Unique normalized participant pair per event; both belong to same event                                                                                                                                                                 |
+| Connect message              | Sender is a conversation participant and currently authorized                                                                                                                                                                           |
+| Outbox                       | Event identity/deduplication key unique for originating domain transition                                                                                                                                                               |
 
 ### 6.1 Concurrency strategy
 
@@ -404,26 +401,26 @@ This is the conceptual minimum, not a final scalar-field specification.
 
 ## 7. Cross-domain events
 
-| Event | Authoritative owner | Consumer responsibility |
-|---|---|---|
-| OrganizerApplicationApproved | Organizations | Events enables eligible publishing |
-| EventPublished | Events | Discovery, notifications, analytics |
-| EventAccessGranted | Event Access | Ticketing permits approved purchase path |
-| EventAccessRevoked | Event Access | Ticketing/Operations reevaluate admission; Connect revokes eligibility |
-| TicketHoldCreated | Ticketing | Commerce updates checkout |
-| TicketIssued | Ticketing | Connect reevaluates eligibility; Notifications sends access |
-| TicketCancelled | Ticketing | Connect immediately revokes eligibility; Finance evaluates reversals |
-| PaymentVerified | Payments | Commerce advances paid state; fulfilment is requested; Finance posts collection |
-| PaymentFailed | Payments | Commerce applies retry/failure policy; holds may expire |
-| HospitalityBookingRequested | Hospitality | Provider or instant-confirmation workflow |
-| HospitalityBookingConfirmed | Hospitality | Commerce marks item fulfilled; Notifications confirms |
-| HospitalityBookingRejected | Hospitality | Commerce/Payments apply cancellation/refund policy; Finance records liabilities |
-| RefundCompleted | Payments | Ticketing invalidates admission; Connect revokes eligibility; Finance posts reversal |
-| EventCancelled | Events | Each affected domain assesses linked items independently; Hospitality determines event dependency, continuation/cancellation under customer and supplier terms, and emits item-level outcomes |
-| EventCompleted | Events | Finance calculates final settlement eligibility; Connect starts retention window |
-| SettlementApproved | Finance | Payout execution begins |
-| PayoutSucceeded | Finance | Payable is settled and reconciliation updated |
-| PayoutFailed | Finance | Payable remains outstanding; retry/review is scheduled |
+| Event                        | Authoritative owner | Consumer responsibility                                                                                                                                                                       |
+| ---------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OrganizerApplicationApproved | Organizations       | Events enables eligible publishing                                                                                                                                                            |
+| EventPublished               | Events              | Discovery, notifications, analytics                                                                                                                                                           |
+| EventAccessGranted           | Event Access        | Ticketing permits approved purchase path                                                                                                                                                      |
+| EventAccessRevoked           | Event Access        | Ticketing/Operations reevaluate admission; Connect revokes eligibility                                                                                                                        |
+| TicketHoldCreated            | Ticketing           | Commerce updates checkout                                                                                                                                                                     |
+| TicketIssued                 | Ticketing           | Connect reevaluates eligibility; Notifications sends access                                                                                                                                   |
+| TicketCancelled              | Ticketing           | Connect immediately revokes eligibility; Finance evaluates reversals                                                                                                                          |
+| PaymentVerified              | Payments            | Commerce advances paid state; fulfilment is requested; Finance posts collection                                                                                                               |
+| PaymentFailed                | Payments            | Commerce applies retry/failure policy; holds may expire                                                                                                                                       |
+| HospitalityBookingRequested  | Hospitality         | Provider or instant-confirmation workflow                                                                                                                                                     |
+| HospitalityBookingConfirmed  | Hospitality         | Commerce marks item fulfilled; Notifications confirms                                                                                                                                         |
+| HospitalityBookingRejected   | Hospitality         | Commerce/Payments apply cancellation/refund policy; Finance records liabilities                                                                                                               |
+| RefundCompleted              | Payments            | Ticketing invalidates admission; Connect revokes eligibility; Finance posts reversal                                                                                                          |
+| EventCancelled               | Events              | Each affected domain assesses linked items independently; Hospitality determines event dependency, continuation/cancellation under customer and supplier terms, and emits item-level outcomes |
+| EventCompleted               | Events              | Finance calculates final settlement eligibility; Connect starts retention window                                                                                                              |
+| SettlementApproved           | Finance             | Payout execution begins                                                                                                                                                                       |
+| PayoutSucceeded              | Finance             | Payable is settled and reconciliation updated                                                                                                                                                 |
+| PayoutFailed                 | Finance             | Payable remains outstanding; retry/review is scheduled                                                                                                                                        |
 
 Events are integration contracts, not permission to mutate another domain's tables. Consumers invoke the owning service or update their own projections.
 
@@ -526,12 +523,12 @@ This section guides a future schema review; it is not a generated Prisma schema.
 
 ## 11. Unresolved decisions affecting physical schema
 
-| ID | Decision | Why it matters |
-|---|---|---|
-| DM-OPEN-001 | Exact post-event Connect retention duration | Expiry policy and access enforcement |
-| DM-OPEN-002 | Settlement milestones, percentages, reserves, release conditions | Versioned settlement rules and payable lifecycle |
-| DM-OPEN-003 | Payment authorization/capture while provider-confirmed accommodation is pending | Payment/refund state transitions |
-| DM-OPEN-004 | Whether organizer-supplied accommodation follows the same provider approval workflow | Provider ownership and authorization |
+| ID          | Decision                                                                             | Why it matters                                   |
+| ----------- | ------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| DM-OPEN-001 | Exact post-event Connect retention duration                                          | Expiry policy and access enforcement             |
+| DM-OPEN-002 | Settlement milestones, percentages, reserves, release conditions                     | Versioned settlement rules and payable lifecycle |
+| DM-OPEN-003 | Payment authorization/capture while provider-confirmed accommodation is pending      | Payment/refund state transitions                 |
+| DM-OPEN-004 | Whether organizer-supplied accommodation follows the same provider approval workflow | Provider ownership and authorization             |
 
 | DM-OPEN-007 | Ticket transfer rules after Connect opt-in | Participant eligibility and ownership transitions |
 | DM-OPEN-008 | Organizer/module charging model: per-module charges, organizer subscriptions/entitlements, or a combination; customer/provider transaction charges and their calculation rules | Commercial configuration, access entitlements, pricing snapshots, and financial allocations |

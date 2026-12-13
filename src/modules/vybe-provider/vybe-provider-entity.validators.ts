@@ -33,24 +33,26 @@ export const providerEntityIdSchema = z.object({
 export const updateProviderEntityDraftSchema = z.object({
   params: z.object({ id: uuidSchema }),
   query: z.object({}),
-  body: z.object({
-    expectedVersion: z.number().int().min(1),
-    displayName: z.string().trim().min(2).max(160).optional(),
-    businessLegalName: z.string().trim().min(2).max(200).optional(),
-    businessJurisdiction: z.string().trim().min(2).max(100).optional(),
-    businessRegistrationIdentifier: z
-      .string()
-      .trim()
-      .min(1)
-      .max(120)
-      .nullable()
-      .optional()
-  }).refine(
-    (body) =>
-      body.displayName !== undefined ||
-      body.businessLegalName !== undefined ||
-      body.businessJurisdiction !== undefined ||
-      body.businessRegistrationIdentifier !== undefined,
-    "Provide at least one field to update"
-  )
+  body: z
+    .object({
+      expectedVersion: z.number().int().min(1),
+      displayName: z.string().trim().min(2).max(160).optional(),
+      businessLegalName: z.string().trim().min(2).max(200).optional(),
+      businessJurisdiction: z.string().trim().min(2).max(100).optional(),
+      businessRegistrationIdentifier: z
+        .string()
+        .trim()
+        .min(1)
+        .max(120)
+        .nullable()
+        .optional()
+    })
+    .refine(
+      (body) =>
+        body.displayName !== undefined ||
+        body.businessLegalName !== undefined ||
+        body.businessJurisdiction !== undefined ||
+        body.businessRegistrationIdentifier !== undefined,
+      "Provide at least one field to update"
+    )
 });

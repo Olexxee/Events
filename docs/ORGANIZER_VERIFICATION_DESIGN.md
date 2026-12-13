@@ -20,14 +20,15 @@ An applicant first creates an organization through the existing organization end
 
 Current API:
 
-| Method | Path | Purpose | Authorization |
-|---|---|---|---|
-| POST | `/api/v1/organizer-applications` | Submit an application | Authenticated organization OWNER |
-| GET | `/api/v1/organizer-applications/mine` | List own applications and decisions | Authenticated applicant |
-| GET | `/api/v1/organizer-applications` | Review queue (first 100) | Platform admin or super admin |
-| PATCH | `/api/v1/organizer-applications/:id/decision` | Approve or reject with reason | Platform admin or super admin |
+| Method | Path                                          | Purpose                             | Authorization                    |
+| ------ | --------------------------------------------- | ----------------------------------- | -------------------------------- |
+| POST   | `/api/v1/organizer-applications`              | Submit an application               | Authenticated organization OWNER |
+| GET    | `/api/v1/organizer-applications/mine`         | List own applications and decisions | Authenticated applicant          |
+| GET    | `/api/v1/organizer-applications`              | Review queue (first 100)            | Platform admin or super admin    |
+| PATCH  | `/api/v1/organizer-applications/:id/decision` | Approve or reject with reason       | Platform admin or super admin    |
 
 Submission fields:
+
 - `organizationId`: existing active organization owned by the applicant.
 - `applicationMessage`: 20–2,000 characters describing the organizer's intended activity.
 - `websiteUrl`: optional HTTP/HTTPS URL.
@@ -37,6 +38,7 @@ The application is not a global user role. Approval is attached to the organizat
 ## 3. Status and decision rules
 
 Statuses are persisted as:
+
 - `SUBMITTED`
 - `UNDER_REVIEW`
 - `NEEDS_INFORMATION`
@@ -49,6 +51,7 @@ Statuses are persisted as:
 The initial API implements submission and final approval/rejection. The other states are reserved for later review and enforcement workflows; they are not directly writable by clients.
 
 Rules:
+
 - Only an active organization OWNER may submit.
 - At most one active application may exist per organization. A PostgreSQL partial unique index enforces this under concurrent submissions.
 - An organization with an approved, suspended, or revoked application cannot bypass that state by submitting another application.

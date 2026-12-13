@@ -9,6 +9,7 @@
 Do not extend the current one-pool-per-offering counter into a generic retail stock engine.
 
 For the first food and non-alcoholic beverage slice, introduce a small, auditable stock model that is:
+
 - variant-aware;
 - location-scoped;
 - quantity-based in discrete sellable units;
@@ -63,21 +64,22 @@ If a provider cannot operate safely within this narrow model, do not force the p
 
 The proposed logical model is:
 
-| Concept | Responsibility | Important constraints |
-|---|---|---|
-| Sellable variant | Stable identity of the item customers can select | Belongs to an offering; has stable SKU/code, unit label and pack/serving description; immutable identity |
-| Variant version reference | Customer-facing name, description and price terms at a point in time | Quote references the immutable offering version and selected variant identity |
-| Fulfilment location | Provider-approved place where the stock is physically held and fulfilled | Organization-scoped; cannot be an arbitrary client-supplied location |
-| Stock balance | Current physical and reserved quantity for one variant at one location | Unique variant + location; non-negative counters; updated under row lock |
-| Stock movement | Immutable record explaining every physical stock change | Actor/system, movement type, signed quantity, reason, source reference, timestamp |
-| Stock reservation | Short-lived customer claim on variant quantity | Customer + idempotency key; variant + location + quantity + expiry; state transitions are conditional |
-| Reservation item allocation | Links Commerce reservation group/order item to the Vybe stock reservation | No direct Commerce writes to stock tables |
+| Concept                     | Responsibility                                                            | Important constraints                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Sellable variant            | Stable identity of the item customers can select                          | Belongs to an offering; has stable SKU/code, unit label and pack/serving description; immutable identity |
+| Variant version reference   | Customer-facing name, description and price terms at a point in time      | Quote references the immutable offering version and selected variant identity                            |
+| Fulfilment location         | Provider-approved place where the stock is physically held and fulfilled  | Organization-scoped; cannot be an arbitrary client-supplied location                                     |
+| Stock balance               | Current physical and reserved quantity for one variant at one location    | Unique variant + location; non-negative counters; updated under row lock                                 |
+| Stock movement              | Immutable record explaining every physical stock change                   | Actor/system, movement type, signed quantity, reason, source reference, timestamp                        |
+| Stock reservation           | Short-lived customer claim on variant quantity                            | Customer + idempotency key; variant + location + quantity + expiry; state transitions are conditional    |
+| Reservation item allocation | Links Commerce reservation group/order item to the Vybe stock reservation | No direct Commerce writes to stock tables                                                                |
 
 Do not store the source of truth only in JSON. Use relational keys and typed enums for inventory identity and movement type. Optional descriptive attributes may remain in offering-version content.
 
 ### Quantity semantics
 
 For the first slice, quantities are integer counts of a declared sellable unit. Examples:
+
 - `1 bottle`;
 - `1 can`;
 - `1 serving`;
@@ -92,6 +94,7 @@ For each variant and fulfilment location:
 `available = onHand - held - committed - quarantined`
 
 Where:
+
 - `onHand` is the physical sellable count currently recorded at the location;
 - `held` is quantity in active, unexpired checkout reservations;
 - `committed` is quantity attached to an accepted order awaiting fulfilment;
@@ -121,6 +124,7 @@ COMMITTED --authorized pre-fulfilment cancellation--> RELEASED
 ### Stock movements
 
 Minimum movement types for the first slice:
+
 - `RECEIPT` — new stock received;
 - `ADJUSTMENT_IN` / `ADJUSTMENT_OUT` — audited correction;
 - `QUARANTINE` / `RELEASE_QUARANTINE` — move stock into/out of unavailable quarantine;
@@ -143,6 +147,7 @@ Provider-wide aggregate availability must not be returned as if every location c
 Inventory quantity and price are different sources of truth.
 
 A server-issued quote must bind:
+
 - offering ID and immutable published offering version;
 - sellable variant ID/version;
 - fulfilment location;
@@ -157,6 +162,7 @@ The server calculates the total using integer minor currency units and rejects c
 ## 8. Provider operations and controls
 
 The first provider workspace needs:
+
 1. Create/update sellable variants while preserving immutable published version history.
 2. Register and manage approved fulfilment locations.
 3. Record receipts and audited stock adjustments.
@@ -173,6 +179,7 @@ Permissions must be organization-scoped. OWNER/ADMIN may configure inventory; ad
 ## 9. Fulfilment and customer contract
 
 For the first slice, show the customer:
+
 - exact variant and unit/pack description;
 - selected provider location;
 - pickup/on-site service mode;
@@ -188,6 +195,7 @@ The provider fulfils the order and records completion. Customer confirmation/dis
 ## 10. Security, correctness and test requirements
 
 Before implementation is considered complete, test:
+
 - simultaneous holds for the final available units; no oversell;
 - same idempotency key/same request returns the same active hold;
 - same key/different variant, location or quantity is rejected;
@@ -233,6 +241,7 @@ Customer status + support/dispute path
 ```
 
 Parallel prerequisites:
+
 - Finish the common Vybe quote snapshot contract.
 - Finish private provider evidence and organization-scoped inventory management.
 - Define category-specific publish readiness and fulfilment locations.
@@ -242,6 +251,7 @@ Parallel prerequisites:
 ## 12. Decisions still requiring product approval
 
 Recommended defaults for the first slice:
+
 1. Non-alcoholic food and beverage only.
 2. Provider pickup or on-site service only; no delivery.
 3. Discrete sellable units only; no weight-based/fractional quantity.

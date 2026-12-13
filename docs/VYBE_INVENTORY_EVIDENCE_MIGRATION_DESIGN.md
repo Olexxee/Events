@@ -27,17 +27,17 @@ The evidence migration is complete; provider inventory reads, lifecycle controls
 
 ## Current evidence-bearing operations
 
-| Domain | Current input/storage | Required behavior |
-|---|---|---|
-| Quantity-pool allocation | Migrated to `VybeInventoryEvidence`; legacy strings retained only as `LEGACY_UNVERIFIED` | New allocation and adjustment require verified private inventory evidence |
-| Food/beverage stock movement | `VybeStockMovement.evidenceReference` is optional and persisted | Preserve optionality; if supplied, it must be a verified private asset |
-| Accommodation room capacity | Migrated to `VybeInventoryEvidence`; nullable legacy column is cleared and retained temporarily for rolling compatibility | New capacity declaration/update requires verified private evidence; readiness queries the active ledger attachment |
-| Accommodation allocation | Migrated to `VybeInventoryEvidence`; nullable legacy column is cleared and retained temporarily for rolling compatibility | New allocation requires verified private evidence |
-| Accommodation allocation adjustment/release | Adjustments and releases attach private evidence to the ledger; nullable legacy columns are cleared and retained temporarily | Each new adjustment/release requires verified private evidence |
-| Time-slot occurrence | Migrated to `VybeInventoryEvidence`; event metadata stores only the evidence row ID | New occurrences require verified private evidence |
-| Time-slot resource group | Migrated to `VybeInventoryEvidence`; event metadata stores only the evidence row ID | New groups require verified private evidence |
-| Time-slot resource | Migrated to `VybeInventoryEvidence`; event metadata stores only the evidence row ID | New resources require verified private evidence |
-| Time-slot resource-group membership | Migrated to `VybeInventoryEvidence`; event metadata stores only the evidence row ID | New memberships require verified private evidence |
+| Domain                                      | Current input/storage                                                                                                        | Required behavior                                                                                                  |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Quantity-pool allocation                    | Migrated to `VybeInventoryEvidence`; legacy strings retained only as `LEGACY_UNVERIFIED`                                     | New allocation and adjustment require verified private inventory evidence                                          |
+| Food/beverage stock movement                | `VybeStockMovement.evidenceReference` is optional and persisted                                                              | Preserve optionality; if supplied, it must be a verified private asset                                             |
+| Accommodation room capacity                 | Migrated to `VybeInventoryEvidence`; nullable legacy column is cleared and retained temporarily for rolling compatibility    | New capacity declaration/update requires verified private evidence; readiness queries the active ledger attachment |
+| Accommodation allocation                    | Migrated to `VybeInventoryEvidence`; nullable legacy column is cleared and retained temporarily for rolling compatibility    | New allocation requires verified private evidence                                                                  |
+| Accommodation allocation adjustment/release | Adjustments and releases attach private evidence to the ledger; nullable legacy columns are cleared and retained temporarily | Each new adjustment/release requires verified private evidence                                                     |
+| Time-slot occurrence                        | Migrated to `VybeInventoryEvidence`; event metadata stores only the evidence row ID                                          | New occurrences require verified private evidence                                                                  |
+| Time-slot resource group                    | Migrated to `VybeInventoryEvidence`; event metadata stores only the evidence row ID                                          | New groups require verified private evidence                                                                       |
+| Time-slot resource                          | Migrated to `VybeInventoryEvidence`; event metadata stores only the evidence row ID                                          | New resources require verified private evidence                                                                    |
+| Time-slot resource-group membership         | Migrated to `VybeInventoryEvidence`; event metadata stores only the evidence row ID                                          | New memberships require verified private evidence                                                                  |
 
 The accommodation allocation's `agreementReference` is separate from `evidenceReference`. Its exact business semantics have not been established by this audit; keep it unchanged and do not treat it as a file URL or download target without a separate decision.
 

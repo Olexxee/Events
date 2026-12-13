@@ -43,6 +43,7 @@ The properties/mine read is creator/user-scoped, not organization-scoped. Public
 ## Evidence boundary
 
 Inventory writes require evidence references or agreements:
+
 - quantity pool create/adjust: reason and evidenceReference;
 - time-slot occurrence/resource configuration: supplyEvidenceReference (and related reason fields where defined);
 - accommodation property/room-category/allocation: physical capacity, agreement and allocation evidence references.
@@ -52,6 +53,7 @@ Provider application evidence no longer accepts arbitrary storageReference strin
 ## Publication readiness gap
 
 The offering publish service currently verifies:
+
 - active organization OWNER/ADMIN authority;
 - active provider approval covering the offering's category and location;
 - active platform category activation.
@@ -59,6 +61,7 @@ The offering publish service currently verifies:
 It does not verify that required category inventory/supply is configured.
 
 Public catalogue behavior differs by category:
+
 - Accommodation offerings are hidden unless an active room category/property and future positive room-night allocations exist.
 - Other published categories can be returned by the public catalogue without a configured quantity pool or scheduled occurrence. They may therefore appear as published listings with no usable availability.
 
@@ -69,6 +72,7 @@ Do not expose a provider-facing Publish action until an offering readiness check
 The offering content schema stores PROVIDER_WIDE, EVENT_SPECIFIC and EVENT_ASSOCIATED values. Public catalogue discovery currently does not filter by event association or event ID, and the product semantics of EVENT_SPECIFIC versus EVENT_ASSOCIATED are not documented.
 
 For the first content editor slice:
+
 - use PROVIDER_WIDE only;
 - do not expose the other association modes;
 - define discovery, visibility and event ownership rules before enabling event-linked modes.
@@ -85,6 +89,7 @@ For the first content editor slice:
 ## Safe frontend scope now
 
 The frontend may proceed with:
+
 - category-specific offering content drafts;
 - approved-location selection;
 - draft resume/edit using the organization-scoped managed offering reads;

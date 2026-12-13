@@ -48,9 +48,9 @@ The remaining gaps are the consumption-time event/customer eligibility recheck, 
 
 Add:
 
-| Field | Type | Purpose |
-|---|---|---|
-| `consumedAt` | nullable timestamptz | Exact successful consumption time |
+| Field                  | Type                          | Purpose                                     |
+| ---------------------- | ----------------------------- | ------------------------------------------- |
+| `consumedAt`           | nullable timestamptz          | Exact successful consumption time           |
 | `consumptionReference` | nullable varchar(180), unique | Stable Commerce reservation-group reference |
 
 The unique consumption reference prevents one reservation group from consuming multiple holds. The original `checkoutReference` remains the Commerce order reference and is immutable after hold creation.
@@ -61,30 +61,30 @@ The hold's terminal transition must be conditional on `status = ACTIVE` and `exp
 
 Create a Ticketing-owned `IssuedTicket` table with:
 
-| Field | Type | Purpose |
-|---|---|---|
-| `id` | UUID | Internal ticket identity and credential subject |
-| `publicReference` | unique varchar | Customer-facing, non-secret reference |
-| `eventId` | UUID FK | Event admission scope |
-| `ticketTypeId` | UUID FK | Source ticket type |
-| `holdId` | UUID FK | Consumed source hold |
-| `holdLineId` | UUID FK | Exact source line |
-| `holderUserId` | UUID FK | Initial ticket owner |
-| `commerceOrderReference` | varchar(160) | Opaque Commerce order ID |
-| `commerceReservationReference` | varchar(180) | Opaque reservation-group ID |
-| `commerceOrderItemReference` | varchar(180) | Opaque order-item ID |
-| `unitNumber` | positive integer | Stable unit index within the order item |
-| `ticketTypeVersion` | integer | Immutable source version |
-| `ticketNameSnapshot` | varchar(120) | Name at purchase |
-| `ticketDescriptionSnapshot` | nullable varchar(2000) | Description at purchase |
-| `admissionClassSnapshot` | nullable varchar(120) | Admission class at purchase |
-| `benefitsSnapshot` | JSON | Benefits at purchase |
-| `unitPriceMinor` | bigint | Immutable price in minor units |
-| `currency` | char(3) | Currency snapshot |
-| `credentialKeyVersion` | integer | Key version used to sign this ticket |
-| `status` | enum ACTIVE / REVOKED | Issued-ticket lifecycle |
-| `issuedAt` | timestamptz | Issuance time |
-| `revokedAt`, `revocationReason` | nullable | Audited revocation state |
+| Field                           | Type                   | Purpose                                         |
+| ------------------------------- | ---------------------- | ----------------------------------------------- |
+| `id`                            | UUID                   | Internal ticket identity and credential subject |
+| `publicReference`               | unique varchar         | Customer-facing, non-secret reference           |
+| `eventId`                       | UUID FK                | Event admission scope                           |
+| `ticketTypeId`                  | UUID FK                | Source ticket type                              |
+| `holdId`                        | UUID FK                | Consumed source hold                            |
+| `holdLineId`                    | UUID FK                | Exact source line                               |
+| `holderUserId`                  | UUID FK                | Initial ticket owner                            |
+| `commerceOrderReference`        | varchar(160)           | Opaque Commerce order ID                        |
+| `commerceReservationReference`  | varchar(180)           | Opaque reservation-group ID                     |
+| `commerceOrderItemReference`    | varchar(180)           | Opaque order-item ID                            |
+| `unitNumber`                    | positive integer       | Stable unit index within the order item         |
+| `ticketTypeVersion`             | integer                | Immutable source version                        |
+| `ticketNameSnapshot`            | varchar(120)           | Name at purchase                                |
+| `ticketDescriptionSnapshot`     | nullable varchar(2000) | Description at purchase                         |
+| `admissionClassSnapshot`        | nullable varchar(120)  | Admission class at purchase                     |
+| `benefitsSnapshot`              | JSON                   | Benefits at purchase                            |
+| `unitPriceMinor`                | bigint                 | Immutable price in minor units                  |
+| `currency`                      | char(3)                | Currency snapshot                               |
+| `credentialKeyVersion`          | integer                | Key version used to sign this ticket            |
+| `status`                        | enum ACTIVE / REVOKED  | Issued-ticket lifecycle                         |
+| `issuedAt`                      | timestamptz            | Issuance time                                   |
+| `revokedAt`, `revocationReason` | nullable               | Audited revocation state                        |
 
 All relations remain inside Ticketing (Event, TicketType, TicketHold, TicketHoldLine and User). Commerce references are opaque strings with no cross-domain foreign keys.
 

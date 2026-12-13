@@ -16,25 +16,26 @@ Phase 1 deliberately excludes staffing and team management. Establishing provide
 
 ## 2. Locked product decisions
 
-| Area | Decision |
-|---|---|
-| Organizer/provider separation | One human login; independent Organizer and Provider domain entities, ownership and authorization. Organizer status never grants Provider access. |
-| Same natural person | A person may separately own an organizer account and a provider business/account, but the identities and permissions remain independent. |
-| Provider ownership | A provider is independently owned by an individual or a business. The exact business representative and multi-owner rules remain design decisions. |
-| Organization relationships | A provider may serve multiple organizer organizations through explicit service relationships. No ownership or permission inheritance. |
-| Subscription owner | The Vybe provider entity owns its subscription and entitlement scope. |
-| Category approval | Approval is provider/category-specific and independent of subscription tier. |
-| Free tier | A provider may operate every category for which it is approved, within Free-tier basic limits. |
-| Shared allowances | Managed locations and active offerings use provider-wide allowances, not a separate allowance per category. |
-| Confirmed bookings | No monthly cap on confirmed customer bookings at any tier. |
-| Staffing | Excluded from Phase 1: no staff accounts, invitations, team roles, staff allowances, or team management. |
-| Inventory | Retain category-specific inventory models. Do not collapse quantity, time-slot, exclusive-resource, and room-night supply into one generic model. |
+| Area                          | Decision                                                                                                                                           |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Organizer/provider separation | One human login; independent Organizer and Provider domain entities, ownership and authorization. Organizer status never grants Provider access.   |
+| Same natural person           | A person may separately own an organizer account and a provider business/account, but the identities and permissions remain independent.           |
+| Provider ownership            | A provider is independently owned by an individual or a business. The exact business representative and multi-owner rules remain design decisions. |
+| Organization relationships    | A provider may serve multiple organizer organizations through explicit service relationships. No ownership or permission inheritance.              |
+| Subscription owner            | The Vybe provider entity owns its subscription and entitlement scope.                                                                              |
+| Category approval             | Approval is provider/category-specific and independent of subscription tier.                                                                       |
+| Free tier                     | A provider may operate every category for which it is approved, within Free-tier basic limits.                                                     |
+| Shared allowances             | Managed locations and active offerings use provider-wide allowances, not a separate allowance per category.                                        |
+| Confirmed bookings            | No monthly cap on confirmed customer bookings at any tier.                                                                                         |
+| Staffing                      | Excluded from Phase 1: no staff accounts, invitations, team roles, staff allowances, or team management.                                           |
+| Inventory                     | Retain category-specific inventory models. Do not collapse quantity, time-slot, exclusive-resource, and room-night supply into one generic model.  |
 
 ## 3. Domain boundaries
 
 ### 3.1 Organizer domain
 
 The organizer domain remains responsible for:
+
 - Organizer account and organization identity.
 - Organizer approval and organization membership.
 - Event ownership and event permissions.
@@ -46,6 +47,7 @@ Organizer approval does not authorize Vybe provider operations. Organizer subscr
 ### 3.2 Vybe provider domain
 
 The Vybe provider domain is responsible for:
+
 - Independent provider identity and ownership.
 - Provider account access for the accountable owner.
 - Provider verification and compliance evidence.
@@ -61,6 +63,7 @@ A provider's category approval, provider subscription, and operational inventory
 A provider may fulfil services for multiple organizers. Represent this as a bounded service relationship or engagement, not as provider ownership by an organizer.
 
 The relationship may eventually record:
+
 - Provider and organizer organization identifiers.
 - Service scope and category.
 - Event or location scope where relevant.
@@ -69,6 +72,7 @@ The relationship may eventually record:
 - Commercial terms or references, if a later contract domain requires them.
 
 It must not:
+
 - Transfer provider ownership.
 - Grant organizer members access to provider inventory or account settings.
 - Grant provider users organizer event-management permissions.
@@ -82,6 +86,7 @@ Detailed contract, enquiry, and acceptance workflows are outside this identity d
 ### 4.1 Provider principal
 
 A provider must have an independent provider identity. Its owner may be:
+
 - An individual acting as an independent provider; or
 - A business entity acting as the provider.
 
@@ -112,6 +117,7 @@ Phase 1 supports two provider owner types:
 2. **Business-owned provider:** the legal business entity is the provider owner. One verified natural person is recorded as its sole accountable representative for the Vybe provider account.
 
 For a business-owned provider:
+
 - The business remains the legal/commercial owner; the representative is not personally substituted as the provider owner.
 - The representative must provide identity verification and evidence that they are authorized to act for the business. Evidence requirements must be jurisdiction-aware and proportionate; accepted evidence and review rules belong in the verification policy.
 - Only the designated representative can control the provider account in Phase 1.
@@ -131,13 +137,13 @@ The lifecycle should distinguish provider identity status, category approval sta
 
 ### 5.1 Proposed provider lifecycle
 
-| State | Meaning | Permitted behavior |
-|---|---|---|
-| DRAFT | Registration started but not submitted | Owner may complete registration; no public provider activity. |
-| SUBMITTED | Provider identity/ownership application submitted | Review and evidence requests; no category operations until separately approved. |
-| ACTIVE | Provider identity accepted and account operational | May manage approved categories subject to subscription entitlements and operational readiness. |
-| SUSPENDED | Provider-level restriction imposed | Block prohibited new activity; preserve records and existing customer commitments for controlled resolution. |
-| CLOSED | Provider has been closed through an authorized process | No new activity; retain records according to legal, audit, and retention requirements. |
+| State     | Meaning                                                | Permitted behavior                                                                                           |
+| --------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| DRAFT     | Registration started but not submitted                 | Owner may complete registration; no public provider activity.                                                |
+| SUBMITTED | Provider identity/ownership application submitted      | Review and evidence requests; no category operations until separately approved.                              |
+| ACTIVE    | Provider identity accepted and account operational     | May manage approved categories subject to subscription entitlements and operational readiness.               |
+| SUSPENDED | Provider-level restriction imposed                     | Block prohibited new activity; preserve records and existing customer commitments for controlled resolution. |
+| CLOSED    | Provider has been closed through an authorized process | No new activity; retain records according to legal, audit, and retention requirements.                       |
 
 This is a proposed lifecycle, not a finalized status enum. Rejection, resubmission, appeal, and reinstatement transitions must be specified before implementation.
 
@@ -171,12 +177,14 @@ A subscription lapse or downgrade must not delete provider records, inventory hi
 ## 6. Suspension, closure, and customer commitments
 
 Suspension must be scoped and reasoned:
+
 - **Provider-level suspension:** blocks new activity across the provider where required by a platform, identity, fraud, or safety decision.
 - **Category-level suspension:** blocks new activity only in the affected category.
 - **Subscription restriction:** limits new capacity-consuming actions according to commercial policy; it is not a compliance suspension.
 - **Offering/inventory pause:** controls a specific offering or supply source and must not be confused with provider suspension.
 
 For all suspension types:
+
 - Preserve historical records, evidence, audit trails, and booking provenance.
 - Do not silently cancel confirmed customer bookings.
 - Maintain a controlled path to resolve, fulfil, or cancel existing commitments under approved booking policies.
@@ -188,6 +196,7 @@ Closure must be explicit and auditable. It must not cascade-delete bookings, fin
 ## 7. Phase 1 scope — staffing excluded
 
 The following are explicitly out of scope:
+
 - Staff/member accounts under a provider.
 - Staff invitations and acceptance flows.
 - Manager, operator, or staff role taxonomies.
@@ -205,6 +214,7 @@ Staffing can be reconsidered after provider identity, ownership, subscription li
 The current backend contains substantial organization-scoped provider applications, approvals, offering management, and inventory operations. The target product model is provider-owned. This is a real domain-boundary migration, not a rename of organization IDs.
 
 Migration principles:
+
 1. Introduce the independent provider identity before changing ownership references.
 2. Inventory every organization-scoped provider application, category approval, offering, location, inventory record, reservation, evidence asset, audit event, and outbox event.
 3. Establish a verified mapping from existing records to provider identities. Do not assume one provider per organization or infer a provider from an organizer membership.
@@ -220,7 +230,7 @@ Do not implement numeric subscription limits against the old organization owners
 
 ## 9. Proposed dependency graph
 
-~~~mermaid
+```mermaid
 flowchart TD
   A[Provider identity and owner model] --> B[Account separation and authentication context]
   A --> C[Provider lifecycle and verification]
@@ -233,7 +243,7 @@ flowchart TD
   G --> J[Provider operational activation]
   I --> J
   J --> K[Frontend provider workspace integration]
-~~~
+```
 
 The migration mapping and provider identity must be resolved before subscription limits are implemented. Category approval and subscription activation remain independent dependencies.
 
@@ -255,6 +265,7 @@ These are implementation and operational policy gates; they do not reopen the Ph
 ## 11. Phase 1 acceptance criteria
 
 The design is ready to move toward implementation only when:
+
 - Provider identity and owner types are unambiguous.
 - Organizer and provider authentication/authorization contexts are separate and tested.
 - No organizer role or organization membership grants provider ownership or provider permissions.

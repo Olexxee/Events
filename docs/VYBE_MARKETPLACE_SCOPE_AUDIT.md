@@ -14,16 +14,16 @@ The category expansion is a product-scope decision. It does **not** mean all cat
 
 ## 2. Catalogue taxonomy
 
-| Category | Example offers | Likely inventory semantics | Fulfilment |
-|---|---|---|---|
-| Dining and food | Restaurant meals, chef experiences, tasting menus, catering packages | Quantity/stock for pre-orders; capacity sessions or exclusive resources for reservations | Table service, pickup, delivery or event service |
-| Non-alcoholic beverages | Water, soft drinks, juices, mocktails, drink bundles | Quantity/stock; sometimes event-allocated pools | On-site service, pickup, delivery or table service |
-| Alcoholic beverages | Beer, wine, spirits, cocktails, bottle packages | Quantity/stock or pre-allocated package inventory | Licensed on-premise service, controlled pickup/delivery where lawful |
-| Nightlife and VIP | VIP tables, lounges, cabanas, bottle-service packages, club experiences | Exclusive resource, capacity session, or a package combining a resource and quantity items | Time-bounded venue access and provider service |
-| Accommodation | Hotels, serviced apartments, short stays, room categories | Dedicated room-category and per-night allocation model | Multi-night stay and provider-assigned physical room |
-| Wellness and personal care | Spa treatments, massage, grooming, beauty services | Time-slot/capacity session or exclusive practitioner/resource | Appointment-based service |
-| Recreation and activities | Tours, boat trips, games, classes, excursions, rentals | Capacity session, exclusive resource, or quantity pool depending on offer | Scheduled or duration-based experience |
-| Event experiences | After-parties, backstage experiences, hosted dining, curated packages | Often a bundle of distinct source commitments; never assume one inventory mode | Event-linked fulfilment with explicit schedule and access rules |
+| Category                   | Example offers                                                          | Likely inventory semantics                                                                 | Fulfilment                                                           |
+| -------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Dining and food            | Restaurant meals, chef experiences, tasting menus, catering packages    | Quantity/stock for pre-orders; capacity sessions or exclusive resources for reservations   | Table service, pickup, delivery or event service                     |
+| Non-alcoholic beverages    | Water, soft drinks, juices, mocktails, drink bundles                    | Quantity/stock; sometimes event-allocated pools                                            | On-site service, pickup, delivery or table service                   |
+| Alcoholic beverages        | Beer, wine, spirits, cocktails, bottle packages                         | Quantity/stock or pre-allocated package inventory                                          | Licensed on-premise service, controlled pickup/delivery where lawful |
+| Nightlife and VIP          | VIP tables, lounges, cabanas, bottle-service packages, club experiences | Exclusive resource, capacity session, or a package combining a resource and quantity items | Time-bounded venue access and provider service                       |
+| Accommodation              | Hotels, serviced apartments, short stays, room categories               | Dedicated room-category and per-night allocation model                                     | Multi-night stay and provider-assigned physical room                 |
+| Wellness and personal care | Spa treatments, massage, grooming, beauty services                      | Time-slot/capacity session or exclusive practitioner/resource                              | Appointment-based service                                            |
+| Recreation and activities  | Tours, boat trips, games, classes, excursions, rentals                  | Capacity session, exclusive resource, or quantity pool depending on offer                  | Scheduled or duration-based experience                               |
+| Event experiences          | After-parties, backstage experiences, hosted dining, curated packages   | Often a bundle of distinct source commitments; never assume one inventory mode             | Event-linked fulfilment with explicit schedule and access rules      |
 
 Do not encode these examples as an exhaustive enum of every sellable item. Use a controlled category/subcategory taxonomy with versioned configuration and category-specific validation. Providers should not create arbitrary top-level categories.
 
@@ -36,6 +36,7 @@ These are separate concepts and must not be collapsed into one category field.
 - **Fulfilment:** how the provider delivers the offer, such as on-site service, table service, appointment, pickup, delivery, admission or overnight stay.
 
 Examples:
+
 - A bottle package may contain a quantity of beverage items **and** reserve a VIP table. It is a composite offer, not just a quantity-pool item.
 - A restaurant meal pre-order is not the same as reserving a table. The first consumes item stock; the second reserves time/capacity.
 - A spa treatment consumes a practitioner/time slot; it is not a generic quantity pool.
@@ -45,6 +46,7 @@ Examples:
 ## 4. Inventory model fit and gaps
 
 Existing Vybe primitives provide a useful starting point:
+
 - Quantity-pool holds.
 - Capacity-session/time-slot holds.
 - Exclusive-resource holds.
@@ -53,6 +55,7 @@ Existing Vybe primitives provide a useful starting point:
 However, do not assume these primitives already implement retail stock management.
 
 Before food and beverage pre-orders are enabled, verify or design:
+
 1. Stock-on-hand and available-to-sell semantics, including committed, held, damaged, expired and adjusted quantities where relevant.
 2. Variant/unit modelling (e.g. size, serving, bottle volume, pack size) without using free-form JSON as the source of inventory truth.
 3. Atomic decrement and release across concurrent orders; idempotent stock adjustments with actor, reason and audit history.
@@ -66,6 +69,7 @@ The existing quantity-pool hold can only be reused for these cases after its sem
 ## 5. Composite offers and bundles
 
 A package may span multiple inventory owners or inventory modes. Model its components explicitly:
+
 - Component offering/version reference.
 - Required quantity or resource commitment.
 - Whether the component is mandatory or optional.
@@ -93,6 +97,7 @@ Private provider evidence must use a restricted evidence-storage/access contract
 ## 7. Shared offering contract requirements
 
 Every published offering should resolve to a stable immutable version and provide, at minimum:
+
 - Controlled category and subcategory.
 - Provider organization, approved location and applicable operating jurisdiction.
 - Offer type: single item, service, reservation, stay or package.
@@ -108,14 +113,14 @@ Category-specific schemas should validate the fields relevant to each category. 
 
 ## 8. Staged activation recommendation
 
-| Stage | Scope | Activation gate |
-|---|---|---|
-| 1 | Existing supported time-slot and exclusive-resource experiences | Provider operations, quote snapshot, trusted Commerce conversion and customer booking journey |
-| 2 | Quantity-based food and non-alcoholic beverage pre-orders | Proven stock semantics, variants, order cut-offs, fulfilment modes and food-safety disclosures |
-| 3 | Nightlife/VIP and explicit drink packages | Composite reservation design, venue rules, provider evidence and age/eligibility enforcement |
-| 4 | Wellness and recreation services | Practitioner/resource qualification, schedule and category policy contracts |
-| 5 | Accommodation stays | Dedicated stay-booking conversion, multi-night commitment and cancellation design |
-| Separate gated activation | Alcoholic beverages | Jurisdiction-specific legal review, provider licensing, age verification and controlled fulfilment |
+| Stage                     | Scope                                                           | Activation gate                                                                                    |
+| ------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 1                         | Existing supported time-slot and exclusive-resource experiences | Provider operations, quote snapshot, trusted Commerce conversion and customer booking journey      |
+| 2                         | Quantity-based food and non-alcoholic beverage pre-orders       | Proven stock semantics, variants, order cut-offs, fulfilment modes and food-safety disclosures     |
+| 3                         | Nightlife/VIP and explicit drink packages                       | Composite reservation design, venue rules, provider evidence and age/eligibility enforcement       |
+| 4                         | Wellness and recreation services                                | Practitioner/resource qualification, schedule and category policy contracts                        |
+| 5                         | Accommodation stays                                             | Dedicated stay-booking conversion, multi-night commitment and cancellation design                  |
+| Separate gated activation | Alcoholic beverages                                             | Jurisdiction-specific legal review, provider licensing, age verification and controlled fulfilment |
 
 These stages are a recommended dependency order, not a commitment to launch all categories or to activate them on fixed dates. Alcohol is deliberately separately gated; it must not inherit unrestricted behaviour from ordinary catalogue items.
 
@@ -151,6 +156,7 @@ Provider/customer operations + notifications
 ```
 
 Parallel work:
+
 - Provider evidence, organization-scoped inventory reads and safe lifecycle operations.
 - Category-specific publish-readiness and event-association semantics.
 - Customer booking history/detail/cancellation UI after trusted booking APIs exist.
@@ -161,6 +167,7 @@ Payments remains last. No payment provider, wallet, refund execution, commission
 ## 10. Decisions and non-goals
 
 **Confirmed direction**
+
 - Vybe covers food, beverages, nightlife, accommodation, wellness, recreation and other bookable experiences/services.
 - Offers may be standalone or event-associated.
 - Providers own their inventory and fulfilment; Commerce coordinates cross-domain orders.
@@ -168,6 +175,7 @@ Payments remains last. No payment provider, wallet, refund execution, commission
 - Payments remains deferred.
 
 **Still requiring product/engineering decisions**
+
 - Whether food/drink stock is managed as provider-wide, location-level or event-allocated inventory.
 - Which fulfilment modes are supported in the first food/beverage slice.
 - Whether a package is a first-class composite offering or a Commerce-only bundle assembled from existing offers.
@@ -176,6 +184,7 @@ Payments remains last. No payment provider, wallet, refund execution, commission
 - Which non-accommodation categories are in the first staged customer release.
 
 **Explicit non-goals**
+
 - Do not build a generic e-commerce inventory engine by replacing existing category-specific Vybe inventory.
 - Do not treat every offer as a bookable appointment.
 - Do not assume quantity-pool holds are a complete retail stock ledger.

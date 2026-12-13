@@ -10,14 +10,14 @@ The shared email service is used by identity verification, password reset and ev
 
 For SMTP, configure:
 
-| Variable | Meaning |
-|---|---|
-| `SMTP_HOST` | SMTP server hostname |
-| `SMTP_PORT` | Port; normally 587 for STARTTLS or 465 for implicit TLS |
-| `SMTP_SECURE` | `false` for 587, `true` for 465 |
-| `SMTP_USER` | Optional SMTP username; must be paired with password |
-| `SMTP_PASSWORD` | Optional SMTP password |
-| `EMAIL_FROM` | Verified sender identity |
+| Variable        | Meaning                                                 |
+| --------------- | ------------------------------------------------------- |
+| `SMTP_HOST`     | SMTP server hostname                                    |
+| `SMTP_PORT`     | Port; normally 587 for STARTTLS or 465 for implicit TLS |
+| `SMTP_SECURE`   | `false` for 587, `true` for 465                         |
+| `SMTP_USER`     | Optional SMTP username; must be paired with password    |
+| `SMTP_PASSWORD` | Optional SMTP password                                  |
+| `EMAIL_FROM`    | Verified sender identity                                |
 
 Use a sender address/domain authorized by the email provider. The application does not invent SMTP credentials or silently claim a message was sent.
 

@@ -55,22 +55,23 @@ Authenticated User
 
 ### Audited code paths
 
-| Concern | Current implementation | Required change |
-|---|---|---|
-| Submission contract | `vybe-provider.validators.ts` requires `organizationId` for single and grouped applications | Discriminated owner context; support Provider Entity independently |
-| Request handling | `vybe-provider.controller.ts` forwards `organizationId` | Resolve owner context from authenticated User and typed entity |
-| Service layer | `vybe-provider.service.ts` passes Organization-scoped inputs through | Expose owner-neutral contracts; no authorization in controller |
-| Submission DB workflow | `vybe-provider.db.ts::submitProviderApplications` checks Organization OWNER/ADMIN | Check exact legacy Organization authority OR Provider Entity controller |
-| Duplicate detection | Existing open application query scopes by Organization + category | Scope by the selected ownership root + category; enforce concurrency in DB |
-| Profile creation | Approval upserts profile by unique `organizationId` | Resolve/create profile by Provider Entity for new path; retain Organization path for legacy |
-| Reviewer conflict | `assertIndependentOrganizationReviewer` rejects current and historical Organization members | Conflict check against the Provider Entity controller/applicant relationship; retain platform review permission |
-| Additional evidence | Organization authority and Organization-owned private media required | Current Provider Entity controller + Provider Entity-owned private assets |
-| Applicant evidence download | Organization ID is required and checked | Resolve application owner from DB; do not trust caller-supplied owner ID |
-| Provider reads | Organization-scoped profile reads | Provider Entity authorization, migrated in a separate operational cutover |
-| Media ownership | `MediaAsset.organizationId` is required | Add typed Provider Entity ownership without weakening legacy Organization ownership |
-| Showcase | Attachments currently support Event, Offering and Organization | Separate Provider Showcase attachment and explicit publication consent; not part of private evidence |
+| Concern                     | Current implementation                                                                      | Required change                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Submission contract         | `vybe-provider.validators.ts` requires `organizationId` for single and grouped applications | Discriminated owner context; support Provider Entity independently                                              |
+| Request handling            | `vybe-provider.controller.ts` forwards `organizationId`                                     | Resolve owner context from authenticated User and typed entity                                                  |
+| Service layer               | `vybe-provider.service.ts` passes Organization-scoped inputs through                        | Expose owner-neutral contracts; no authorization in controller                                                  |
+| Submission DB workflow      | `vybe-provider.db.ts::submitProviderApplications` checks Organization OWNER/ADMIN           | Check exact legacy Organization authority OR Provider Entity controller                                         |
+| Duplicate detection         | Existing open application query scopes by Organization + category                           | Scope by the selected ownership root + category; enforce concurrency in DB                                      |
+| Profile creation            | Approval upserts profile by unique `organizationId`                                         | Resolve/create profile by Provider Entity for new path; retain Organization path for legacy                     |
+| Reviewer conflict           | `assertIndependentOrganizationReviewer` rejects current and historical Organization members | Conflict check against the Provider Entity controller/applicant relationship; retain platform review permission |
+| Additional evidence         | Organization authority and Organization-owned private media required                        | Current Provider Entity controller + Provider Entity-owned private assets                                       |
+| Applicant evidence download | Organization ID is required and checked                                                     | Resolve application owner from DB; do not trust caller-supplied owner ID                                        |
+| Provider reads              | Organization-scoped profile reads                                                           | Provider Entity authorization, migrated in a separate operational cutover                                       |
+| Media ownership             | `MediaAsset.organizationId` is required                                                     | Add typed Provider Entity ownership without weakening legacy Organization ownership                             |
+| Showcase                    | Attachments currently support Event, Offering and Organization                              | Separate Provider Showcase attachment and explicit publication consent; not part of private evidence            |
 
 Relevant files inspected:
+
 - `src/modules/vybe-provider/vybe-provider.validators.ts`
 - `src/modules/vybe-provider/vybe-provider.controller.ts`
 - `src/modules/vybe-provider/vybe-provider.service.ts`
@@ -88,6 +89,7 @@ Relevant files inspected:
 The review route requires `platform:vybe:providers:review`. The database workflow then invokes `assertIndependentOrganizationReviewer`, which rejects any current or historical Organization membership.
 
 For Provider Entity applications:
+
 - Keep platform review permission mandatory.
 - Keep self-review rejection mandatory.
 - Replace Organization-membership conflict with a Provider Entity conflict rule.
@@ -108,6 +110,7 @@ For a business-owned entity, only the designated representative is the Phase 1 c
 Current `assertPrivateEvidenceAssets` verifies Organization ownership, active uploader membership, private access scope, clean scan state, supported resource type/format, active User and single-use attachment.
 
 The Provider Entity equivalent must preserve all applicable controls:
+
 - asset is scoped to the exact Provider Entity;
 - uploader is its current accountable controller at upload/attachment time;
 - owner User is active;
@@ -135,6 +138,7 @@ Keep `applicantUserId` as the human submitter and immutable historical actor. Ap
 ### 4.2 Profile ownership
 
 During expansion, `VybeProviderProfile` must support exactly one root:
+
 - legacy Organization; OR
 - Provider Entity.
 
@@ -170,6 +174,7 @@ Use expand -> dual-read/write -> verify -> cutover -> contract. Do not combine a
 ### Phase B — Shared authorization contracts
 
 Introduce explicit reusable contracts:
+
 - resolve current Provider Entity controller from authenticated User;
 - assert Provider Entity controller authority;
 - assert reviewer is not the entity controller;
@@ -208,6 +213,7 @@ All helpers must accept a transaction client where called inside transactions. D
 ### Phase F — Contract and retirement
 
 Only after data reconciliation, route migration, frontend migration and telemetry prove no legacy dependencies:
+
 - remove deprecated Organization ownership from Provider Profile, Application and MediaAsset;
 - remove Organization-scoped provider endpoints;
 - remove obsolete Organization-specific reviewer and evidence helpers;
@@ -220,6 +226,7 @@ No destructive contract migration is authorized by this audit.
 The current Provider Entity status enum is `DRAFT | SUBMITTED | ACTIVE | SUSPENDED | CLOSED`; the application enum separately includes `SUBMITTED | UNDER_REVIEW | NEEDS_INFORMATION | APPROVED | REJECTED | WITHDRAWN`.
 
 Recommended invariants:
+
 - Application rejection does not automatically close or delete the Provider Entity.
 - A rejected application remains immutable history; a resubmission is a new application, not a rewrite of the rejected record.
 - `NEEDS_INFORMATION` permits evidence/answer submission by the current controller only.
@@ -242,31 +249,31 @@ Before implementation, define exact resubmission eligibility/cooldown, appeal wi
 
 ## 8. Regression and acceptance matrix
 
-| Scenario | Expected result |
-|---|---|
-| Individual User creates Provider Entity | Allowed without Organization |
-| Different User attempts to create/control that individual entity | Forbidden |
-| Business representative creates business Provider Entity | Allowed without Organization |
-| Non-representative attempts business application | Forbidden |
-| Same User owns one individual entity and represents multiple businesses | Allowed, subject to entity review |
-| Second non-closed individual entity for same User | Rejected by DB constraint |
-| Same Provider Entity submits same category while open | Rejected, including concurrent requests |
-| Grouped application requests 1–3 distinct categories | Allowed; independent review preserved |
-| Applicant has no Organizer Organization | Provider Entity application still succeeds |
-| Organization owner tries to control unrelated Provider Entity | Forbidden |
-| Applicant attempts self-review | Forbidden |
-| Provider Entity controller attempts review | Forbidden |
-| Platform reviewer without review permission | Forbidden |
-| Reviewer has unrelated Organizer membership | Not automatically conflicted |
-| Evidence from another Provider Entity | Rejected |
-| Evidence from an Organization asset | Rejected for Provider Entity application |
-| Unscanned/infected/public/wrong-purpose evidence | Rejected |
-| Evidence re-used across applications | Rejected |
-| Applicant downloads another entity's evidence | Forbidden |
-| Existing Organization application/profile | Continues to work during compatibility period |
-| New Provider approval | Creates/uses Provider Entity-rooted profile |
-| Rejected application resubmission | New application; old review history preserved |
-| Entity suspension/closure | Explicit transition; no history deletion |
+| Scenario                                                                | Expected result                               |
+| ----------------------------------------------------------------------- | --------------------------------------------- |
+| Individual User creates Provider Entity                                 | Allowed without Organization                  |
+| Different User attempts to create/control that individual entity        | Forbidden                                     |
+| Business representative creates business Provider Entity                | Allowed without Organization                  |
+| Non-representative attempts business application                        | Forbidden                                     |
+| Same User owns one individual entity and represents multiple businesses | Allowed, subject to entity review             |
+| Second non-closed individual entity for same User                       | Rejected by DB constraint                     |
+| Same Provider Entity submits same category while open                   | Rejected, including concurrent requests       |
+| Grouped application requests 1–3 distinct categories                    | Allowed; independent review preserved         |
+| Applicant has no Organizer Organization                                 | Provider Entity application still succeeds    |
+| Organization owner tries to control unrelated Provider Entity           | Forbidden                                     |
+| Applicant attempts self-review                                          | Forbidden                                     |
+| Provider Entity controller attempts review                              | Forbidden                                     |
+| Platform reviewer without review permission                             | Forbidden                                     |
+| Reviewer has unrelated Organizer membership                             | Not automatically conflicted                  |
+| Evidence from another Provider Entity                                   | Rejected                                      |
+| Evidence from an Organization asset                                     | Rejected for Provider Entity application      |
+| Unscanned/infected/public/wrong-purpose evidence                        | Rejected                                      |
+| Evidence re-used across applications                                    | Rejected                                      |
+| Applicant downloads another entity's evidence                           | Forbidden                                     |
+| Existing Organization application/profile                               | Continues to work during compatibility period |
+| New Provider approval                                                   | Creates/uses Provider Entity-rooted profile   |
+| Rejected application resubmission                                       | New application; old review history preserved |
+| Entity suspension/closure                                               | Explicit transition; no history deletion      |
 
 ## 9. PR sequencing and exit criteria
 

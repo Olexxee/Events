@@ -11,7 +11,9 @@ if (staged.status !== 0) exit(staged.status ?? 1);
 
 const files = staged.stdout
   .split("\0")
-  .filter((file) => /\.(?:cjs|css|html|js|json|md|mjs|ts|tsx|yml|yaml)$/.test(file));
+  .filter((file) =>
+    /\.(?:cjs|css|html|js|json|md|mjs|ts|tsx|yml|yaml)$/.test(file)
+  );
 
 if (files.length === 0) exit(0);
 

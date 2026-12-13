@@ -181,12 +181,14 @@ Commerce-owned records remain Checkout, Order, OrderItem, and pricing snapshots.
 Exact routes may be adjusted to existing API conventions during implementation. Proposed capabilities:
 
 Organizer:
+
 - Create/update/archive ticket types and ticket type versions.
 - Configure capacity and sales windows with validation against held/issued quantities.
 - View ticket inventory summary and sales/issuance reports.
 - Assign/revoke event staff check-in permissions.
 
 Attendee:
+
 - List ticket types available to the current user after event visibility/access checks.
 - Create/update/release a checkout hold through Commerce orchestration.
 - List own tickets and ticket details.
@@ -195,11 +197,13 @@ Attendee:
 - Request cancellation/refund through the platform refund workflow; Ticketing does not approve money movement.
 
 Admission staff:
+
 - Validate/scan a credential for a specific event.
 - View scan outcome and minimal ticket display data.
 - No access to payment instruments, unrelated order items, or full attendee account details.
 
 Internal service contracts:
+
 - reserveInventory, consumeHold, releaseHold, issueTicketsForOrderItem, suspendOrRevokeTicket, validateCredentialAndCheckIn, transferTicket, redeemEntitlement.
 - All commands require idempotency keys or deterministic source-event identities.
 

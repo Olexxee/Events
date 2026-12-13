@@ -70,6 +70,7 @@ After login, the frontend may show the workspaces the user is entitled to access
 Selecting a workspace changes the UI context only. It must not mutate the user's role, issue a more privileged token, or trust a client-supplied owner ID.
 
 For every request, the backend must:
+
 1. Authenticate the user.
 2. Resolve the requested domain entity from a route/resource identifier.
 3. Verify the user's active ownership or explicit authority relationship to that entity.
@@ -141,6 +142,7 @@ A signed-in user may apply for a Provider Entity without first creating or joini
 The application must capture whether the provider is individual-owned or business-owned, the relevant owner identity, the accountable representative where applicable, and the selected service categories.
 
 Preserve the existing product decisions:
+
 - One grouped application may request one to three categories.
 - Category approval is independent per category.
 - Provider identity approval does not automatically approve every category.
@@ -152,6 +154,7 @@ Preserve the existing product decisions:
 ### 5.3 Provider operations
 
 The Provider Entity owns:
+
 - Applications and category approvals.
 - Offerings and immutable offering versions.
 - Fulfilment locations.
@@ -169,6 +172,7 @@ A Provider Entity may serve multiple Organizations. This is an explicit service 
 It may carry service scope, category, event/location context, status, effective dates and acceptance provenance. It must not transfer provider ownership, grant organizer workspace access, or merge subscriptions.
 
 A booking must preserve both:
+
 - The Provider Entity that owns and fulfils the service.
 - The Organization/event/engagement context associated with the transaction, where applicable.
 
@@ -196,16 +200,17 @@ A Brand subscription, if introduced, belongs to the Brand entity or its explicit
 
 Subscriptions attach to the domain entity receiving the product capability:
 
-| Product | Subscription/entitlement owner |
-|---|---|
-| Organizer | Organization |
-| Vybe | Provider Entity |
-| Brand | Brand entity, subject to final commercial design |
+| Product                                 | Subscription/entitlement owner                                           |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| Organizer                               | Organization                                                             |
+| Vybe                                    | Provider Entity                                                          |
+| Brand                                   | Brand entity, subject to final commercial design                         |
 | Personal organizer profile enhancements | Personal User profile or a separately approved payer/entitlement subject |
 
 A central billing account or payer may fund multiple subscriptions, but payment authority must not confer ownership, workspace access or domain permissions.
 
 Keep separate:
+
 - Domain ownership.
 - Billing payer.
 - Subscription contract.
@@ -224,10 +229,12 @@ The current `MediaAsset` model requires `organizationId`, which is incompatible 
 **Provider Showcase** is the customer-facing collection of provider photos, videos, portfolio links and examples of work. Use this name in onboarding, the provider workspace, discovery and platform copy.
 
 Approved copy direction:
+
 - Heading: **“Show us what you bring to the experience.”**
 - Supporting text: “Add photos, videos or links that show the services and experiences you offer. Help customers discover your style, understand your offerings and see what makes your business worth choosing.”
 
 Provider Showcase supports:
+
 - Provider profile galleries and cover images.
 - Relevant Vybe discovery and category listings.
 - Media associated with a specific service, product, venue, facility or experience.
@@ -238,6 +245,7 @@ The provider controls selection, ordering, captions and publication. Uploading i
 ### 8.2 Permissions and promotional use
 
 Keep three permissions distinct:
+
 1. **Profile and marketplace display:** explicit permission to display selected assets on the provider profile and relevant marketplace listings.
 2. **Platform promotion:** separate optional opt-in for the platform's official website, social channels, campaigns and promotional materials.
 3. **Third-party use:** no default right to share assets with advertisers, sponsors or unrelated third parties; obtain a separate explicit agreement.
@@ -257,6 +265,7 @@ They are never public profile content and never used for marketing. Restrict acc
 Before implementation, define an owner-scoped media contract supporting User, Organization, Provider Entity and Brand ownership without weakening access controls.
 
 Preserve:
+
 - Upload ownership checks and entity-scoped authorization.
 - File type/size limits, content inspection and malware scanning.
 - Moderation and publication status.
@@ -268,16 +277,16 @@ Public delivery must be explicit and must not expose draft, unpublished or restr
 
 ## 9. Required domain authorization matrix
 
-| Action/resource | User relationship required | Explicitly insufficient |
-|---|---|---|
-| Manage Organization | Its one active accountable organizer relationship | Being a Provider owner or Brand controller |
-| Manage personal organizer profile | Profile owner User | Organization membership alone |
-| Manage Provider Entity | Individual owner or designated business representative | Organizer membership or public Brand association |
-| Submit provider application | Authenticated User applying as owner/representative | Existing organizer approval |
-| Manage Brand | Explicit Brand control relationship | Owning an associated Organization/Provider without a Brand grant |
-| Manage event | Accountable organizer of event's Organization | Provider relationship |
-| Fulfil provider service | Provider authority plus relevant approval/readiness | Organizer role |
-| Pay subscription | Authorized payer mandate | Ownership or workspace permission |
+| Action/resource                   | User relationship required                             | Explicitly insufficient                                          |
+| --------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------- |
+| Manage Organization               | Its one active accountable organizer relationship      | Being a Provider owner or Brand controller                       |
+| Manage personal organizer profile | Profile owner User                                     | Organization membership alone                                    |
+| Manage Provider Entity            | Individual owner or designated business representative | Organizer membership or public Brand association                 |
+| Submit provider application       | Authenticated User applying as owner/representative    | Existing organizer approval                                      |
+| Manage Brand                      | Explicit Brand control relationship                    | Owning an associated Organization/Provider without a Brand grant |
+| Manage event                      | Accountable organizer of event's Organization          | Provider relationship                                            |
+| Fulfil provider service           | Provider authority plus relevant approval/readiness    | Organizer role                                                   |
+| Pay subscription                  | Authorized payer mandate                               | Ownership or workspace permission                                |
 
 Every matrix row requires service-level and integration-test enforcement.
 
@@ -313,6 +322,7 @@ Do not parallelize a dependent phase before its ownership and authorization cont
 ## 12. Acceptance criteria
 
 ### Human identity
+
 - Existing users retain their login and security records.
 - One person uses one login for all authorized product contexts.
 - No duplicate User is created for Organizer versus Provider activity.
@@ -320,12 +330,14 @@ Do not parallelize a dependent phase before its ownership and authorization cont
 - Domain suspension/revocation does not unintentionally disable unrelated domains.
 
 ### Organizer
+
 - Exactly one active accountable organizer user per Organization.
 - No second active admin/member can manage the Organization in Phase 1.
 - Personal organizer profile remains distinct from Organization profile.
 - One user cannot access another Organization by changing identifiers.
 
 ### Vybe
+
 - Provider application works without an Organizer Organization.
 - Individual and business ownership are distinct.
 - Business-owned provider has one designated accountable representative.
@@ -333,11 +345,13 @@ Do not parallelize a dependent phase before its ownership and authorization cont
 - Provider may serve multiple Organizations without transferring ownership.
 
 ### Brand
+
 - Brand has independent identity and explicit control relationships.
 - Brand association does not imply ownership or permission.
 - Brand profile and Organization profile remain distinct.
 
 ### Commercial and operational
+
 - Subscriptions attach to the correct domain entity.
 - Payer rights do not grant ownership or workspace access.
 - Media/evidence ownership and private access remain enforceable.
@@ -349,7 +363,6 @@ Do not parallelize a dependent phase before its ownership and authorization cont
 This document establishes the canonical product and domain-ownership direction. It does not authorize production migrations, schema changes, authentication changes or feature implementation.
 
 The next implementation PR must be narrowly scoped to the first topological dependency and include tests, migration safety, documentation and rollback/recovery considerations. Do not add the public Vybe application UI until the backend provider ownership and application contracts exist.
-
 
 ## 14. Code-level audit confirmation
 
@@ -366,10 +379,10 @@ The following implementation details were checked against the current backend `m
 
 These are code/schema findings, not a production data inspection. Production row counts still require read-only database access before the first migration.
 
-
 ## 15. Provider Entity technical transition design
 
 The detailed, code-aligned transition plan is maintained in [docs/VYBE_PROVIDER_ENTITY_OWNERSHIP_TRANSITION_DESIGN.md](VYBE_PROVIDER_ENTITY_OWNERSHIP_TRANSITION_DESIGN.md). It defines:
+
 - `VybeProviderEntity` as the independent ownership and authorization root.
 - `VybeProviderProfile` retained as a one-to-one operational/profile aggregate during migration, avoiding a risky mass rename of existing resource foreign keys.
 - Individual owner versus business entity with one accountable representative, enforced through typed columns and database constraints rather than an unconstrained polymorphic owner reference.

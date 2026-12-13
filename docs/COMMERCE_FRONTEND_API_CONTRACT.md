@@ -31,13 +31,20 @@ This document is the source of truth for the frontend integration. Do not infer 
 Call this before rendering any Commerce action. It is the server-owned feature gate; do not hardcode staged release availability in the frontend.
 
 Response:
+
 ```json
 {
   "success": true,
   "data": {
     "orderIntents": { "enabled": true, "domains": ["TICKETING"] },
-    "reservations": { "enabled": false, "reasonCode": "RESERVATION_SAGA_NOT_RELEASED" },
-    "fulfilment": { "enabled": false, "reasonCode": "DOMAIN_FULFILMENT_NOT_RELEASED" },
+    "reservations": {
+      "enabled": false,
+      "reasonCode": "RESERVATION_SAGA_NOT_RELEASED"
+    },
+    "fulfilment": {
+      "enabled": false,
+      "reasonCode": "DOMAIN_FULFILMENT_NOT_RELEASED"
+    },
     "payments": { "enabled": false, "reasonCode": "PAYMENTS_DEFERRED" }
   }
 }
@@ -50,11 +57,13 @@ The current release permits Ticketing order intents only. It does not yet permit
 `POST /api/v1/orders`
 
 Headers:
+
 - `Authorization: Bearer <access-token>`
 - `Content-Type: application/json`
 - `Idempotency-Key: <client-generated-key>`
 
 Request:
+
 ```json
 {
   "items": [
@@ -69,6 +78,7 @@ Request:
 ```
 
 Rules:
+
 - 1–20 lines per request.
 - Duplicate `ticketTypeId` values are rejected; send one line per ticket type.
 - Quantity must be a positive integer and satisfy the current Ticketing min/max order rules.
@@ -124,6 +134,7 @@ Success: `201 Created` for a new intent, or `200 OK` when an identical idempoten
 The example amounts and identifiers are illustrative. The implementation must return values resolved from the Ticketing service; it must not copy these examples.
 
 Errors:
+
 - `400 VALIDATION_ERROR`: malformed request or header.
 - `401 UNAUTHENTICATED`: missing/invalid session.
 - `403 EVENT_CHECKOUT_ACCESS_REQUIRED` or another Ticketing access error.
@@ -142,6 +153,7 @@ Errors:
 - Sort order is newest first, with a stable ID tie-breaker.
 
 Response:
+
 ```json
 {
   "success": true,
@@ -207,9 +219,7 @@ Amounts are decimal integer strings in the currency's minor unit. Never parse th
   "error": {
     "code": "VALIDATION_ERROR",
     "message": "Request validation failed",
-    "details": [
-      { "path": "body.items.0.quantity", "message": "..." }
-    ]
+    "details": [{ "path": "body.items.0.quantity", "message": "..." }]
   }
 }
 ```
