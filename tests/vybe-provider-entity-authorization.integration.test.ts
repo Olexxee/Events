@@ -197,28 +197,30 @@ describe.skipIf(!enabled)(
       const unrelatedUser = await createUser();
       const entity = await createIndividual(owner.id);
 
-      const [existing, missing] = await Promise.all([
-        prisma.$transaction((tx) =>
-          assertProviderEntityAuthority(tx, {
-            providerEntityId: entity.id,
-            userId: unrelatedUser.id,
-            allowedStatuses: operationalStatuses
-          })
-        ),
-        prisma.$transaction((tx) =>
-          assertProviderEntityAuthority(tx, {
-            providerEntityId: crypto.randomUUID(),
-            userId: unrelatedUser.id,
-            allowedStatuses: operationalStatuses
-          })
-        )
-      ]).then(
-        () => [null, null] as const,
-        (error: unknown) => [error, error] as const
-      );
+      async function attempt(providerEntityId: string) {
+        try {
+          await prisma.$transaction((tx) =>
+            assertProviderEntityAuthority(tx, {
+              providerEntityId,
+              userId: unrelatedUser.id,
+              allowedStatuses: operationalStatuses
+            })
+          );
+          return null;
+        } catch (error) {
+          return error;
+        }
+      }
 
-      expect(existing).toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
-      expect(missing).toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
+      const existingEntityError = await attempt(entity.id);
+      const missingEntityError = await attempt(crypto.randomUUID());
+
+      expect(existingEntityError).toMatchObject({
+        code: "PROVIDER_ENTITY_ACCESS_DENIED"
+      });
+      expect(missingEntityError).toMatchObject({
+        code: "PROVIDER_ENTITY_ACCESS_DENIED"
+      });
     });
   }
 );
