@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
@@ -144,7 +145,7 @@ export async function findOwnedMediaAsset(id: string, ownerUserId: string) {
     });
     if (!asset) return null;
     await assertOrganizationAuthority(tx, {
-      organizationId: asset.organizationId,
+      organizationId: requireOrganizationScope(asset.organizationId),
       userId: ownerUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
@@ -172,7 +173,7 @@ export async function activateMediaAsset(input: {
     });
     if (!current) return null;
     await assertOrganizationAuthority(tx, {
-      organizationId: current.organizationId,
+      organizationId: requireOrganizationScope(current.organizationId),
       userId: input.ownerUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
@@ -209,7 +210,7 @@ export async function activateMediaAsset(input: {
         resourceType: "media_asset",
         resourceId: input.id,
         metadata: {
-          organizationId: current.organizationId,
+          organizationId: requireOrganizationScope(current.organizationId),
           cloudinaryAssetId: input.cloudinaryAssetId,
           bytes: input.bytes,
           format: input.format
