@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
@@ -152,7 +153,7 @@ export async function replaceMediaAttachments(input: {
         );
       }
 
-      organizationId = offering.providerProfile.organizationId;
+      organizationId = requireOrganizationScope(offering.providerProfile.organizationId);
       offeringVersionId = offering.versions[0].id;
     } else {
       const organization = await tx.organization.findUnique({
