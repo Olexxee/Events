@@ -246,6 +246,7 @@ describe.skipIf(!enabled)(
         scanStatus: "CLEAN" as const,
         status: "ACTIVE" as const,
         publicId: `providers/${entity.id}/evidence/${crypto.randomUUID()}`,
+        cloudinaryAssetId: `cloudinary-${crypto.randomUUID()}`,
         secureUrl: null,
         format: "jpg",
         bytes: 1024,
