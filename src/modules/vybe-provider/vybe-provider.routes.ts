@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { vybeProviderEntityRouter } from "./vybe-provider-entity.routes.js";
 import { authenticateRequest } from "../identity/identity.authentication.js";
 import { requireAuthenticated } from "../../shared/middleware/authentication.js";
 import { requirePermission } from "../../shared/middleware/authorization.js";
@@ -111,3 +112,5 @@ vybeProviderRouter.get(
   validateRequest(providerEvidenceDownloadSchema),
   downloadVybeProviderEvidenceForReviewerController
 );
+
+vybeProviderRouter.use(vybeProviderEntityRouter);
