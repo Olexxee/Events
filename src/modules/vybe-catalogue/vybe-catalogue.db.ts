@@ -232,7 +232,9 @@ export async function updateOfferingDraft(input: {
     if (offering.status === "ARCHIVED")
       fail("VYBE_OFFERING_ARCHIVED", "Archived offerings cannot be edited");
     await assertOrganizationAuthority(tx, {
-      organizationId: requireOrganizationScope(offering.providerProfile.organizationId),
+      organizationId: requireOrganizationScope(
+        offering.providerProfile.organizationId
+      ),
       userId: input.actorUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
@@ -344,7 +346,9 @@ export async function publishOffering(input: {
     if (!offering)
       fail("VYBE_OFFERING_NOT_FOUND", "Offering was not found", 404);
     await assertOrganizationAuthority(tx, {
-      organizationId: requireOrganizationScope(offering.providerProfile.organizationId),
+      organizationId: requireOrganizationScope(
+        offering.providerProfile.organizationId
+      ),
       userId: input.actorUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
@@ -641,7 +645,11 @@ export async function listPublicOfferings(input: {
         item.version === offering.currentPublishedVersion &&
         item.status === "PUBLISHED"
     );
-    if (!version || !offering.providerProfile.organization || offering.providerProfile.organization.status !== "ACTIVE")
+    if (
+      !version ||
+      !offering.providerProfile.organization ||
+      offering.providerProfile.organization.status !== "ACTIVE"
+    )
       return [];
     if (
       !offering.providerProfile.approvals.some(

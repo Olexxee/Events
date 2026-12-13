@@ -593,7 +593,9 @@ export async function confirmVybeBookingFromHold(
           publicReference: bookingReference(),
           customerUserId: input.customerUserId,
           providerProfileId: offering.providerProfileId,
-          providerOrganizationId: requireOrganizationScope(offering.providerProfile.organizationId),
+          providerOrganizationId: requireOrganizationScope(
+            offering.providerProfile.organizationId
+          ),
           offeringId: offering.id,
           offeringVersion: hold.offeringVersion,
           sourceType: "QUANTITY_POOL",
@@ -777,7 +779,9 @@ export async function confirmVybeBookingFromHold(
           publicReference: bookingReference(),
           customerUserId: input.customerUserId,
           providerProfileId: offering.providerProfileId,
-          providerOrganizationId: requireOrganizationScope(offering.providerProfile.organizationId),
+          providerOrganizationId: requireOrganizationScope(
+            offering.providerProfile.organizationId
+          ),
           offeringId: offering.id,
           offeringVersion: hold.occurrence.offeringVersion,
           sourceType: "CAPACITY_SESSION",
@@ -887,7 +891,9 @@ export async function confirmVybeBookingFromHold(
         publicReference: bookingReference(),
         customerUserId: input.customerUserId,
         providerProfileId: offering.providerProfileId,
-        providerOrganizationId: requireOrganizationScope(offering.providerProfile.organizationId),
+        providerOrganizationId: requireOrganizationScope(
+          offering.providerProfile.organizationId
+        ),
         offeringId: offering.id,
         offeringVersion: hold.occurrence.offeringVersion,
         sourceType: "EXCLUSIVE_RESOURCE",

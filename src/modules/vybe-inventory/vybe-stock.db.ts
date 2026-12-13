@@ -108,7 +108,11 @@ export async function createVybeFulfilmentLocation(input: {
       }
     });
 
-    if (!profile || !profile.organization || profile.organization.status !== "ACTIVE") {
+    if (
+      !profile ||
+      !profile.organization ||
+      profile.organization.status !== "ACTIVE"
+    ) {
       fail(
         "VYBE_PROVIDER_PROFILE_REQUIRED",
         "An active Vybe provider profile is required",
@@ -358,7 +362,9 @@ export async function recordVybeStockMovement(input: {
         );
       }
 
-      const organizationId = requireOrganizationScope(variant.offering.providerProfile.organizationId);
+      const organizationId = requireOrganizationScope(
+        variant.offering.providerProfile.organizationId
+      );
       await assertOrganizationAuthority(tx, {
         organizationId,
         userId: input.actorUserId,

@@ -172,7 +172,9 @@ async function assertAccommodationCategoryAvailable(
   }
   const activeCapacityEvidence = await tx.vybeInventoryEvidence.findFirst({
     where: {
-      organizationId: requireOrganizationScope(category.providerProfile.organizationId),
+      organizationId: requireOrganizationScope(
+        category.providerProfile.organizationId
+      ),
       resourceType: "ACCOMMODATION_ROOM_CATEGORY",
       resourceId: category.id,
       evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY",
@@ -189,7 +191,10 @@ async function assertAccommodationCategoryAvailable(
     );
   }
 
-  if (!category.providerProfile.organization || category.providerProfile.organization.status !== "ACTIVE") {
+  if (
+    !category.providerProfile.organization ||
+    category.providerProfile.organization.status !== "ACTIVE"
+  ) {
     fail(
       "VYBE_PROVIDER_INACTIVE",
       "The accommodation provider is not active",

@@ -171,7 +171,9 @@ describe.skipIf(!enabled)(
         }
       });
 
-      await expect(prisma.vybeProviderProfile.create({ data: {} })).rejects.toThrow();
+      await expect(
+        prisma.vybeProviderProfile.create({ data: {} })
+      ).rejects.toThrow();
       await expect(
         prisma.vybeProviderProfile.create({
           data: { organizationId: organization.id, providerEntityId: entity.id }
@@ -193,7 +195,8 @@ describe.skipIf(!enabled)(
         applicantUserId: user.id,
         category: "DINING" as const,
         serviceDescription: "Food and dining services",
-        supplyAuthorityStatement: "I confirm authority to provide these services",
+        supplyAuthorityStatement:
+          "I confirm authority to provide these services",
         supplyAuthorityAttested: true,
         termsVersion: "provider-v1",
         termsAcceptedAt: new Date()
@@ -216,7 +219,11 @@ describe.skipIf(!enabled)(
       ).rejects.toThrow();
       await expect(
         prisma.vybeProviderApplication.create({
-          data: { ...applicationData, organizationId: organization.id, providerEntityId: entity.id }
+          data: {
+            ...applicationData,
+            organizationId: organization.id,
+            providerEntityId: entity.id
+          }
         })
       ).rejects.toThrow();
     });
@@ -239,7 +246,8 @@ describe.skipIf(!enabled)(
         scanStatus: "CLEAN" as const,
         status: "ACTIVE" as const,
         publicId: `providers/${entity.id}/evidence/${crypto.randomUUID()}`,
-        secureUrl: "https://res.cloudinary.com/test/image/upload/provider-evidence.jpg",
+        secureUrl:
+          "https://res.cloudinary.com/test/image/upload/provider-evidence.jpg",
         format: "jpg",
         bytes: 1024,
         expiresAt: new Date(Date.now() + 60 * 60 * 1000),
@@ -250,7 +258,11 @@ describe.skipIf(!enabled)(
         data: { ...assetData, organizationId: organization.id }
       });
       const entityAsset = await prisma.mediaAsset.create({
-        data: { ...assetData, providerEntityId: entity.id, publicId: `providers/${entity.id}/evidence/${crypto.randomUUID()}` }
+        data: {
+          ...assetData,
+          providerEntityId: entity.id,
+          publicId: `providers/${entity.id}/evidence/${crypto.randomUUID()}`
+        }
       });
 
       expect(legacyAsset.organizationId).toBe(organization.id);
@@ -260,7 +272,10 @@ describe.skipIf(!enabled)(
 
       await expect(
         prisma.mediaAsset.create({
-          data: { ...assetData, publicId: `providers/invalid/${crypto.randomUUID()}` }
+          data: {
+            ...assetData,
+            publicId: `providers/invalid/${crypto.randomUUID()}`
+          }
         })
       ).rejects.toThrow();
       await expect(

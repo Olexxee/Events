@@ -153,7 +153,9 @@ export async function replaceMediaAttachments(input: {
         );
       }
 
-      organizationId = requireOrganizationScope(offering.providerProfile.organizationId);
+      organizationId = requireOrganizationScope(
+        offering.providerProfile.organizationId
+      );
       offeringVersionId = offering.versions[0].id;
     } else {
       const organization = await tx.organization.findUnique({

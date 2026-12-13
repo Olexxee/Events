@@ -99,7 +99,9 @@ async function assertOfferingSetupAccess(
       404
     );
   }
-  const organizationId = requireOrganizationScope(initialOffering.providerProfile.organizationId);
+  const organizationId = requireOrganizationScope(
+    initialOffering.providerProfile.organizationId
+  );
   await assertOrganizationAuthority(tx, {
     organizationId,
     userId: actorUserId,
@@ -142,7 +144,10 @@ async function assertOfferingSetupAccess(
       404
     );
   }
-  if (!offering.providerProfile.organization || offering.providerProfile.organization.status !== "ACTIVE") {
+  if (
+    !offering.providerProfile.organization ||
+    offering.providerProfile.organization.status !== "ACTIVE"
+  ) {
     fail(
       "VYBE_PROVIDER_INACTIVE",
       "The provider organization is not active",
@@ -345,7 +350,9 @@ export async function createTimeSlotOccurrence(input: {
       include: { capacity: true, resourceGroup: true }
     });
     const evidence = await createVybeInventoryEvidence(tx, {
-      organizationId: requireOrganizationScope(offering.providerProfile.organizationId),
+      organizationId: requireOrganizationScope(
+        offering.providerProfile.organizationId
+      ),
       actorUserId: input.actorUserId,
       resourceType: "TIME_SLOT_OCCURRENCE",
       resourceId: occurrence.id,
@@ -399,7 +406,9 @@ export async function updateProviderTimeSlotOccurrence(input: {
       fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
     }
     if (
-      requireOrganizationScope(initial.offering.providerProfile.organizationId) !== input.organizationId
+      requireOrganizationScope(
+        initial.offering.providerProfile.organizationId
+      ) !== input.organizationId
     ) {
       fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
     }
@@ -635,7 +644,9 @@ export async function createTimeSlotResourceGroup(input: {
       }
     });
     const evidence = await createVybeInventoryEvidence(tx, {
-      organizationId: requireOrganizationScope(offering.providerProfile.organizationId),
+      organizationId: requireOrganizationScope(
+        offering.providerProfile.organizationId
+      ),
       actorUserId: input.actorUserId,
       resourceType: "TIME_SLOT_RESOURCE_GROUP",
       resourceId: group.id,
@@ -683,7 +694,9 @@ export async function createTimeSlotResource(input: {
         }
       });
       const evidence = await createVybeInventoryEvidence(tx, {
-        organizationId: requireOrganizationScope(offering.providerProfile.organizationId),
+        organizationId: requireOrganizationScope(
+          offering.providerProfile.organizationId
+        ),
         actorUserId: input.actorUserId,
         resourceType: "TIME_SLOT_RESOURCE",
         resourceId: resource.id,
@@ -743,7 +756,9 @@ export async function addTimeSlotResourceGroupMember(input: {
           404
         );
       await assertOrganizationAuthority(tx, {
-        organizationId: requireOrganizationScope(group.offering.providerProfile.organizationId),
+        organizationId: requireOrganizationScope(
+          group.offering.providerProfile.organizationId
+        ),
         userId: input.actorUserId,
         allowedRoles: ["OWNER", "ADMIN"]
       });
@@ -811,7 +826,9 @@ export async function addTimeSlotResourceGroupMember(input: {
         }
       });
       const evidence = await createVybeInventoryEvidence(tx, {
-        organizationId: requireOrganizationScope(group.offering.providerProfile.organizationId),
+        organizationId: requireOrganizationScope(
+          group.offering.providerProfile.organizationId
+        ),
         actorUserId: input.actorUserId,
         resourceType: "TIME_SLOT_RESOURCE_GROUP_MEMBER",
         resourceId: member.id,
@@ -972,7 +989,10 @@ export async function assertOfferingAvailabilityAccess(
       404
     );
   }
-  if (!offering.providerProfile.organization || offering.providerProfile.organization.status !== "ACTIVE") {
+  if (
+    !offering.providerProfile.organization ||
+    offering.providerProfile.organization.status !== "ACTIVE"
+  ) {
     fail("VYBE_PROVIDER_INACTIVE", "Provider is not active", 404);
   }
   const approval = offering.providerProfile.approvals.find(
