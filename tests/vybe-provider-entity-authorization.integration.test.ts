@@ -60,7 +60,7 @@ describe.skipIf(!enabled)(
       const authorized = await prisma.$transaction((tx) =>
         assertProviderEntityAuthority(tx, {
           providerEntityId: entity.id,
-          userId: owner.id,
+          principal: { subjectId: owner.id, subjectType: "user" },
           allowedStatuses: operationalStatuses
         })
       );
@@ -70,7 +70,7 @@ describe.skipIf(!enabled)(
         prisma.$transaction((tx) =>
           assertProviderEntityAuthority(tx, {
             providerEntityId: entity.id,
-            userId: unrelatedUser.id,
+            principal: { subjectId: unrelatedUser.id, subjectType: "user" },
             allowedStatuses: operationalStatuses
           })
         )
@@ -85,7 +85,7 @@ describe.skipIf(!enabled)(
       const authorized = await prisma.$transaction((tx) =>
         assertProviderEntityAuthority(tx, {
           providerEntityId: entity.id,
-          userId: representative.id,
+          principal: { subjectId: representative.id, subjectType: "user" },
           allowedStatuses: operationalStatuses
         })
       );
@@ -95,7 +95,7 @@ describe.skipIf(!enabled)(
         prisma.$transaction((tx) =>
           assertProviderEntityAuthority(tx, {
             providerEntityId: entity.id,
-            userId: unrelatedUser.id,
+            principal: { subjectId: unrelatedUser.id, subjectType: "user" },
             allowedStatuses: operationalStatuses
           })
         )
@@ -112,7 +112,7 @@ describe.skipIf(!enabled)(
           createdById: organizer.id,
           memberships: {
             create: {
-              userId: organizer.id,
+              principal: { subjectId: organizer.id, subjectType: "user" },
               role: "OWNER",
               status: "ACTIVE"
             }
@@ -126,7 +126,7 @@ describe.skipIf(!enabled)(
         prisma.$transaction((tx) =>
           assertProviderEntityAuthority(tx, {
             providerEntityId: entity.id,
-            userId: organizer.id,
+            principal: { subjectId: organizer.id, subjectType: "user" },
             allowedStatuses: operationalStatuses
           })
         )
@@ -142,7 +142,7 @@ describe.skipIf(!enabled)(
           createdById: user.id,
           memberships: {
             create: {
-              userId: user.id,
+              principal: { subjectId: user.id, subjectType: "user" },
               role: "OWNER",
               status: "ACTIVE"
             }
@@ -154,7 +154,7 @@ describe.skipIf(!enabled)(
       const authorized = await prisma.$transaction((tx) =>
         assertProviderEntityAuthority(tx, {
           providerEntityId: entity.id,
-          userId: user.id,
+          principal: { subjectId: user.id, subjectType: "user" },
           allowedStatuses: operationalStatuses
         })
       );
@@ -182,7 +182,7 @@ describe.skipIf(!enabled)(
           prisma.$transaction((tx) =>
             assertProviderEntityAuthority(tx, {
               providerEntityId: entity.id,
-              userId: owner.id,
+              principal: { subjectId: owner.id, subjectType: "user" },
               allowedStatuses: operationalStatuses
             })
           )
@@ -190,6 +190,21 @@ describe.skipIf(!enabled)(
           code: "PROVIDER_ENTITY_STATUS_RESTRICTED"
         });
       }
+    });
+
+    it("rejects service principals even when their subject ID matches an owner", async () => {
+      const owner = await createUser();
+      const entity = await createIndividual(owner.id);
+
+      await expect(
+        prisma.$transaction((tx) =>
+          assertProviderEntityAuthority(tx, {
+            providerEntityId: entity.id,
+            principal: { subjectId: owner.id, subjectType: "service" },
+            allowedStatuses: operationalStatuses
+          })
+        )
+      ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
     });
 
     it("does not reveal whether an entity exists to an unrelated caller", async () => {
@@ -202,7 +217,7 @@ describe.skipIf(!enabled)(
           await prisma.$transaction((tx) =>
             assertProviderEntityAuthority(tx, {
               providerEntityId,
-              userId: unrelatedUser.id,
+              principal: { subjectId: unrelatedUser.id, subjectType: "user" },
               allowedStatuses: operationalStatuses
             })
           );
