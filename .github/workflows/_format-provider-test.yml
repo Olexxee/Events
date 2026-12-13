@@ -21,3 +21,6 @@ jobs:
         run: |
           npx prettier --write tests/vybe-provider-entity-schema.integration.test.ts
           git diff -- tests/vybe-provider-entity-schema.integration.test.ts
+          echo '--- PRETTIER_FORMATTED_FILE_START ---'
+          cat tests/vybe-provider-entity-schema.integration.test.ts
+          echo '--- PRETTIER_FORMATTED_FILE_END ---'
