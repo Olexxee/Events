@@ -1,0 +1,23 @@
+name: Temporary provider test formatting
+on:
+  push:
+    branches:
+      - feat/vybe-provider-entity-schema-foundation
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
+      - name: Run repository Prettier and print exact diff
+        run: |
+          npx prettier --write tests/vybe-provider-entity-schema.integration.test.ts
+          git diff -- tests/vybe-provider-entity-schema.integration.test.ts
