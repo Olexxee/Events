@@ -246,8 +246,7 @@ describe.skipIf(!enabled)(
         scanStatus: "CLEAN" as const,
         status: "ACTIVE" as const,
         publicId: `providers/${entity.id}/evidence/${crypto.randomUUID()}`,
-        secureUrl:
-          "https://res.cloudinary.com/test/image/upload/provider-evidence.jpg",
+        secureUrl: null,
         format: "jpg",
         bytes: 1024,
         expiresAt: new Date(Date.now() + 60 * 60 * 1000),
