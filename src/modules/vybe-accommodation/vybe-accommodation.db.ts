@@ -471,7 +471,7 @@ export async function createAccommodationRoomCategory(input: {
       );
     }
     const providerProfileId = await assertProviderAuthority(tx, {
-      organizationId: requireOrganizationScope(property.providerProfile.organizationId)),
+      organizationId: requireOrganizationScope(property.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       location: property,
       requireActiveAccommodationApproval: true
@@ -564,7 +564,7 @@ export async function createAccommodationRoomCategory(input: {
       }
     });
     const evidence = await createVybeInventoryEvidence(tx, {
-      organizationId: requireOrganizationScope(property.providerProfile.organizationId)),
+      organizationId: requireOrganizationScope(property.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       resourceType: "ACCOMMODATION_ROOM_CATEGORY",
       resourceId: category.id,
@@ -616,7 +616,7 @@ export async function updateAccommodationPhysicalCapacity(input: {
       );
     }
     await assertProviderAuthority(tx, {
-      organizationId: requireOrganizationScope(category.providerProfile.organizationId)),
+      organizationId: requireOrganizationScope(category.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       location: category.property,
       requireActiveAccommodationApproval:
@@ -631,7 +631,7 @@ export async function updateAccommodationPhysicalCapacity(input: {
       }
     });
     const evidence = await createVybeInventoryEvidence(tx, {
-      organizationId: requireOrganizationScope(category.providerProfile.organizationId)),
+      organizationId: requireOrganizationScope(category.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       resourceType: "ACCOMMODATION_ROOM_CATEGORY",
       resourceId: category.id,
@@ -701,7 +701,7 @@ export async function createAccommodationAllocation(input: {
       );
     }
     await assertProviderAuthority(tx, {
-      organizationId: requireOrganizationScope(category.providerProfile.organizationId)),
+      organizationId: requireOrganizationScope(category.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       location: category.property,
       requireActiveAccommodationApproval: true
@@ -717,7 +717,7 @@ export async function createAccommodationAllocation(input: {
       category.physicalUnitCount === null ||
       !(await tx.vybeInventoryEvidence.findFirst({
         where: {
-          organizationId: requireOrganizationScope(category.providerProfile.organizationId)),
+          organizationId: requireOrganizationScope(category.providerProfile.organizationId),
           resourceType: "ACCOMMODATION_ROOM_CATEGORY",
           resourceId: category.id,
           evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY",
@@ -758,7 +758,7 @@ export async function createAccommodationAllocation(input: {
     });
 
     const evidence = await createVybeInventoryEvidence(tx, {
-      organizationId: requireOrganizationScope(category.providerProfile.organizationId)),
+      organizationId: requireOrganizationScope(category.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       resourceType: "ACCOMMODATION_ALLOCATION",
       resourceId: allocation.id,
@@ -856,7 +856,7 @@ export async function adjustAccommodationAllocationNight(input: {
     }
     await assertProviderAuthority(tx, {
       organizationId:
-        requireOrganizationScope(initial.requireOrganizationScope(allocation.roomCategory.providerProfile.organizationId))),
+        requireOrganizationScope(initial.allocation.roomCategory.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       location: initial.allocation.roomCategory.property,
       requireActiveAccommodationApproval: input.quantityDelta > 0
@@ -931,7 +931,7 @@ export async function adjustAccommodationAllocationNight(input: {
     });
     const evidence = await createVybeInventoryEvidence(tx, {
       organizationId:
-        requireOrganizationScope(initial.requireOrganizationScope(allocation.roomCategory.providerProfile.organizationId))),
+        requireOrganizationScope(initial.allocation.roomCategory.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       resourceType: "ACCOMMODATION_ADJUSTMENT",
       resourceId: adjustment.id,
@@ -990,7 +990,7 @@ export async function releaseAccommodationAllocation(input: {
       );
     }
     await assertProviderAuthority(tx, {
-      organizationId: requireOrganizationScope(allocation.roomCategory.providerProfile.organizationId)),
+      organizationId: requireOrganizationScope(allocation.roomCategory.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       location: allocation.roomCategory.property,
       requireActiveAccommodationApproval: false
@@ -1035,7 +1035,7 @@ export async function releaseAccommodationAllocation(input: {
       data: { status: "RELEASED", version: { increment: 1 } }
     });
     const evidence = await createVybeInventoryEvidence(tx, {
-      organizationId: requireOrganizationScope(allocation.roomCategory.providerProfile.organizationId)),
+      organizationId: requireOrganizationScope(allocation.roomCategory.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       resourceType: "ACCOMMODATION_ALLOCATION",
       resourceId: allocation.id,
