@@ -2,6 +2,7 @@ import type {
   Prisma,
   VybeProviderEntityStatus
 } from "@prisma/client";
+import type { AuthPrincipal } from "../../shared/security/auth.types.js";
 import { AppError } from "../../shared/errors/app-error.js";
 
 /**
@@ -10,28 +11,34 @@ import { AppError } from "../../shared/errors/app-error.js";
  * This deliberately does not inspect Organization memberships or platform
  * permissions. Callers must provide the statuses permitted for the operation;
  * entity ownership alone never overrides a suspended or closed state.
- *
- * The authenticated User ID must come from the trusted request principal.
  */
 export async function assertProviderEntityAuthority(
   tx: Prisma.TransactionClient,
   input: {
     providerEntityId: string;
-    userId: string;
+    principal: Pick<AuthPrincipal, "subjectId" | "subjectType">;
     allowedStatuses: readonly VybeProviderEntityStatus[];
   }
 ) {
+  if (input.principal.subjectType !== "user") {
+    throw new AppError(
+      "PROVIDER_ENTITY_ACCESS_DENIED",
+      "You do not have authority to access this Provider Entity",
+      404
+    );
+  }
+
   const entity = await tx.vybeProviderEntity.findFirst({
     where: {
       id: input.providerEntityId,
       OR: [
         {
           ownershipType: "INDIVIDUAL",
-          individualOwnerUserId: input.userId
+          individualOwnerUserId: input.principal.subjectId
         },
         {
           ownershipType: "BUSINESS",
-          representativeUserId: input.userId
+          representativeUserId: input.principal.subjectId
         }
       ]
     }
