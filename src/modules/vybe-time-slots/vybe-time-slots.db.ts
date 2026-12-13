@@ -399,7 +399,7 @@ export async function updateProviderTimeSlotOccurrence(input: {
       fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
     }
     if (
-      initial.requireOrganizationScope(offering.providerProfile.organizationId) !== input.organizationId
+      requireOrganizationScope(initial.offering.providerProfile.organizationId) !== input.organizationId
     ) {
       fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
     }
@@ -743,7 +743,7 @@ export async function addTimeSlotResourceGroupMember(input: {
           404
         );
       await assertOrganizationAuthority(tx, {
-        organizationId: group.requireOrganizationScope(offering.providerProfile.organizationId),
+        organizationId: requireOrganizationScope(group.offering.providerProfile.organizationId),
         userId: input.actorUserId,
         allowedRoles: ["OWNER", "ADMIN"]
       });
@@ -811,7 +811,7 @@ export async function addTimeSlotResourceGroupMember(input: {
         }
       });
       const evidence = await createVybeInventoryEvidence(tx, {
-        organizationId: group.requireOrganizationScope(offering.providerProfile.organizationId),
+        organizationId: requireOrganizationScope(group.offering.providerProfile.organizationId),
         actorUserId: input.actorUserId,
         resourceType: "TIME_SLOT_RESOURCE_GROUP_MEMBER",
         resourceId: member.id,
