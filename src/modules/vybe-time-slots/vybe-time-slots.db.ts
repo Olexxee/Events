@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -98,7 +99,7 @@ async function assertOfferingSetupAccess(
       404
     );
   }
-  const organizationId = initialOffering.providerProfile.organizationId;
+  const organizationId = requireOrganizationScope(initialOffering.providerProfile.organizationId);
   await assertOrganizationAuthority(tx, {
     organizationId,
     userId: actorUserId,
@@ -141,7 +142,7 @@ async function assertOfferingSetupAccess(
       404
     );
   }
-  if (offering.providerProfile.organization.status !== "ACTIVE") {
+  if (!offering.providerProfile.organization || offering.providerProfile.organization.status !== "ACTIVE") {
     fail(
       "VYBE_PROVIDER_INACTIVE",
       "The provider organization is not active",
@@ -344,7 +345,7 @@ export async function createTimeSlotOccurrence(input: {
       include: { capacity: true, resourceGroup: true }
     });
     const evidence = await createVybeInventoryEvidence(tx, {
-      organizationId: offering.providerProfile.organizationId,
+      organizationId: requireOrganizationScope(offering.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       resourceType: "TIME_SLOT_OCCURRENCE",
       resourceId: occurrence.id,
@@ -398,7 +399,7 @@ export async function updateProviderTimeSlotOccurrence(input: {
       fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
     }
     if (
-      initial.offering.providerProfile.organizationId !== input.organizationId
+      initial.requireOrganizationScope(offering.providerProfile.organizationId) !== input.organizationId
     ) {
       fail("VYBE_TIME_SLOT_NOT_FOUND", "Time slot was not found", 404);
     }
@@ -634,7 +635,7 @@ export async function createTimeSlotResourceGroup(input: {
       }
     });
     const evidence = await createVybeInventoryEvidence(tx, {
-      organizationId: offering.providerProfile.organizationId,
+      organizationId: requireOrganizationScope(offering.providerProfile.organizationId),
       actorUserId: input.actorUserId,
       resourceType: "TIME_SLOT_RESOURCE_GROUP",
       resourceId: group.id,
@@ -682,7 +683,7 @@ export async function createTimeSlotResource(input: {
         }
       });
       const evidence = await createVybeInventoryEvidence(tx, {
-        organizationId: offering.providerProfile.organizationId,
+        organizationId: requireOrganizationScope(offering.providerProfile.organizationId),
         actorUserId: input.actorUserId,
         resourceType: "TIME_SLOT_RESOURCE",
         resourceId: resource.id,
@@ -742,7 +743,7 @@ export async function addTimeSlotResourceGroupMember(input: {
           404
         );
       await assertOrganizationAuthority(tx, {
-        organizationId: group.offering.providerProfile.organizationId,
+        organizationId: group.requireOrganizationScope(offering.providerProfile.organizationId),
         userId: input.actorUserId,
         allowedRoles: ["OWNER", "ADMIN"]
       });
@@ -810,7 +811,7 @@ export async function addTimeSlotResourceGroupMember(input: {
         }
       });
       const evidence = await createVybeInventoryEvidence(tx, {
-        organizationId: group.offering.providerProfile.organizationId,
+        organizationId: group.requireOrganizationScope(offering.providerProfile.organizationId),
         actorUserId: input.actorUserId,
         resourceType: "TIME_SLOT_RESOURCE_GROUP_MEMBER",
         resourceId: member.id,
@@ -971,7 +972,7 @@ export async function assertOfferingAvailabilityAccess(
       404
     );
   }
-  if (offering.providerProfile.organization.status !== "ACTIVE") {
+  if (!offering.providerProfile.organization || offering.providerProfile.organization.status !== "ACTIVE") {
     fail("VYBE_PROVIDER_INACTIVE", "Provider is not active", 404);
   }
   const approval = offering.providerProfile.approvals.find(
@@ -1015,7 +1016,7 @@ export async function assertOfferingAvailabilityAccess(
     Prisma.sql`SELECT id FROM vybe_provider_approvals WHERE id = ${approval.id}::uuid AND status = 'ACTIVE' AND (expires_at IS NULL OR expires_at > now()) FOR SHARE`
   );
   const organizationLock = await tx.$queryRaw<Array<{ id: string }>>(
-    Prisma.sql`SELECT id FROM organizations WHERE id = ${offering.providerProfile.organization.id}::uuid AND status = 'ACTIVE' FOR SHARE`
+    Prisma.sql`SELECT id FROM organizations WHERE id = ${requireOrganizationScope(offering.providerProfile.organizationId)}::uuid AND status = 'ACTIVE' FOR SHARE`
   );
   const activationLock = await tx.$queryRaw<Array<{ category: string }>>(
     Prisma.sql`SELECT category FROM vybe_category_activations WHERE category = ${offering.category}::vybe_category AND is_active = true FOR SHARE`
