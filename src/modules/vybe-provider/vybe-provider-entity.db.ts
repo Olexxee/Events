@@ -1,9 +1,10 @@
 import type { VybeProviderEntityStatus } from "@prisma/client";
+import type { AuthPrincipal } from "../../shared/security/auth.types.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { assertProviderEntityAuthority } from "./vybe-provider-entity.authorization.js";
 
-type Principal = { subjectId: string; subjectType: string };
+type Principal = Pick<AuthPrincipal, "subjectId" | "subjectType">;
 
 const READABLE_STATUSES: VybeProviderEntityStatus[] = [
   "DRAFT",
@@ -42,10 +43,10 @@ export async function createProviderEntityDraft(input: {
         ...(input.ownershipType === "INDIVIDUAL"
           ? { individualOwnerUserId: input.principal.subjectId }
           : {
-              businessLegalName: input.businessLegalName,
-              businessJurisdiction: input.businessJurisdiction,
+              businessLegalName: input.businessLegalName ?? null,
+              businessJurisdiction: input.businessJurisdiction ?? null,
               businessRegistrationIdentifier:
-                input.businessRegistrationIdentifier,
+                input.businessRegistrationIdentifier ?? null,
               representativeUserId: input.principal.subjectId
             })
       }
