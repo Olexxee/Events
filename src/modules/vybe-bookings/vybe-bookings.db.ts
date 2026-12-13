@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import { isDeepStrictEqual } from "node:util";
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
@@ -592,7 +593,7 @@ export async function confirmVybeBookingFromHold(
           publicReference: bookingReference(),
           customerUserId: input.customerUserId,
           providerProfileId: offering.providerProfileId,
-          providerOrganizationId: offering.providerProfile.organizationId,
+          providerOrganizationId: requireOrganizationScope(offering.providerProfile.organizationId),
           offeringId: offering.id,
           offeringVersion: hold.offeringVersion,
           sourceType: "QUANTITY_POOL",
@@ -776,7 +777,7 @@ export async function confirmVybeBookingFromHold(
           publicReference: bookingReference(),
           customerUserId: input.customerUserId,
           providerProfileId: offering.providerProfileId,
-          providerOrganizationId: offering.providerProfile.organizationId,
+          providerOrganizationId: requireOrganizationScope(offering.providerProfile.organizationId),
           offeringId: offering.id,
           offeringVersion: hold.occurrence.offeringVersion,
           sourceType: "CAPACITY_SESSION",
@@ -886,7 +887,7 @@ export async function confirmVybeBookingFromHold(
         publicReference: bookingReference(),
         customerUserId: input.customerUserId,
         providerProfileId: offering.providerProfileId,
-        providerOrganizationId: offering.providerProfile.organizationId,
+        providerOrganizationId: requireOrganizationScope(offering.providerProfile.organizationId),
         offeringId: offering.id,
         offeringVersion: hold.occurrence.offeringVersion,
         sourceType: "EXCLUSIVE_RESOURCE",
