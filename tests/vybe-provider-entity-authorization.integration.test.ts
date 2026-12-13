@@ -112,7 +112,7 @@ describe.skipIf(!enabled)(
           createdById: organizer.id,
           memberships: {
             create: {
-              principal: { subjectId: organizer.id, subjectType: "user" },
+              userId: organizer.id,
               role: "OWNER",
               status: "ACTIVE"
             }
@@ -142,7 +142,7 @@ describe.skipIf(!enabled)(
           createdById: user.id,
           memberships: {
             create: {
-              principal: { subjectId: user.id, subjectType: "user" },
+              userId: user.id,
               role: "OWNER",
               status: "ACTIVE"
             }
