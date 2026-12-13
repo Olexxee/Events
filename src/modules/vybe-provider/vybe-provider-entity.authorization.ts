@@ -1,7 +1,4 @@
-import type {
-  Prisma,
-  VybeProviderEntityStatus
-} from "@prisma/client";
+import type { Prisma, VybeProviderEntityStatus } from "@prisma/client";
 import type { AuthPrincipal } from "../../shared/security/auth.types.js";
 import { AppError } from "../../shared/errors/app-error.js";
 
