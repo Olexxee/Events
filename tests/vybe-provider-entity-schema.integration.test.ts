@@ -118,9 +118,7 @@ describe.skipIf(!enabled)(
       }
     );
 
-    it(
-      "rejects mixed individual and business ownership columns",
-      async () => {
+    it("rejects mixed individual and business ownership columns", async () => {
         const user = await createUser();
         await expect(
           prisma.vybeProviderEntity.create({
