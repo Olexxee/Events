@@ -511,3 +511,42 @@ export async function respondToProviderEntityApplication(input: {
     return response;
   });
 }
+
+export async function listProviderEntityApplications(input: {
+  providerEntityId: string;
+  principal: Pick<AuthPrincipal, "subjectId" | "subjectType">;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const entity = await assertProviderEntityAuthority(tx, {
+      providerEntityId: input.providerEntityId,
+      principal: input.principal,
+      allowedStatuses: ["DRAFT", "SUBMITTED", "ACTIVE", "SUSPENDED", "CLOSED"]
+    });
+    return tx.vybeProviderApplication.findMany({
+      where: { providerEntityId: entity.id },
+      include: {
+        locations: true,
+        reviews: {
+          select: {
+            reviewerUserId: true,
+            action: true,
+            reason: true,
+            createdAt: true
+          },
+          orderBy: { createdAt: "asc" }
+        },
+        responses: {
+          select: {
+            id: true,
+            authorUserId: true,
+            message: true,
+            createdAt: true
+          },
+          orderBy: { createdAt: "asc" }
+        }
+      },
+      orderBy: [{ submittedAt: "desc" }, { id: "asc" }]
+    });
+  });
+}
