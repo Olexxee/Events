@@ -144,7 +144,7 @@ export const publicProviderPortfolioController: RequestHandler = async (
     }>(res).query;
     const portfolio = await db.listPublishedProviderPortfolio({
       providerEntityId: params.providerEntityId,
-      category: query.category
+      ...(query.category !== undefined ? { category: query.category } : {})
     });
     return successResponse(res, { portfolio });
   } catch (error) {
