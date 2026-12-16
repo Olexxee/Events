@@ -373,3 +373,114 @@ export async function reviewProviderEntityApplication(input: {
     });
   });
 }
+
+export async function respondToProviderEntityApplication(input: {
+  applicationId: string;
+  applicantUserId: string;
+  principal: Pick<AuthPrincipal, "subjectId" | "subjectType">;
+  message: string;
+}) {
+  const message = input.message.trim();
+  if (message.length < 20 || message.length > 3000) {
+    throw new AppError(
+      "VYBE_PROVIDER_APPLICATION_RESPONSE_INVALID",
+      "The response must contain between 20 and 3000 characters",
+      400
+    );
+  }
+
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const application = await tx.vybeProviderApplication.findUnique({
+      where: { id: input.applicationId },
+      select: {
+        id: true,
+        applicantUserId: true,
+        providerEntityId: true,
+        status: true
+      }
+    });
+    if (!application || !application.providerEntityId) {
+      throw new AppError(
+        "VYBE_PROVIDER_APPLICATION_NOT_FOUND",
+        "Provider Entity application was not found",
+        404
+      );
+    }
+    if (application.applicantUserId !== input.applicantUserId) {
+      throw new AppError(
+        "VYBE_PROVIDER_APPLICATION_FORBIDDEN",
+        "Only the applicant may respond to this Provider Entity application",
+        403
+      );
+    }
+    if (application.status !== "NEEDS_INFORMATION") {
+      throw new AppError(
+        "VYBE_PROVIDER_APPLICATION_RESPONSE_NOT_REQUESTED",
+        "A response can only be submitted after the review team requests information",
+        409
+      );
+    }
+
+    await assertActiveVerifiedAccount(tx, input.applicantUserId);
+    await assertProviderEntityAuthority(tx, {
+      providerEntityId: application.providerEntityId,
+      principal: input.principal,
+      allowedStatuses: ["SUBMITTED", "ACTIVE"]
+    });
+
+    const changed = await tx.vybeProviderApplication.updateMany({
+      where: {
+        id: application.id,
+        providerEntityId: application.providerEntityId,
+        applicantUserId: input.applicantUserId,
+        status: "NEEDS_INFORMATION"
+      },
+      data: { status: "SUBMITTED" }
+    });
+    if (changed.count !== 1) {
+      throw new AppError(
+        "VYBE_PROVIDER_APPLICATION_RESPONSE_CONFLICT",
+        "This application changed while the response was being submitted",
+        409
+      );
+    }
+
+    const response = await tx.vybeProviderApplicationResponse.create({
+      data: {
+        applicationId: application.id,
+        authorUserId: input.applicantUserId,
+        message
+      },
+      select: {
+        id: true,
+        applicationId: true,
+        authorUserId: true,
+        message: true,
+        createdAt: true
+      }
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: input.applicantUserId,
+        actorType: "user",
+        action: "vybe.provider_entity_application.response_submitted",
+        resourceType: "vybe_provider_application",
+        resourceId: application.id,
+        metadata: { providerEntityId: application.providerEntityId }
+      }
+    });
+    await enqueueOutboxMessage(tx, {
+      aggregateType: "vybe_provider_application",
+      aggregateId: application.id,
+      eventType: "vybe.provider_application.response_submitted.v1",
+      deduplicationKey: `vybe.provider_application:${application.id}:response:${response.id}`,
+      payload: {
+        applicationId: application.id,
+        providerEntityId: application.providerEntityId,
+        responseId: response.id
+      }
+    });
+    return response;
+  });
+}
