@@ -38,9 +38,8 @@ mediaRouter.post(
   uploadPrivateEvidenceController
 );
 
-
 mediaRouter.post(
-  "/media/provider-portfolio/upload",
+  "/vybe/provider-entities/:id/portfolio-media",
   authenticateRequest,
   requireAuthenticated,
   providerPortfolioUploadRateLimit,
