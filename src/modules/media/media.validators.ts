@@ -17,9 +17,13 @@ export const privateEvidenceUploadSchema = z.object({
   organizationId: uuid
 });
 
+export const providerPortfolioUploadParamsSchema = z.object({
+  params: z.object({ id: uuid }),
+  query: z.object({}),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
 
 export const providerPortfolioUploadSchema = z.object({
-  providerEntityId: uuid,
   category: z.preprocess(
     (value) => (value === "" ? undefined : value),
     z
