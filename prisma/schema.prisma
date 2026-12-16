@@ -286,6 +286,24 @@ enum VybeEvidenceStatus {
   @@map("vybe_evidence_status")
 }
 
+enum VybeProviderPortfolioModerationStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  WITHDRAWN
+
+  @@map("vybe_provider_portfolio_moderation_status")
+}
+
+enum VybeProviderPortfolioPublicationStatus {
+  UNPUBLISHED
+  PUBLISHED
+  UNPUBLISHED_BY_PROVIDER
+  TAKEN_DOWN
+
+  @@map("vybe_provider_portfolio_publication_status")
+}
+
 enum VybeOfferingStatus {
   DRAFT
   PUBLISHED
@@ -1015,6 +1033,7 @@ model VybeProviderEntity {
   profile                        VybeProviderProfile?
   applications                   VybeProviderApplication[]
   mediaAssets                    MediaAsset[]
+  portfolioMedia                 VybeProviderPortfolioMedia[]
 
   @@index([individualOwnerUserId, status], map: "vybe_provider_entities_individual_owner_status_idx")
   @@index([representativeUserId, status], map: "vybe_provider_entities_representative_status_idx")
@@ -1088,6 +1107,35 @@ model VybeProviderApplicationLocation {
   @@unique([applicationId, city, state, country], map: "vybe_provider_application_locations_scope_key")
   @@index([city, state, country], map: "vybe_provider_application_locations_geo_idx")
   @@map("vybe_provider_application_locations")
+}
+
+model VybeProviderPortfolioMedia {
+  id                         String                                  @id @default(uuid()) @db.Uuid
+  providerEntityId           String                                  @map("provider_entity_id") @db.Uuid
+  mediaAssetId               String                                  @unique @map("media_asset_id") @db.Uuid
+  category                   VybeCategory?
+  caption                    String?                                 @db.VarChar(500)
+  altText                    String?                                 @map("alt_text") @db.VarChar(250)
+  rightsAttestationVersion   String                                  @map("rights_attestation_version") @db.VarChar(40)
+  rightsAttestedByUserId     String                                  @map("rights_attested_by_user_id") @db.Uuid
+  rightsAttestedAt           DateTime                                @map("rights_attested_at") @db.Timestamptz(6)
+  moderationStatus           VybeProviderPortfolioModerationStatus   @default(PENDING_REVIEW) @map("moderation_status")
+  moderatedByUserId          String?                                 @map("moderated_by_user_id") @db.Uuid
+  moderatedAt                DateTime?                               @map("moderated_at") @db.Timestamptz(6)
+  moderationReason           String?                                 @map("moderation_reason") @db.VarChar(1000)
+  publicationStatus          VybeProviderPortfolioPublicationStatus  @default(UNPUBLISHED) @map("publication_status")
+  publishedAt                DateTime?                               @map("published_at") @db.Timestamptz(6)
+  unpublishedAt              DateTime?                               @map("unpublished_at") @db.Timestamptz(6)
+  createdAt                  DateTime                                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime                                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  providerEntity             VybeProviderEntity                      @relation(fields: [providerEntityId], references: [id], onDelete: Restrict)
+  mediaAsset                 MediaAsset                              @relation(fields: [mediaAssetId, providerEntityId], references: [id, providerEntityId], onDelete: Restrict)
+  rightsAttestedBy           User                                    @relation("VybePortfolioMediaRightsAttestor", fields: [rightsAttestedByUserId], references: [id], onDelete: Restrict)
+  moderator                  User?                                   @relation("VybePortfolioMediaModerator", fields: [moderatedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([providerEntityId, moderationStatus, createdAt], map: "vybe_provider_portfolio_entity_moderation_created_idx")
+  @@index([providerEntityId, publicationStatus, category, createdAt], map: "vybe_provider_portfolio_entity_publication_category_idx")
+  @@map("vybe_provider_portfolio_media")
 }
 
 model VybeProviderEvidence {
@@ -1907,9 +1955,11 @@ model MediaAsset {
   attachments      MediaAttachment[]
   vybeEvidence     VybeProviderEvidence?
   vybeInventoryEvidence VybeInventoryEvidence?
+  vybeProviderPortfolioMedia VybeProviderPortfolioMedia?
 
   @@index([organizationId, status, createdAt])
   @@index([providerEntityId, status, createdAt], map: "media_assets_provider_entity_status_created_idx")
+  @@unique([id, providerEntityId], map: "media_assets_id_provider_entity_id_key")
   @@index([ownerUserId, status, createdAt])
   @@map("media_assets")
 }
