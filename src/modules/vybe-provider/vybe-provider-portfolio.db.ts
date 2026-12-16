@@ -331,8 +331,16 @@ export async function moderateProviderPortfolioMedia(input: {
     }
 
     const now = new Date();
-    const updated = await tx.vybeProviderPortfolioMedia.update({
-      where: { id: item.id },
+    const updatedCount = await tx.vybeProviderPortfolioMedia.updateMany({
+      where: {
+        id: item.id,
+        ...(input.decision === "TAKE_DOWN"
+          ? {
+              moderationStatus: "APPROVED",
+              publicationStatus: "PUBLISHED"
+            }
+          : { moderationStatus: "PENDING_REVIEW" })
+      },
       data: {
         moderationStatus,
         publicationStatus,
@@ -341,6 +349,16 @@ export async function moderateProviderPortfolioMedia(input: {
         moderationReason: input.reason ?? null,
         ...(input.decision === "TAKE_DOWN" ? { unpublishedAt: now } : {})
       }
+    });
+    if (updatedCount.count !== 1) {
+      throw new AppError(
+        "PROVIDER_PORTFOLIO_MEDIA_REVIEW_CONFLICT",
+        "This portfolio image changed while the review decision was being saved",
+        409
+      );
+    }
+    const updated = await tx.vybeProviderPortfolioMedia.findUniqueOrThrow({
+      where: { id: item.id }
     });
     await tx.auditLog.create({
       data: {
