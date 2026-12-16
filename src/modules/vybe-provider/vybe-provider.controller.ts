@@ -301,3 +301,69 @@ export const downloadVybeProviderEvidenceForReviewerController: RequestHandler =
       return next(error);
     }
   };
+
+type SubmitProviderEntityApplicationBody = {
+  categories: {
+    category: ProviderCategory;
+    serviceDescription: string;
+    supplyAuthorityStatement: string;
+    locations: { city: string; state: string; country: string }[];
+  }[];
+  supplyAuthorityAttested: true;
+  termsAccepted: true;
+};
+
+export const submitProviderEntityApplicationController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { id } = getValidatedRequest<ApplicationIdParams>(res).params;
+    const input = getValidatedRequest<{
+      body: SubmitProviderEntityApplicationBody;
+    }>(res).body;
+    const submission = await applyToBecomeVybeProviderEntity({
+      ...input,
+      providerEntityId: id,
+      applicantUserId: auth.subjectId,
+      principal: {
+        subjectId: auth.subjectId,
+        subjectType: auth.subjectType
+      }
+    });
+    return successResponse(res, submission, 201);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+type ReviewProviderEntityApplicationBody = {
+  decision: "UNDER_REVIEW" | "NEEDS_INFORMATION" | "APPROVED" | "REJECTED";
+  reason: string;
+  conditions?: string[];
+  expiresAt?: string;
+};
+
+export const reviewProviderEntityApplicationController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { id } = getValidatedRequest<ApplicationIdParams>(res).params;
+    const input = getValidatedRequest<{
+      body: ReviewProviderEntityApplicationBody;
+    }>(res).body;
+    const application = await decideVybeProviderEntityApplication({
+      applicationId: id,
+      reviewerUserId: auth.subjectId,
+      ...input
+    });
+    return successResponse(res, { application });
+  } catch (error) {
+    return next(error);
+  }
+};
