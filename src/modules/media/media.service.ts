@@ -345,6 +345,14 @@ export async function uploadProviderPortfolioMedia(input: {
   rightsAttested: true;
   file: Express.Multer.File;
 }) {
+  if (input.rightsAttested !== true) {
+    throw new AppError(
+      "PROVIDER_PORTFOLIO_RIGHTS_ATTESTATION_REQUIRED",
+      "You must confirm that you have permission to submit and authorize use of this image",
+      400
+    );
+  }
+
   const detected = detectMediaFormat(input.file.buffer);
   if (
     !detected ||
