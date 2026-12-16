@@ -6,6 +6,7 @@ import {
 } from "../src/infrastructure/database/prisma.js";
 import {
   reviewProviderEntityApplication,
+  respondToProviderEntityApplication,
   submitProviderEntityApplications
 } from "../src/modules/vybe-provider/vybe-provider-entity-application.db.js";
 
@@ -180,6 +181,63 @@ describe.skipIf(!enabled)(
           select: { status: true }
         })
       ).toEqual({ status: "ACTIVE" });
+    });
+
+    it("accepts an applicant response only after information is requested and returns the application to the review queue", async () => {
+      const owner = await createUser();
+      const reviewer = await createUser();
+      const entity = await createEntity(owner.id);
+      const { applications } = await submit(owner.id, entity.id);
+      const application = applications[0];
+      if (!application) throw new Error("Expected an application");
+
+      await expect(
+        respondToProviderEntityApplication({
+          applicationId: application.id,
+          applicantUserId: owner.id,
+          principal: { subjectId: owner.id, subjectType: "user" },
+          message: "This response should be rejected because no information was requested."
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_PROVIDER_APPLICATION_RESPONSE_NOT_REQUESTED"
+      });
+
+      await reviewProviderEntityApplication({
+        applicationId: application.id,
+        reviewerUserId: reviewer.id,
+        decision: "NEEDS_INFORMATION",
+        reason: "Please clarify the service capacity and operational arrangements."
+      });
+
+      const response = await respondToProviderEntityApplication({
+        applicationId: application.id,
+        applicantUserId: owner.id,
+        principal: { subjectId: owner.id, subjectType: "user" },
+        message: "We can serve up to 120 guests and provide dedicated event-day operations."
+      });
+      expect(response).toMatchObject({
+        applicationId: application.id,
+        authorUserId: owner.id
+      });
+      expect(
+        await prisma.vybeProviderApplication.findUniqueOrThrow({
+          where: { id: application.id },
+          select: { status: true }
+        })
+      ).toEqual({ status: "SUBMITTED" });
+      expect(
+        await prisma.vybeProviderApplicationResponse.findMany({
+          where: { applicationId: application.id }
+        })
+      ).toHaveLength(1);
+      expect(
+        await prisma.outboxMessage.findFirst({
+          where: {
+            aggregateId: application.id,
+            eventType: "vybe.provider_application.response_submitted.v1"
+          }
+        })
+      ).not.toBeNull();
     });
 
     it("does not downgrade an ACTIVE entity when another category is approved", async () => {
