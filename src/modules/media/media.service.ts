@@ -442,9 +442,9 @@ export async function uploadProviderPortfolioMedia(input: {
       bytes,
       width,
       height,
-      category: input.category,
-      caption: input.caption,
-      altText: input.altText,
+      ...(input.category !== undefined ? { category: input.category } : {}),
+      ...(input.caption !== undefined ? { caption: input.caption } : {}),
+      ...(input.altText !== undefined ? { altText: input.altText } : {}),
       rightsAttestationVersion:
         PROVIDER_PORTFOLIO_RIGHTS_ATTESTATION_VERSION
     });
