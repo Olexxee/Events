@@ -551,6 +551,7 @@ model User {
   vybeIndividualProviderEntities      VybeProviderEntity[]                     @relation("VybeProviderIndividualOwner")
   vybeRepresentedBusinessEntities     VybeProviderEntity[]                     @relation("VybeProviderBusinessRepresentative")
   vybeProviderReviews                 VybeProviderReview[]
+  vybeProviderApplicationResponses    VybeProviderApplicationResponse[]
   vybeEvidenceReviewed                VybeProviderEvidence[]                  @relation("VybeEvidenceReviewer")
   vybeProviderPortfolioRightsAttestations VybeProviderPortfolioMedia[]         @relation("VybePortfolioMediaRightsAttestor")
   vybeProviderPortfolioModerations       VybeProviderPortfolioMedia[]           @relation("VybePortfolioMediaModerator")
@@ -1085,6 +1086,7 @@ model VybeProviderApplication {
   locations                VybeProviderApplicationLocation[]
   evidence                 VybeProviderEvidence[]
   reviews                  VybeProviderReview[]
+  responses                VybeProviderApplicationResponse[]
   approval                 VybeProviderApproval?
 
   @@index([applicationGroupId, category], map: "vybe_provider_applications_group_category_idx")
@@ -1172,6 +1174,20 @@ model VybeProviderReview {
   @@index([applicationId, createdAt], map: "vybe_provider_reviews_application_created_idx")
   @@index([reviewerUserId, createdAt], map: "vybe_provider_reviews_reviewer_created_idx")
   @@map("vybe_provider_reviews")
+}
+
+model VybeProviderApplicationResponse {
+  id            String                  @id @default(uuid()) @db.Uuid
+  applicationId String                  @map("application_id") @db.Uuid
+  authorUserId  String                  @map("author_user_id") @db.Uuid
+  message       String                  @db.VarChar(3000)
+  createdAt     DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  application   VybeProviderApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  author        User                    @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt], map: "vybe_provider_application_responses_application_created_idx")
+  @@index([authorUserId, createdAt], map: "vybe_provider_application_responses_author_created_idx")
+  @@map("vybe_provider_application_responses")
 }
 
 model VybeProviderApproval {
