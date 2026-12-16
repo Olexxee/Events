@@ -1,3 +1,4 @@
+import type { VybeCategory } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
@@ -339,7 +340,7 @@ export async function streamPrivateMediaAsset(
 export async function uploadProviderPortfolioMedia(input: {
   providerEntityId: string;
   ownerUserId: string;
-  category?: import("@prisma/client").VybeCategory;
+  category?: VybeCategory;
   caption?: string;
   altText?: string;
   rightsAttested: true;
