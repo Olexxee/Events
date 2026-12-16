@@ -510,7 +510,14 @@ export async function getPublishedProviderPortfolioMediaForDelivery(
       }
     }
   });
-  if (!item || !item.providerEntity.profile) return null;
+  if (
+    !item ||
+    !item.providerEntity.profile ||
+    item.mediaAsset.resourceType !== "IMAGE" ||
+    !item.mediaAsset.format
+  ) {
+    return null;
+  }
   const categories = item.providerEntity.profile.approvals.map(
     (approval) => approval.category
   );
