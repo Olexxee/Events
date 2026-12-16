@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma, VybeCategory, VybeProviderApplicationStatus } from "@prisma/client";
+import type { AuthPrincipal } from "../../shared/security/auth.types.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -23,7 +24,7 @@ type CategorySubmission = {
 export async function submitProviderEntityApplications(input: {
   providerEntityId: string;
   applicantUserId: string;
-  principal: { subjectId: string; subjectType: string };
+  principal: Pick<AuthPrincipal, "subjectId" | "subjectType">;
   categories: CategorySubmission[];
   supplyAuthorityAttested: true;
   termsAccepted: true;
@@ -122,7 +123,7 @@ export async function submitProviderEntityApplications(input: {
           }
         });
 
-        const audit = await tx.auditLog.create({
+        await tx.auditLog.create({
           data: {
             actorId: input.applicantUserId,
             actorType: "user",
@@ -137,7 +138,6 @@ export async function submitProviderEntityApplications(input: {
             }
           }
         });
-        void audit;
 
         await enqueueOutboxMessage(tx, {
           aggregateType: "vybe_provider_application",
