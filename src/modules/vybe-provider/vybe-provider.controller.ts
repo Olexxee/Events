@@ -6,7 +6,10 @@ import { streamPrivateMediaAsset } from "../media/media.service.js";
 import {
   applyToBecomeVybeProvider,
   applyToBecomeVybeProviders,
+  applyToBecomeVybeProviderEntity,
   decideVybeProviderApplication,
+  decideVybeProviderEntityApplication,
+  respondToVybeProviderEntityApplication,
   getMyVybeProviderApplications,
   getOrganizationVybeProviderApplications,
   getOrganizationVybeProviderApprovals,
