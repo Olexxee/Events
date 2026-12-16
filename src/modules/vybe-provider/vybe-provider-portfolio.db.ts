@@ -523,5 +523,11 @@ export async function getPublishedProviderPortfolioMediaForDelivery(
   );
   if (item.category !== null && !categories.includes(item.category)) return null;
   if (item.category === null && categories.length === 0) return null;
-  return item.mediaAsset;
+  return {
+    id: item.mediaAsset.id,
+    publicId: item.mediaAsset.publicId,
+    resourceType: "IMAGE" as const,
+    format: item.mediaAsset.format,
+    bytes: item.mediaAsset.bytes
+  };
 }
