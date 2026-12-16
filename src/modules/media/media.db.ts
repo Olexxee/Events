@@ -1,8 +1,10 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma, VybeCategory } from "@prisma/client";
 import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
+import { assertProviderEntityAuthority } from "../vybe-provider/vybe-provider-entity.authorization.js";
+import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
 
 export async function assertPrivateEvidenceAssets(
   tx: Prisma.TransactionClient,
@@ -263,5 +265,141 @@ export async function markMediaAssetScanInfected(
       status: "PENDING_UPLOAD"
     },
     data: { scanStatus: "INFECTED", status: "REJECTED" }
+  });
+}
+
+
+export async function createPendingProviderPortfolioAsset(input: {
+  id: string;
+  providerEntityId: string;
+  ownerUserId: string;
+  publicId: string;
+  expiresAt: Date;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertActiveVerifiedAccount(tx, input.ownerUserId);
+    await assertProviderEntityAuthority(tx, {
+      providerEntityId: input.providerEntityId,
+      principal: { subjectId: input.ownerUserId, subjectType: "user" },
+      allowedStatuses: ["DRAFT", "SUBMITTED", "ACTIVE"]
+    });
+    return tx.mediaAsset.create({
+      data: {
+        id: input.id,
+        organizationId: null,
+        providerEntityId: input.providerEntityId,
+        ownerUserId: input.ownerUserId,
+        resourceType: "IMAGE",
+        purpose: "VYBE_PROVIDER_PORTFOLIO",
+        accessScope: "PUBLIC_MEDIA",
+        scanStatus: "PENDING",
+        status: "PENDING_UPLOAD",
+        publicId: input.publicId,
+        expiresAt: input.expiresAt
+      }
+    });
+  });
+}
+
+export async function activateProviderPortfolioMediaAsset(input: {
+  id: string;
+  providerEntityId: string;
+  ownerUserId: string;
+  cloudinaryAssetId: string;
+  format: string;
+  bytes: number;
+  width: number;
+  height: number;
+  category?: VybeCategory;
+  caption?: string;
+  altText?: string;
+  rightsAttestationVersion: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertActiveVerifiedAccount(tx, input.ownerUserId);
+    await assertProviderEntityAuthority(tx, {
+      providerEntityId: input.providerEntityId,
+      principal: { subjectId: input.ownerUserId, subjectType: "user" },
+      allowedStatuses: ["DRAFT", "SUBMITTED", "ACTIVE"]
+    });
+
+    const updated = await tx.mediaAsset.updateMany({
+      where: {
+        id: input.id,
+        providerEntityId: input.providerEntityId,
+        ownerUserId: input.ownerUserId,
+        organizationId: null,
+        purpose: "VYBE_PROVIDER_PORTFOLIO",
+        resourceType: "IMAGE",
+        accessScope: "PUBLIC_MEDIA",
+        status: "PENDING_UPLOAD",
+        scanStatus: "PENDING"
+      },
+      data: {
+        status: "ACTIVE",
+        scanStatus: "CLEAN",
+        cloudinaryAssetId: input.cloudinaryAssetId,
+        secureUrl: null,
+        format: input.format,
+        bytes: input.bytes,
+        width: input.width,
+        height: input.height,
+        uploadedAt: new Date()
+      }
+    });
+
+    if (updated.count !== 1) {
+      throw new AppError(
+        "PROVIDER_PORTFOLIO_ASSET_STATE_INVALID",
+        "The portfolio image is no longer eligible for activation",
+        409
+      );
+    }
+
+    const portfolioMedia = await tx.vybeProviderPortfolioMedia.create({
+      data: {
+        providerEntityId: input.providerEntityId,
+        mediaAssetId: input.id,
+        ...(input.category !== undefined ? { category: input.category } : {}),
+        ...(input.caption !== undefined ? { caption: input.caption } : {}),
+        ...(input.altText !== undefined ? { altText: input.altText } : {}),
+        rightsAttestationVersion: input.rightsAttestationVersion,
+        rightsAttestedByUserId: input.ownerUserId,
+        rightsAttestedAt: new Date()
+      },
+      include: {
+        mediaAsset: {
+          select: {
+            id: true,
+            resourceType: true,
+            format: true,
+            bytes: true,
+            width: true,
+            height: true,
+            uploadedAt: true
+          }
+        }
+      }
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorId: input.ownerUserId,
+        actorType: "user",
+        action: "vybe.provider_portfolio_media.uploaded",
+        resourceType: "vybe_provider_portfolio_media",
+        resourceId: portfolioMedia.id,
+        metadata: {
+          providerEntityId: input.providerEntityId,
+          mediaAssetId: input.id,
+          category: input.category ?? null,
+          rightsAttestationVersion: input.rightsAttestationVersion
+        }
+      }
+    });
+
+    return portfolioMedia;
   });
 }

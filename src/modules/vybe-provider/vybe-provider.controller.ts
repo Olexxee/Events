@@ -6,7 +6,11 @@ import { streamPrivateMediaAsset } from "../media/media.service.js";
 import {
   applyToBecomeVybeProvider,
   applyToBecomeVybeProviders,
+  applyToBecomeVybeProviderEntity,
   decideVybeProviderApplication,
+  decideVybeProviderEntityApplication,
+  respondToVybeProviderEntityApplication,
+  getProviderEntityApplications,
   getMyVybeProviderApplications,
   getOrganizationVybeProviderApplications,
   getOrganizationVybeProviderApprovals,
@@ -301,3 +305,116 @@ export const downloadVybeProviderEvidenceForReviewerController: RequestHandler =
       return next(error);
     }
   };
+
+type SubmitProviderEntityApplicationBody = {
+  categories: {
+    category: ProviderCategory;
+    serviceDescription: string;
+    supplyAuthorityStatement: string;
+    locations: { city: string; state: string; country: string }[];
+  }[];
+  supplyAuthorityAttested: true;
+  termsAccepted: true;
+};
+
+export const submitProviderEntityApplicationController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { id } = getValidatedRequest<ApplicationIdParams>(res).params;
+    const input = getValidatedRequest<{
+      body: SubmitProviderEntityApplicationBody;
+    }>(res).body;
+    const submission = await applyToBecomeVybeProviderEntity({
+      ...input,
+      providerEntityId: id,
+      applicantUserId: auth.subjectId,
+      principal: {
+        subjectId: auth.subjectId,
+        subjectType: auth.subjectType
+      }
+    });
+    return successResponse(res, submission, 201);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+type ReviewProviderEntityApplicationBody = {
+  decision: "UNDER_REVIEW" | "NEEDS_INFORMATION" | "APPROVED" | "REJECTED";
+  reason: string;
+  conditions?: string[];
+  expiresAt?: string;
+};
+
+export const reviewProviderEntityApplicationController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { id } = getValidatedRequest<ApplicationIdParams>(res).params;
+    const input = getValidatedRequest<{
+      body: ReviewProviderEntityApplicationBody;
+    }>(res).body;
+    const application = await decideVybeProviderEntityApplication({
+      applicationId: id,
+      reviewerUserId: auth.subjectId,
+      ...input
+    });
+    return successResponse(res, { application });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const respondToProviderEntityApplicationController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { id } = getValidatedRequest<ApplicationIdParams>(res).params;
+    const { message } = getValidatedRequest<{
+      body: { message: string };
+    }>(res).body;
+    const response = await respondToVybeProviderEntityApplication({
+      applicationId: id,
+      applicantUserId: auth.subjectId,
+      principal: {
+        subjectId: auth.subjectId,
+        subjectType: auth.subjectType
+      },
+      message
+    });
+    return successResponse(res, { response }, 201);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const listProviderEntityApplicationsController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { id } = getValidatedRequest<ApplicationIdParams>(res).params;
+    const applications = await getProviderEntityApplications({
+      providerEntityId: id,
+      principal: {
+        subjectId: auth.subjectId,
+        subjectType: auth.subjectType
+      }
+    });
+    return successResponse(res, { applications });
+  } catch (error) {
+    return next(error);
+  }
+};

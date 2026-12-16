@@ -13,6 +13,10 @@ import {
   organizationVybeProviderApprovalsController,
   reviewVybeProviderApplicationController,
   submitVybeProviderApplicationController,
+  submitProviderEntityApplicationController,
+  reviewProviderEntityApplicationController,
+  respondToProviderEntityApplicationController,
+  listProviderEntityApplicationsController,
   vybeProviderApplicationQueueController,
   downloadVybeProviderEvidenceForOrganizationController,
   downloadVybeProviderEvidenceForReviewerController
@@ -23,11 +27,66 @@ import {
   changeVybeProviderApprovalStatusSchema,
   reviewVybeProviderApplicationSchema,
   submitVybeProviderApplicationSchema,
+  submitProviderEntityApplicationSchema,
+  reviewProviderEntityApplicationSchema,
+  respondToProviderEntityApplicationSchema,
+  providerEntityApplicationsReadSchema,
   providerEvidenceDownloadSchema,
   vybeProviderApplicationQueueSchema
 } from "./vybe-provider.validators.js";
+import {
+  listMyProviderPortfolioController,
+  moderateProviderPortfolioMediaController,
+  providerPortfolioModerationQueueController,
+  publicProviderPortfolioController,
+  publishedProviderPortfolioContentController,
+  setMyProviderPortfolioPublicationController,
+  withdrawMyProviderPortfolioMediaController
+} from "./vybe-provider-portfolio.controller.js";
+import {
+  providerPortfolioEntityReadSchema,
+  providerPortfolioModerationQueueSchema,
+  providerPortfolioModerationSchema,
+  providerPortfolioPublicationSchema,
+  providerPortfolioContentSchema,
+  providerPortfolioWithdrawSchema,
+  publicProviderPortfolioSchema
+} from "./vybe-provider-portfolio.validators.js";
 
 export const vybeProviderRouter = Router();
+
+vybeProviderRouter.get(
+  "/vybe/provider-entities/:id/applications",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(providerEntityApplicationsReadSchema),
+  listProviderEntityApplicationsController
+);
+
+vybeProviderRouter.post(
+  "/vybe/provider-entities/:id/applications",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(submitProviderEntityApplicationSchema),
+  submitProviderEntityApplicationController
+);
+
+vybeProviderRouter.post(
+  "/vybe/provider-entity-applications/:id/responses",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(respondToProviderEntityApplicationSchema),
+  respondToProviderEntityApplicationController
+);
+
+vybeProviderRouter.patch(
+  "/vybe/provider-entity-applications/:id/review",
+  authenticateRequest,
+  requireAuthenticated,
+  requirePermission("platform:vybe:providers:review"),
+  validateRequest(reviewProviderEntityApplicationSchema),
+  reviewProviderEntityApplicationController
+);
 
 vybeProviderRouter.post(
   "/vybe/provider-applications",
@@ -111,6 +170,60 @@ vybeProviderRouter.get(
   privateEvidenceDownloadRateLimit,
   validateRequest(providerEvidenceDownloadSchema),
   downloadVybeProviderEvidenceForReviewerController
+);
+
+vybeProviderRouter.get(
+  "/vybe/provider-entities/:id/portfolio",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(providerPortfolioEntityReadSchema),
+  listMyProviderPortfolioController
+);
+
+vybeProviderRouter.delete(
+  "/vybe/provider-entities/:id/portfolio/:portfolioMediaId",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(providerPortfolioWithdrawSchema),
+  withdrawMyProviderPortfolioMediaController
+);
+
+vybeProviderRouter.patch(
+  "/vybe/provider-entities/:id/portfolio/:portfolioMediaId/publication",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(providerPortfolioPublicationSchema),
+  setMyProviderPortfolioPublicationController
+);
+
+vybeProviderRouter.get(
+  "/vybe/provider-portfolio/moderation-queue",
+  authenticateRequest,
+  requireAuthenticated,
+  requirePermission("platform:vybe:providers:review"),
+  validateRequest(providerPortfolioModerationQueueSchema),
+  providerPortfolioModerationQueueController
+);
+
+vybeProviderRouter.patch(
+  "/vybe/provider-portfolio/:portfolioMediaId/moderation",
+  authenticateRequest,
+  requireAuthenticated,
+  requirePermission("platform:vybe:providers:review"),
+  validateRequest(providerPortfolioModerationSchema),
+  moderateProviderPortfolioMediaController
+);
+
+vybeProviderRouter.get(
+  "/vybe/provider-entities/:providerEntityId/portfolio/public",
+  validateRequest(publicProviderPortfolioSchema),
+  publicProviderPortfolioController
+);
+
+vybeProviderRouter.get(
+  "/media/provider-portfolio/:portfolioMediaId/content",
+  validateRequest(providerPortfolioContentSchema),
+  publishedProviderPortfolioContentController
 );
 
 vybeProviderRouter.use(vybeProviderEntityRouter);

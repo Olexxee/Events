@@ -78,6 +78,13 @@ export const privateEvidenceUploadRateLimit = databaseRateLimit({
   message: "Too many private evidence uploads. Try again later."
 });
 
+export const providerPortfolioUploadRateLimit = databaseRateLimit({
+  scope: "vybe-provider-portfolio-upload",
+  limit: 10,
+  windowMs: 60 * 60 * 1000,
+  message: "Too many provider portfolio uploads. Try again later."
+});
+
 export const privateEvidenceDownloadRateLimit = databaseRateLimit({
   scope: "vybe-private-evidence-download",
   limit: 60,

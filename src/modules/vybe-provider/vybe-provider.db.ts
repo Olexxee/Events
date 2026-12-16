@@ -279,6 +279,13 @@ export async function listMyProviderApplications(userId: string) {
       reviews: {
         select: { action: true, reason: true, createdAt: true },
         orderBy: { createdAt: "asc" }
+      },
+      responses: {
+        select: { id: true, authorUserId: true, message: true, createdAt: true },
+        orderBy: { createdAt: "asc" }
+      },
+      providerEntity: {
+        select: { id: true, ownershipType: true, displayName: true, status: true }
       }
     },
     orderBy: { submittedAt: "desc" }
@@ -311,7 +318,15 @@ export async function listProviderApplications(input: {
           createdAt: true
         },
         orderBy: { createdAt: "asc" }
-      }
+      },
+      responses: {
+        select: { id: true, authorUserId: true, message: true, createdAt: true },
+        orderBy: { createdAt: "asc" }
+      },
+      providerEntity: {
+        select: { id: true, ownershipType: true, displayName: true, status: true }
+      },
+      organization: { select: { id: true, name: true } }
     },
     orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
     take: input.limit + 1,
