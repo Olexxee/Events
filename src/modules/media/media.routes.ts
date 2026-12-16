@@ -4,12 +4,15 @@ import { requireAuthenticated } from "../../shared/middleware/authentication.js"
 import { privateEvidenceUploadRateLimit } from "../../shared/middleware/database-rate-limit.js";
 import {
   uploadMediaController,
-  uploadPrivateEvidenceController
+  uploadPrivateEvidenceController,
+  uploadProviderPortfolioMediaController
 } from "./media.controller.js";
 import { processMediaMiddleware } from "./middleware/process-media.middleware.js";
 import { uploadMiddleware } from "./middleware/upload.middleware.js";
 import { privateEvidenceUploadMiddleware } from "./middleware/private-evidence-upload.middleware.js";
 import { processPrivateEvidenceUploadMiddleware } from "./middleware/process-private-evidence-upload.middleware.js";
+import { providerPortfolioUploadMiddleware } from "./middleware/provider-portfolio-upload.middleware.js";
+import { processProviderPortfolioUploadMiddleware } from "./middleware/process-provider-portfolio-upload.middleware.js";
 
 export const mediaRouter = Router();
 
@@ -30,4 +33,14 @@ mediaRouter.post(
   privateEvidenceUploadMiddleware,
   processPrivateEvidenceUploadMiddleware,
   uploadPrivateEvidenceController
+);
+
+
+mediaRouter.post(
+  "/media/provider-portfolio/upload",
+  authenticateRequest,
+  requireAuthenticated,
+  providerPortfolioUploadMiddleware,
+  processProviderPortfolioUploadMiddleware,
+  uploadProviderPortfolioMediaController
 );
