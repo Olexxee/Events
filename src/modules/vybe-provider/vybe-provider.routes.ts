@@ -16,6 +16,7 @@ import {
   submitProviderEntityApplicationController,
   reviewProviderEntityApplicationController,
   respondToProviderEntityApplicationController,
+  listProviderEntityApplicationsController,
   vybeProviderApplicationQueueController,
   downloadVybeProviderEvidenceForOrganizationController,
   downloadVybeProviderEvidenceForReviewerController
@@ -29,6 +30,7 @@ import {
   submitProviderEntityApplicationSchema,
   reviewProviderEntityApplicationSchema,
   respondToProviderEntityApplicationSchema,
+  providerEntityApplicationsReadSchema,
   providerEvidenceDownloadSchema,
   vybeProviderApplicationQueueSchema
 } from "./vybe-provider.validators.js";
@@ -52,6 +54,14 @@ import {
 } from "./vybe-provider-portfolio.validators.js";
 
 export const vybeProviderRouter = Router();
+
+vybeProviderRouter.get(
+  "/vybe/provider-entities/:id/applications",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(providerEntityApplicationsReadSchema),
+  listProviderEntityApplicationsController
+);
 
 vybeProviderRouter.post(
   "/vybe/provider-entities/:id/applications",
