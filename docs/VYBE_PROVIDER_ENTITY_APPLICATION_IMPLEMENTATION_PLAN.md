@@ -1,75 +1,153 @@
-# Vybe Provider Entity — Category Application Implementation Plan
+# Vybe Provider Entity — Application & Portfolio Implementation Plan
 
-## Scope
+## Objective
 
-Extend the existing category-specific Vybe application workflow to support Provider Entity ownership without changing the legacy Organization-owned path.
+Complete the Provider Entity onboarding and category application lifecycle, with a Provider Media & Portfolio workflow that collects useful provider photographs for review and potential public presentation.
 
-This is an end-to-end ownership-boundary change. Do not ship a Provider Entity submission endpoint until its evidence upload, applicant reads, review, approval, and download paths are compatible.
+Do not introduce a new "private evidence" concept for Provider Entity onboarding. Existing Organization-owned applications and their legacy evidence workflow must remain operational and retain their current authorization semantics.
 
-## Verified current-state gaps
+## Verified current-state architecture
 
-1. `VybeProviderApplication` supports exactly one owner through a database check: either `organizationId` or `providerEntityId`.
-2. The existing submission service is Organization-only. It requires Organization membership and validates evidence against Organization-owned media.
-3. The existing private-evidence upload pipeline accepts only `organizationId`; media database creation and activation require Organization authority.
-4. Evidence attachment and additional-evidence flows call `requireOrganizationScope` and `assertOrganizationAuthority`.
-5. Review and approval paths call `requireOrganizationScope` and the independent Organization reviewer check. Those paths cannot process Provider Entity applications.
-6. Applicant evidence download is Organization-scoped. Reviewer download is platform-permission scoped, but its query and audit path must be checked for nullable Organization ownership.
-7. Provider Entity and Provider Profile schema relations already exist. The application table has an entity/category/status index, but the current schema does not provide the required partial unique constraint for one open application per entity/category.
-8. Existing Organization-owned applications must remain unchanged in authorization semantics.
+1. `VybeProviderApplication` already supports exactly one owner through nullable `organizationId` and `providerEntityId` fields and the existing database ownership constraint.
+2. `VybeProviderEntity` already owns a `VybeProviderProfile`, applications, and media assets.
+3. `MediaAsset` already has nullable `providerEntityId`, a Provider Entity relation, and an index on entity/status/created time. Do not add this field or relation again.
+4. The current generic media upload and attachment services still require Organization ownership and Organization OWNER/ADMIN authority. The schema is ahead of the media service authorization implementation.
+5. The current `MediaAttachment` targets are EVENT, VYBE_OFFERING_VERSION, and ORGANIZATION. It does not yet support Provider Entity portfolio content.
+6. Existing `VybeProviderEvidence` is tied to an application and is used by the Organization-owned private-evidence workflow. Do not repurpose it as the Provider Entity portfolio model.
+7. The current Provider Entity draft, authority helper, and profile/application schema are already present.
+8. Existing Organization-owned application, evidence, review, approval, and download paths must continue to work.
 
-## Required contract
+## Locked product and architecture decisions
+
+### Separate three decisions
+
+- **Service application decision:** whether the Provider Entity may operate a requested Vybe category.
+- **Media moderation decision:** whether a submitted portfolio item is acceptable for use.
+- **Publication decision:** whether an approved portfolio item may be displayed publicly.
+
+These are independent state machines. An application can be approved while some portfolio items remain under moderation. A media item can be approved but remain unpublished. Publication must never be inferred from upload or service approval.
+
+### Provider Media & Portfolio
+
+- Collect provider photographs that can help platform reviewers understand the service and can potentially be used in public provider presentation.
+- Initial portfolio upload scope is IMAGE only. Use supported image formats from the existing media policy; do not add video or document uploads in this slice.
+- Portfolio media belongs to a Provider Entity, not to an Organization or merely to the uploader's User account.
+- Every upload and mutation must resolve the current accountable Provider Entity controller from the authenticated principal. Never accept controller, owner, organization, or entity ownership identity from the request body.
+- Require an explicit rights-and-permission attestation before accepting an item for possible public use. Record the attesting user and timestamp. Do not imply that uploading a photograph automatically grants publication rights.
+- Support optional category association and a provider caption/description. Do not make portfolio content a prerequisite for application approval.
+- Keep submitted content separate from existing public media attachments and existing `VybeProviderEvidence`.
+
+### Moderation and publication states
+
+Use separate fields or enums for the independent workflows; do not overload `MediaAsset.status`, which describes storage/upload lifecycle.
+
+Suggested portfolio moderation lifecycle:
+- `PENDING_REVIEW`
+- `APPROVED`
+- `REJECTED`
+- `WITHDRAWN`
+
+Suggested publication lifecycle:
+- `UNPUBLISHED`
+- `PUBLISHED`
+- `UNPUBLISHED_BY_PROVIDER`
+- `TAKEN_DOWN`
+
+Only an approved item with valid rights attestation may be published. Publication should additionally require explicit provider authorization and an eligible Provider Entity/category state. Reviewers must be able to approve or reject media independently of application decisions. Every moderation and publication action must be audited.
+
+### Public delivery
+
+- Keep original uploads in authenticated Cloudinary storage.
+- Do not expose raw Cloudinary URLs, storage identifiers, or unrestricted delivery URLs in upload responses.
+- Public display must go through an intentional, controlled delivery path that checks publication state and asset state. A direct signed URL that remains usable after takedown is not sufficient as the only publication control.
+- Apply safe image format, size, metadata, and malware/content validation consistent with the existing media infrastructure.
+- Public portfolio queries must return only published, approved, active items for eligible entities/categories.
+
+### Legacy Organization compatibility
+
+- Do not remove or rename the existing Organization private-evidence endpoints, purpose, access scope, evidence table, download path, or authorization rules as part of this change.
+- Provider Entity applications use Provider Media & Portfolio; they do not require private-evidence uploads.
+- Organization-owned applications continue using their current private-evidence flow until a separate, explicitly scoped migration is approved.
+- Do not silently convert existing Organization evidence into public portfolio media.
+
+## Required Provider Entity application contract
 
 ### Submission
 
 - Route: `POST /vybe/provider-entities/:providerEntityId/applications`.
-- Resolve authority from the authenticated User against the Provider Entity record. Never accept applicant, owner, representative, or organization identity from the body.
+- Resolve authority from the authenticated User against the Provider Entity record.
 - Require an active, verified account.
-- Permit submission only while the entity is in an allowed pre-approval state; suspended and closed entities are rejected.
-- Keep one `VybeProviderApplication` per category. Preserve the existing category enum, terms version, supply-authority attestation, location rules, and audit/outbox conventions.
-- Enforce duplicate/open-application protection per Provider Entity and category in both transaction logic and a database partial unique index.
-- Reject categories already approved, suspended, or revoked for the same Provider Entity profile.
-- Create all selected category applications atomically as one group.
-- Transition the entity from `DRAFT` to `SUBMITTED` atomically with the first successful category submission. Do not downgrade an `ACTIVE` entity when applying for another category.
+- Permit submission only in allowed entity states; reject suspended and closed entities.
+- Preserve existing category enum, terms version, supply-authority attestation, location rules, and audit/outbox conventions.
+- Allow multiple selected categories to be submitted atomically as one group.
+- Enforce one open application per Provider Entity/category in transaction logic and a database partial unique index.
+- Reject categories already approved, suspended, or revoked for the same Provider Entity profile, subject to the existing category re-application policy.
+- Transition DRAFT to SUBMITTED atomically with first successful submission. Never downgrade an ACTIVE entity when applying for another category.
+- Do not require portfolio items to be published, or even present, for submission unless a specific category requirement is documented and approved separately.
 
-### Private evidence
+### Applicant reads and follow-up
 
-- Add Provider Entity-scoped upload support to the existing private-evidence pipeline; do not create a separate storage policy.
-- Store `providerEntityId` on `MediaAsset`, with `organizationId = null`, and retain `PRIVATE_EVIDENCE`, `VYBE_PROVIDER_EVIDENCE`, malware scanning, authenticated Cloudinary storage, metadata verification, expiry, and no-store delivery.
-- Authorize upload, activation, and attachment against the current accountable Provider Entity controller. A matching `ownerUserId` alone is insufficient.
-- Evidence assets must belong to the same Provider Entity as the application, be uploaded by its accountable controller, be active, clean, private, and not already attached.
-- Prevent reuse across provider evidence and inventory evidence records.
-- Keep public Showcase assets and private verification evidence completely separate.
-
-### Applicant reads and follow-up evidence
-
-- Add Provider Entity-scoped application reads; verify entity authority on every request.
-- Additional evidence is allowed only when the application is `NEEDS_INFORMATION`, and only the accountable controller may submit it.
-- Preserve existing evidence supersession and application resubmission semantics.
-- Download authorization must verify application ID, evidence ID, Provider Entity ID, and current entity controller. Never expose Cloudinary URLs.
+- Add Provider Entity-scoped application reads and verify current controller authority on every request.
+- Additional information can be submitted only for NEEDS_INFORMATION applications and only by the current accountable controller.
+- Preserve existing Organization resubmission and evidence semantics without leaking them into Provider Entity paths.
 
 ### Review and approval
 
-- Retain the existing platform permission `platform:vybe:providers:review`.
-- Keep applicant self-review forbidden. For Provider Entity applications, also reject the accountable controller as reviewer.
-- Apply the independent Organization reviewer rule only to Organization-owned applications. Do not invent an Organization membership requirement for Provider Entity applications.
-- On approval, upsert the Provider Profile by `providerEntityId`, create the category approval, and transition the entity from `SUBMITTED` to `ACTIVE` without changing an already active entity.
-- Category suspension/revocation remains category-scoped. Entity suspension/closure remains entity-wide.
-- Audit and outbox payloads must identify the correct owner type and ID. Do not force a nullable `organizationId` through `requireOrganizationScope`.
-- Inspect outbox consumers before changing payload shapes; preserve backward compatibility for Organization events.
+- Retain `platform:vybe:providers:review`.
+- Prevent applicant self-review. For Provider Entity applications, also reject the accountable controller as reviewer.
+- Apply independent Organization reviewer rules only to Organization-owned applications.
+- On approval, upsert `VybeProviderProfile` by `providerEntityId`, create the category approval, and transition SUBMITTED to ACTIVE without changing an already ACTIVE entity.
+- Category suspension/revocation remains category-scoped; entity suspension/closure remains entity-wide.
+- Audit and outbox payloads must identify owner type and owner ID. Preserve existing Organization event payload compatibility.
+- Inspect all event consumers before changing payload shapes.
 
 ## Implementation sequence
 
-1. Extend private-evidence media upload, activation, validation, and download for Provider Entity ownership.
-2. Add Provider Entity category submission, duplicate protection, entity transition, audit, and outbox.
-3. Add Provider Entity applicant reads and additional-evidence submission.
-4. Extend platform review and approval creation to support Provider Entity ownership.
-5. Add PostgreSQL integration tests for cross-entity isolation, wrong-controller access, duplicate applications, evidence reuse, malware/scan state, reviewer conflicts, approval creation, and legacy Organization regression.
-6. Run the repository's actual `main` formatter and complete CI before merge.
+1. **Media architecture and schema**
+   - Add explicit Provider Entity portfolio record(s), moderation state, publication state, rights attestation, and audit semantics.
+   - Add Provider Entity portfolio relation(s) without repurposing `VybeProviderEvidence` or `MediaAttachment` in ways that weaken their existing constraints.
+   - Add migration and matching Prisma schema changes.
+2. **Provider Entity media upload**
+   - Extend the existing media pipeline to accept Provider Entity ownership, IMAGE-only portfolio purpose, and current-controller authorization.
+   - Keep Organization upload behavior unchanged.
+   - Use existing authenticated Cloudinary storage and verify remote metadata before activation.
+   - Enforce upload limits, safe formats, malware/content checks, expiry, cleanup, and idempotent failure handling.
+3. **Portfolio management and moderation**
+   - Add entity-scoped list, edit metadata, withdraw, moderation, publish, unpublish, and takedown operations.
+   - Enforce controller authority on provider mutations and platform permission on moderation/publication actions.
+   - Build public delivery and public listing that expose only eligible published assets.
+4. **Provider Entity category application**
+   - Add atomic multi-category submission, duplicate protection, entity transition, audit, and outbox.
+   - Portfolio media may support review but must not be conflated with application approval.
+5. **Applicant reads and follow-up**
+   - Add entity-scoped reads and NEEDS_INFORMATION follow-up.
+6. **Platform review and approval**
+   - Extend existing review and approval logic to handle Provider Entity ownership while preserving Organization behavior.
+7. **Integration and regression tests**
+   - Cross-entity media isolation and wrong-controller denial.
+   - Upload rejection, malware/invalid format, remote metadata mismatch, expiry and cleanup.
+   - Rights attestation required; upload does not imply publication.
+   - Moderation and publication independent of category approval.
+   - Takedown stops public delivery.
+   - Cross-category portfolio behavior and entity suspension behavior.
+   - Duplicate/open application race protection.
+   - Reviewer conflicts and Provider Profile/category approval creation.
+   - Existing Organization upload, evidence, review, approval, and download regression tests.
 
 ## Non-goals
 
-- No personal government-ID KYC by default.
-- No Showcase publication or marketing consent in this slice.
-- No Organizer Organization creation, membership, staffing, or delegated access.
-- No subscription or payment changes.
-- No production migration execution, data backfill, or deployment without explicit authorization.
+- Subscription plans and billing.
+- Staffing, extra representatives, joint ownership, or delegated access.
+- Personal government-ID KYC by default.
+- Payment processing.
+- Organizer Organization creation or membership changes.
+- Automatic public publication on upload or category approval.
+- Production migration execution, data backfill, or deployment without explicit authorization.
+
+## Delivery and validation
+
+- Continue on `feat/vybe-provider-entity-application-flow`.
+- Use GitHub commits and GitHub Actions as the validation workflow.
+- Run the repository's actual formatter and full CI through GitHub Actions.
+- Do not open a docs-only PR. Open one implementation PR when the end-to-end feature is ready.
+- Do not merge unless the latest PR-head checks are green.
