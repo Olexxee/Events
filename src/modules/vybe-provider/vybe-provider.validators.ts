@@ -173,3 +173,11 @@ export const reviewProviderEntityApplicationSchema = z.object({
     expiresAt: z.string().datetime().optional()
   })
 });
+
+export const respondToProviderEntityApplicationSchema = z.object({
+  params: z.object({ id: uuidSchema }),
+  query: z.object({}),
+  body: z.object({
+    message: z.string().trim().min(20).max(3000)
+  })
+});
