@@ -6,6 +6,7 @@ import {
 } from "../src/infrastructure/database/prisma.js";
 import {
   reviewProviderEntityApplication,
+  listProviderEntityApplications,
   respondToProviderEntityApplication,
   submitProviderEntityApplications
 } from "../src/modules/vybe-provider/vybe-provider-entity-application.db.js";
@@ -105,6 +106,27 @@ describe.skipIf(!enabled)(
           }
         })
       ).toBe(2);
+    });
+
+    it("lists applications only to the current accountable controller", async () => {
+      const owner = await createUser();
+      const outsider = await createUser();
+      const entity = await createEntity(owner.id);
+      const { applications } = await submit(owner.id, entity.id);
+      expect(
+        await listProviderEntityApplications({
+          providerEntityId: entity.id,
+          principal: { subjectId: owner.id, subjectType: "user" }
+        })
+      ).toHaveLength(1);
+
+      await expect(
+        listProviderEntityApplications({
+          providerEntityId: entity.id,
+          principal: { subjectId: outsider.id, subjectType: "user" }
+        })
+      ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
+      expect(applications[0]?.providerEntityId).toBe(entity.id);
     });
 
     it("requires a verified account and the accountable entity controller", async () => {
