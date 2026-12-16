@@ -396,3 +396,24 @@ export const respondToProviderEntityApplicationController: RequestHandler = asyn
     return next(error);
   }
 };
+
+export const listProviderEntityApplicationsController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { id } = getValidatedRequest<ApplicationIdParams>(res).params;
+    const applications = await getProviderEntityApplications({
+      providerEntityId: id,
+      principal: {
+        subjectId: auth.subjectId,
+        subjectType: auth.subjectType
+      }
+    });
+    return successResponse(res, { applications });
+  } catch (error) {
+    return next(error);
+  }
+};
