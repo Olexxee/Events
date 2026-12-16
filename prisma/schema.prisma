@@ -534,6 +534,8 @@ model User {
   vybeRepresentedBusinessEntities     VybeProviderEntity[]                     @relation("VybeProviderBusinessRepresentative")
   vybeProviderReviews                 VybeProviderReview[]
   vybeEvidenceReviewed                VybeProviderEvidence[]                  @relation("VybeEvidenceReviewer")
+  vybeProviderPortfolioRightsAttestations VybeProviderPortfolioMedia[]         @relation("VybePortfolioMediaRightsAttestor")
+  vybeProviderPortfolioModerations       VybeProviderPortfolioMedia[]           @relation("VybePortfolioMediaModerator")
   vybeApprovalsGranted                VybeProviderApproval[]                  @relation("VybeApprovalGrantor")
   vybeApprovalsSuspended              VybeProviderApproval[]                  @relation("VybeApprovalSuspender")
   vybeApprovalsRevoked                VybeProviderApproval[]                  @relation("VybeApprovalRevoker")
