@@ -68,6 +68,8 @@ CREATE TABLE "vybe_provider_portfolio_media" (
 
 CREATE UNIQUE INDEX "vybe_provider_portfolio_media_media_asset_key"
   ON "vybe_provider_portfolio_media"("media_asset_id");
+CREATE UNIQUE INDEX "vybe_provider_portfolio_media_asset_entity_key"
+  ON "vybe_provider_portfolio_media"("media_asset_id", "provider_entity_id");
 CREATE INDEX "vybe_provider_portfolio_entity_moderation_created_idx"
   ON "vybe_provider_portfolio_media"("provider_entity_id", "moderation_status", "created_at");
 CREATE INDEX "vybe_provider_portfolio_entity_publication_category_idx"
