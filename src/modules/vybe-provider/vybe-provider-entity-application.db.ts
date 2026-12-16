@@ -1,0 +1,375 @@
+import { randomUUID } from "node:crypto";
+import type { Prisma, VybeCategory, VybeProviderApplicationStatus } from "@prisma/client";
+import { getPrismaClient } from "../../infrastructure/database/prisma.js";
+import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
+import { assertProviderEntityAuthority } from "./vybe-provider-entity.authorization.js";
+
+const TERMS_VERSION = "vybe-provider-v1";
+const OPEN_STATUSES: VybeProviderApplicationStatus[] = [
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "NEEDS_INFORMATION"
+];
+
+type CategorySubmission = {
+  category: VybeCategory;
+  serviceDescription: string;
+  supplyAuthorityStatement: string;
+  locations: { city: string; state: string; country: string }[];
+};
+
+export async function submitProviderEntityApplications(input: {
+  providerEntityId: string;
+  applicantUserId: string;
+  principal: { subjectId: string; subjectType: string };
+  categories: CategorySubmission[];
+  supplyAuthorityAttested: true;
+  termsAccepted: true;
+}) {
+  if (
+    !input.supplyAuthorityAttested ||
+    !input.termsAccepted ||
+    input.categories.length < 1 ||
+    input.categories.length > 3 ||
+    new Set(input.categories.map((item) => item.category)).size !== input.categories.length ||
+    input.categories.some((item) => item.locations.length < 1 || item.locations.length > 10)
+  ) {
+    throw new AppError(
+      "VYBE_PROVIDER_CATEGORY_SELECTION_INVALID",
+      "Accept the provider terms and supply-authority declaration, then select one to three distinct categories with one to ten service locations each",
+      400
+    );
+  }
+
+  const prisma = getPrismaClient();
+  const applicationGroupId = randomUUID();
+
+  try {
+    const applications = await prisma.$transaction(async (tx) => {
+      await assertActiveVerifiedAccount(tx, input.applicantUserId);
+      const entity = await assertProviderEntityAuthority(tx, {
+        providerEntityId: input.providerEntityId,
+        principal: input.principal,
+        allowedStatuses: ["DRAFT", "SUBMITTED", "ACTIVE"]
+      });
+
+      const profile = await tx.vybeProviderProfile.findUnique({
+        where: { providerEntityId: entity.id },
+        select: { id: true }
+      });
+      const created = [];
+
+      for (const item of input.categories) {
+        if (profile) {
+          await tx.vybeProviderApproval.updateMany({
+            where: {
+              providerProfileId: profile.id,
+              category: item.category,
+              status: "ACTIVE",
+              expiresAt: { lte: new Date() }
+            },
+            data: { status: "EXPIRED" }
+          });
+        }
+
+        const approval = profile
+          ? await tx.vybeProviderApproval.findFirst({
+              where: {
+                providerProfileId: profile.id,
+                category: item.category,
+                status: { in: ["ACTIVE", "SUSPENDED", "REVOKED"] }
+              },
+              select: { status: true }
+            })
+          : null;
+
+        if (approval) {
+          throw new AppError(
+            approval.status === "ACTIVE"
+              ? "VYBE_PROVIDER_CATEGORY_ALREADY_APPROVED"
+              : "VYBE_PROVIDER_CATEGORY_RESTRICTED",
+            "This Provider Entity already has an active, suspended, or revoked approval for the selected category",
+            409
+          );
+        }
+
+        const application = await tx.vybeProviderApplication.create({
+          data: {
+            providerEntityId: entity.id,
+            applicantUserId: input.applicantUserId,
+            applicationGroupId,
+            category: item.category,
+            serviceDescription: item.serviceDescription,
+            supplyAuthorityStatement: item.supplyAuthorityStatement,
+            supplyAuthorityAttested: true,
+            termsVersion: TERMS_VERSION,
+            termsAcceptedAt: new Date(),
+            locations: { create: item.locations }
+          },
+          include: {
+            locations: true,
+            evidence: {
+              select: {
+                id: true,
+                evidenceType: true,
+                requirementReason: true,
+                status: true,
+                createdAt: true
+              }
+            }
+          }
+        });
+
+        const audit = await tx.auditLog.create({
+          data: {
+            actorId: input.applicantUserId,
+            actorType: "user",
+            action: "vybe.provider_entity_application.submitted",
+            resourceType: "vybe_provider_application",
+            resourceId: application.id,
+            metadata: {
+              applicationGroupId,
+              providerEntityId: entity.id,
+              category: item.category,
+              locationCount: item.locations.length
+            }
+          }
+        });
+        void audit;
+
+        await enqueueOutboxMessage(tx, {
+          aggregateType: "vybe_provider_application",
+          aggregateId: application.id,
+          eventType: "vybe.provider_application.submitted.v1",
+          deduplicationKey: `vybe.provider_application:${application.id}:submitted`,
+          payload: {
+            applicationId: application.id,
+            applicationGroupId,
+            providerEntityId: entity.id,
+            category: item.category
+          }
+        });
+        created.push(application);
+      }
+
+      if (entity.status === "DRAFT") {
+        const changed = await tx.vybeProviderEntity.updateMany({
+          where: { id: entity.id, status: "DRAFT" },
+          data: { status: "SUBMITTED", version: { increment: 1 } }
+        });
+        if (changed.count !== 1) {
+          throw new AppError(
+            "PROVIDER_ENTITY_STATUS_CONFLICT",
+            "The Provider Entity changed while the application was being submitted",
+            409
+          );
+        }
+      }
+      return created;
+    });
+    return { applicationGroupId, applications };
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
+      throw new AppError(
+        "VYBE_PROVIDER_APPLICATION_ALREADY_OPEN",
+        "An application for one or more selected categories is already being processed",
+        409
+      );
+    }
+    throw error;
+  }
+}
+
+export async function reviewProviderEntityApplication(input: {
+  applicationId: string;
+  reviewerUserId: string;
+  decision: "UNDER_REVIEW" | "NEEDS_INFORMATION" | "APPROVED" | "REJECTED";
+  reason: string;
+  conditions?: string[];
+  expiresAt?: string;
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const application = await tx.vybeProviderApplication.findUnique({
+      where: { id: input.applicationId },
+      include: { locations: true, providerEntity: true }
+    });
+    if (!application || !application.providerEntityId || !application.providerEntity) {
+      throw new AppError(
+        "VYBE_PROVIDER_APPLICATION_NOT_FOUND",
+        "Provider Entity application was not found",
+        404
+      );
+    }
+    const entity = application.providerEntity;
+    if (
+      application.applicantUserId === input.reviewerUserId ||
+      entity.individualOwnerUserId === input.reviewerUserId ||
+      entity.representativeUserId === input.reviewerUserId
+    ) {
+      throw new AppError(
+        "VYBE_PROVIDER_SELF_REVIEW_FORBIDDEN",
+        "The applicant and Provider Entity controller cannot review this application",
+        403
+      );
+    }
+    if (!OPEN_STATUSES.includes(application.status)) {
+      throw new AppError(
+        "VYBE_PROVIDER_APPLICATION_NOT_REVIEWABLE",
+        "This Provider Entity application is already final",
+        409
+      );
+    }
+    if (
+      input.decision === "APPROVED" &&
+      input.expiresAt &&
+      new Date(input.expiresAt).getTime() <= Date.now()
+    ) {
+      throw new AppError(
+        "VYBE_PROVIDER_APPROVAL_EXPIRY_INVALID",
+        "Approval expiry must be in the future",
+        400
+      );
+    }
+
+    const changed = await tx.vybeProviderApplication.updateMany({
+      where: {
+        id: application.id,
+        providerEntityId: entity.id,
+        status: { in: OPEN_STATUSES }
+      },
+      data: {
+        status: input.decision,
+        reviewedAt: new Date(),
+        decisionReason: input.reason
+      }
+    });
+    if (changed.count !== 1) {
+      throw new AppError(
+        "VYBE_PROVIDER_APPLICATION_REVIEW_CONFLICT",
+        "This application changed while the review decision was being saved",
+        409
+      );
+    }
+
+    let approvalId: string | undefined;
+    if (input.decision === "APPROVED") {
+      const profile = await tx.vybeProviderProfile.upsert({
+        where: { providerEntityId: entity.id },
+        create: { providerEntityId: entity.id },
+        update: {}
+      });
+      const prior = await tx.vybeProviderApproval.findFirst({
+        where: {
+          providerProfileId: profile.id,
+          category: application.category,
+          status: { in: ["ACTIVE", "SUSPENDED", "REVOKED"] }
+        },
+        select: { id: true }
+      });
+      if (prior) {
+        throw new AppError(
+          "VYBE_PROVIDER_CATEGORY_RESTRICTED",
+          "An existing approval prevents this application from being approved",
+          409
+        );
+      }
+      const approval = await tx.vybeProviderApproval.create({
+        data: {
+          applicationId: application.id,
+          providerProfileId: profile.id,
+          category: application.category,
+          locations: application.locations.map(({ city, state, country }) => ({
+            city,
+            state,
+            country
+          })) as Prisma.InputJsonValue,
+          conditions: (input.conditions ?? []) as Prisma.InputJsonValue,
+          approvedByUserId: input.reviewerUserId,
+          ...(input.expiresAt ? { expiresAt: new Date(input.expiresAt) } : {})
+        }
+      });
+      approvalId = approval.id;
+      if (entity.status === "SUBMITTED") {
+        await tx.vybeProviderEntity.updateMany({
+          where: { id: entity.id, status: "SUBMITTED" },
+          data: { status: "ACTIVE", version: { increment: 1 } }
+        });
+      }
+    }
+
+    const action =
+      input.decision === "UNDER_REVIEW"
+        ? "REVIEW_STARTED"
+        : input.decision === "NEEDS_INFORMATION"
+          ? "INFORMATION_REQUESTED"
+          : input.decision;
+    const review = await tx.vybeProviderReview.create({
+      data: {
+        applicationId: application.id,
+        reviewerUserId: input.reviewerUserId,
+        action,
+        reason: input.reason
+      }
+    });
+    await enqueueOutboxMessage(tx, {
+      aggregateType: "vybe_provider_application",
+      aggregateId: application.id,
+      eventType: "vybe.provider_application.reviewed.v1",
+      deduplicationKey: `vybe.provider_application:${application.id}:review:${review.id}`,
+      payload: {
+        applicationId: application.id,
+        providerEntityId: entity.id,
+        category: application.category,
+        decision: input.decision,
+        reviewId: review.id
+      }
+    });
+    if (approvalId) {
+      await enqueueOutboxMessage(tx, {
+        aggregateType: "vybe_provider_approval",
+        aggregateId: approvalId,
+        eventType: "vybe.provider_approval.granted.v1",
+        deduplicationKey: `vybe.provider_approval:${approvalId}:granted`,
+        payload: {
+          approvalId,
+          applicationId: application.id,
+          providerEntityId: entity.id,
+          category: application.category
+        }
+      });
+    }
+    await tx.auditLog.create({
+      data: {
+        actorId: input.reviewerUserId,
+        actorType: "user",
+        action: `vybe.provider_entity_application.${input.decision.toLowerCase()}`,
+        resourceType: "vybe_provider_application",
+        resourceId: application.id,
+        metadata: {
+          providerEntityId: entity.id,
+          category: application.category,
+          reason: input.reason
+        }
+      }
+    });
+    return tx.vybeProviderApplication.findUniqueOrThrow({
+      where: { id: application.id },
+      select: {
+        id: true,
+        providerEntityId: true,
+        category: true,
+        status: true,
+        reviewedAt: true,
+        decisionReason: true
+      }
+    });
+  });
+}
