@@ -16,6 +16,19 @@ export const processProviderPortfolioUploadMiddleware: RequestHandler = async (
         400
       );
     }
+    const providerEntityId =
+      typeof req.params.id === "string" ? req.params.id : "";
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        providerEntityId
+      )
+    ) {
+      throw new AppError(
+        "PROVIDER_ENTITY_ID_INVALID",
+        "A valid Provider Entity identifier is required",
+        400
+      );
+    }
     const parsed = providerPortfolioUploadSchema.safeParse(req.body);
     if (!parsed.success) {
       throw new AppError(
@@ -30,6 +43,7 @@ export const processProviderPortfolioUploadMiddleware: RequestHandler = async (
     }
     res.locals.providerPortfolioMedia = await uploadProviderPortfolioMedia({
       ...parsed.data,
+      providerEntityId,
       ownerUserId: req.auth.subjectId,
       file: req.file
     });
