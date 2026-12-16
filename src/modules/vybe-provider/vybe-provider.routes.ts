@@ -26,6 +26,9 @@ import {
   changeVybeProviderApprovalStatusSchema,
   reviewVybeProviderApplicationSchema,
   submitVybeProviderApplicationSchema,
+  submitProviderEntityApplicationSchema,
+  reviewProviderEntityApplicationSchema,
+  respondToProviderEntityApplicationSchema,
   providerEvidenceDownloadSchema,
   vybeProviderApplicationQueueSchema
 } from "./vybe-provider.validators.js";
