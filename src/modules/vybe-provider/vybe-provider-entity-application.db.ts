@@ -160,11 +160,17 @@ export async function submitProviderEntityApplications(input: {
           data: { status: "SUBMITTED", version: { increment: 1 } }
         });
         if (changed.count !== 1) {
-          throw new AppError(
-            "PROVIDER_ENTITY_STATUS_CONFLICT",
-            "The Provider Entity changed while the application was being submitted",
-            409
-          );
+          const current = await tx.vybeProviderEntity.findUnique({
+            where: { id: entity.id },
+            select: { status: true }
+          });
+          if (!current || !["SUBMITTED", "ACTIVE"].includes(current.status)) {
+            throw new AppError(
+              "PROVIDER_ENTITY_STATUS_CONFLICT",
+              "The Provider Entity changed while the application was being submitted",
+              409
+            );
+          }
         }
       }
       return created;
@@ -209,6 +215,27 @@ export async function reviewProviderEntityApplication(input: {
       );
     }
     const entity = application.providerEntity;
+    if (!["SUBMITTED", "ACTIVE"].includes(entity.status)) {
+      throw new AppError(
+        "PROVIDER_ENTITY_STATUS_RESTRICTED",
+        "A suspended or closed Provider Entity cannot receive an application decision",
+        409
+      );
+    }
+    const entityLock = await tx.vybeProviderEntity.updateMany({
+      where: {
+        id: entity.id,
+        status: { in: ["SUBMITTED", "ACTIVE"] }
+      },
+      data: { version: { increment: 1 } }
+    });
+    if (entityLock.count !== 1) {
+      throw new AppError(
+        "PROVIDER_ENTITY_STATUS_RESTRICTED",
+        "The Provider Entity changed state while the application was being reviewed",
+        409
+      );
+    }
     if (
       application.applicantUserId === input.reviewerUserId ||
       entity.individualOwnerUserId === input.reviewerUserId ||
