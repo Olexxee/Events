@@ -362,9 +362,9 @@ export async function activateProviderPortfolioMediaAsset(input: {
       data: {
         providerEntityId: input.providerEntityId,
         mediaAssetId: input.id,
-        category: input.category,
-        caption: input.caption,
-        altText: input.altText,
+        ...(input.category !== undefined ? { category: input.category } : {}),
+        ...(input.caption !== undefined ? { caption: input.caption } : {}),
+        ...(input.altText !== undefined ? { altText: input.altText } : {}),
         rightsAttestationVersion: input.rightsAttestationVersion,
         rightsAttestedByUserId: input.ownerUserId,
         rightsAttestedAt: new Date()
