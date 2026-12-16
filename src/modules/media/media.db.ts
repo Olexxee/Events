@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma, VybeCategory } from "@prisma/client";
 import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
@@ -311,7 +311,7 @@ export async function activateProviderPortfolioMediaAsset(input: {
   bytes: number;
   width: number;
   height: number;
-  category?: import("@prisma/client").VybeCategory;
+  category?: VybeCategory;
   caption?: string;
   altText?: string;
   rightsAttestationVersion: string;
