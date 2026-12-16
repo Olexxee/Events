@@ -13,6 +13,8 @@ import {
   organizationVybeProviderApprovalsController,
   reviewVybeProviderApplicationController,
   submitVybeProviderApplicationController,
+  submitProviderEntityApplicationController,
+  reviewProviderEntityApplicationController,
   vybeProviderApplicationQueueController,
   downloadVybeProviderEvidenceForOrganizationController,
   downloadVybeProviderEvidenceForReviewerController
@@ -46,6 +48,23 @@ import {
 } from "./vybe-provider-portfolio.validators.js";
 
 export const vybeProviderRouter = Router();
+
+vybeProviderRouter.post(
+  "/vybe/provider-entities/:id/applications",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(submitProviderEntityApplicationSchema),
+  submitProviderEntityApplicationController
+);
+
+vybeProviderRouter.patch(
+  "/vybe/provider-entity-applications/:id/review",
+  authenticateRequest,
+  requireAuthenticated,
+  requirePermission("platform:vybe:providers:review"),
+  validateRequest(reviewProviderEntityApplicationSchema),
+  reviewProviderEntityApplicationController
+);
 
 vybeProviderRouter.post(
   "/vybe/provider-applications",
