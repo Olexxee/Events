@@ -10,6 +10,7 @@ import {
   decideVybeProviderApplication,
   decideVybeProviderEntityApplication,
   respondToVybeProviderEntityApplication,
+  getProviderEntityApplications,
   getMyVybeProviderApplications,
   getOrganizationVybeProviderApplications,
   getOrganizationVybeProviderApprovals,
