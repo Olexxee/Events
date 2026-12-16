@@ -1,4 +1,8 @@
 import {
+  submitProviderEntityApplications as submitProviderEntityApplicationsDb,
+  reviewProviderEntityApplication as reviewProviderEntityApplicationDb
+} from "./vybe-provider-entity-application.db.js";
+import {
   addProviderApplicationEvidence,
   changeProviderApprovalStatus,
   listMyProviderApplications,
@@ -84,4 +88,16 @@ export async function recordProviderEvidenceAccessDenied(
   input: Parameters<typeof recordProviderEvidenceAccessDeniedDb>[0]
 ) {
   return recordProviderEvidenceAccessDeniedDb(input);
+}
+
+export async function applyToBecomeVybeProviderEntity(
+  input: Parameters<typeof submitProviderEntityApplicationsDb>[0]
+) {
+  return submitProviderEntityApplicationsDb(input);
+}
+
+export async function decideVybeProviderEntityApplication(
+  input: Parameters<typeof reviewProviderEntityApplicationDb>[0]
+) {
+  return reviewProviderEntityApplicationDb(input);
 }
