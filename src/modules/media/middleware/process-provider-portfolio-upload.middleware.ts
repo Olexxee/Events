@@ -45,9 +45,18 @@ export const processProviderPortfolioUploadMiddleware: RequestHandler = async (
       throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
     }
     res.locals.providerPortfolioMedia = await uploadProviderPortfolioMedia({
-      ...parsed.data,
       providerEntityId,
       ownerUserId: req.auth.subjectId,
+      ...(parsed.data.category !== undefined
+        ? { category: parsed.data.category }
+        : {}),
+      ...(parsed.data.caption !== undefined
+        ? { caption: parsed.data.caption }
+        : {}),
+      ...(parsed.data.altText !== undefined
+        ? { altText: parsed.data.altText }
+        : {}),
+      rightsAttested: true,
       file: req.file
     });
     return next();
