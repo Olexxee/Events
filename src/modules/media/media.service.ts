@@ -336,7 +336,6 @@ export async function streamPrivateMediaAsset(
   );
 }
 
-
 export async function uploadProviderPortfolioMedia(input: {
   providerEntityId: string;
   ownerUserId: string;
@@ -446,8 +445,7 @@ export async function uploadProviderPortfolioMedia(input: {
       ...(input.category !== undefined ? { category: input.category } : {}),
       ...(input.caption !== undefined ? { caption: input.caption } : {}),
       ...(input.altText !== undefined ? { altText: input.altText } : {}),
-      rightsAttestationVersion:
-        PROVIDER_PORTFOLIO_RIGHTS_ATTESTATION_VERSION
+      rightsAttestationVersion: PROVIDER_PORTFOLIO_RIGHTS_ATTESTATION_VERSION
     });
   } catch (error) {
     await destroyCloudinaryAsset(publicId, resourceType).catch(() => undefined);
@@ -457,7 +455,6 @@ export async function uploadProviderPortfolioMedia(input: {
     throw error;
   }
 }
-
 
 export async function streamProviderPortfolioMedia(
   asset: {

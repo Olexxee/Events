@@ -52,7 +52,6 @@ export const uploadPrivateEvidenceController: RequestHandler = (
   }
 };
 
-
 export const uploadProviderPortfolioMediaController: RequestHandler = (
   _req,
   res,

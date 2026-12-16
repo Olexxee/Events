@@ -281,11 +281,21 @@ export async function listMyProviderApplications(userId: string) {
         orderBy: { createdAt: "asc" }
       },
       responses: {
-        select: { id: true, authorUserId: true, message: true, createdAt: true },
+        select: {
+          id: true,
+          authorUserId: true,
+          message: true,
+          createdAt: true
+        },
         orderBy: { createdAt: "asc" }
       },
       providerEntity: {
-        select: { id: true, ownershipType: true, displayName: true, status: true }
+        select: {
+          id: true,
+          ownershipType: true,
+          displayName: true,
+          status: true
+        }
       }
     },
     orderBy: { submittedAt: "desc" }
@@ -320,11 +330,21 @@ export async function listProviderApplications(input: {
         orderBy: { createdAt: "asc" }
       },
       responses: {
-        select: { id: true, authorUserId: true, message: true, createdAt: true },
+        select: {
+          id: true,
+          authorUserId: true,
+          message: true,
+          createdAt: true
+        },
         orderBy: { createdAt: "asc" }
       },
       providerEntity: {
-        select: { id: true, ownershipType: true, displayName: true, status: true }
+        select: {
+          id: true,
+          ownershipType: true,
+          displayName: true,
+          status: true
+        }
       },
       organization: { select: { id: true, name: true } }
     },
