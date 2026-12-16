@@ -1135,6 +1135,7 @@ model VybeProviderPortfolioMedia {
   rightsAttestedBy           User                                    @relation("VybePortfolioMediaRightsAttestor", fields: [rightsAttestedByUserId], references: [id], onDelete: Restrict)
   moderator                  User?                                   @relation("VybePortfolioMediaModerator", fields: [moderatedByUserId], references: [id], onDelete: Restrict)
 
+  @@unique([mediaAssetId, providerEntityId], map: "vybe_provider_portfolio_media_asset_entity_key")
   @@index([providerEntityId, moderationStatus, createdAt], map: "vybe_provider_portfolio_entity_moderation_created_idx")
   @@index([providerEntityId, publicationStatus, category, createdAt], map: "vybe_provider_portfolio_entity_publication_category_idx")
   @@map("vybe_provider_portfolio_media")
