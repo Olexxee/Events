@@ -456,3 +456,70 @@ export async function uploadProviderPortfolioMedia(input: {
     throw error;
   }
 }
+
+
+export async function streamProviderPortfolioMedia(
+  asset: {
+    id: string;
+    publicId: string;
+    resourceType: "IMAGE";
+    format: string;
+    bytes: number | null;
+  },
+  response: Response
+) {
+  const allowedContentTypes: Record<string, string> = {
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp",
+    avif: "image/avif"
+  };
+  const contentType = allowedContentTypes[asset.format];
+  if (!contentType) {
+    throw new AppError(
+      "PROVIDER_PORTFOLIO_MEDIA_UNAVAILABLE",
+      "The provider portfolio image is unavailable",
+      404
+    );
+  }
+
+  let url: string;
+  try {
+    url = buildAuthenticatedDeliveryUrl(asset.publicId, "image");
+  } catch {
+    throw new AppError(
+      "PROVIDER_PORTFOLIO_MEDIA_DELIVERY_FAILED",
+      "The provider portfolio image is temporarily unavailable",
+      502
+    );
+  }
+  const upstream = await fetch(url, {
+    redirect: "error",
+    signal: AbortSignal.timeout(15_000)
+  }).catch(() => null);
+  if (!upstream?.ok || !upstream.body) {
+    throw new AppError(
+      "PROVIDER_PORTFOLIO_MEDIA_DELIVERY_FAILED",
+      "The provider portfolio image is temporarily unavailable",
+      502
+    );
+  }
+
+  response.status(200);
+  response.setHeader("Content-Type", contentType);
+  response.setHeader(
+    "Content-Disposition",
+    `inline; filename="vybe-provider-${asset.id}.${asset.format}"`
+  );
+  response.setHeader("Cache-Control", "private, no-store");
+  response.setHeader("Pragma", "no-cache");
+  response.setHeader("X-Content-Type-Options", "nosniff");
+  response.setHeader("Referrer-Policy", "no-referrer");
+  const contentLength = upstream.headers.get("content-length");
+  if (contentLength) response.setHeader("Content-Length", contentLength);
+  await pipeline(
+    Readable.fromWeb(upstream.body as NodeReadableStream<Uint8Array>),
+    response
+  );
+}
