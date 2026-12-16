@@ -51,3 +51,51 @@ export const uploadPrivateEvidenceController: RequestHandler = (
     return next(error);
   }
 };
+
+
+export const uploadProviderPortfolioMediaController: RequestHandler = (
+  _req,
+  res,
+  next
+) => {
+  try {
+    const item = res.locals.providerPortfolioMedia;
+    if (!item || item.moderationStatus !== "PENDING_REVIEW") {
+      throw new AppError(
+        "PROVIDER_PORTFOLIO_UPLOAD_NOT_PROCESSED",
+        "The provider portfolio upload was not finalized",
+        500
+      );
+    }
+    return successResponse(
+      res,
+      {
+        portfolioMedia: {
+          id: item.id,
+          providerEntityId: item.providerEntityId,
+          mediaAssetId: item.mediaAssetId,
+          category: item.category,
+          caption: item.caption,
+          altText: item.altText,
+          moderationStatus: item.moderationStatus,
+          publicationStatus: item.publicationStatus,
+          createdAt: item.createdAt,
+          media: item.mediaAsset
+            ? {
+                id: item.mediaAsset.id,
+                resourceType: item.mediaAsset.resourceType,
+                format: item.mediaAsset.format,
+                bytes: item.mediaAsset.bytes,
+                width: item.mediaAsset.width,
+                height: item.mediaAsset.height,
+                uploadedAt: item.mediaAsset.uploadedAt
+              }
+            : null
+        }
+      },
+      201
+    );
+  } catch (error) {
+    return next(error);
+  }
+};
