@@ -132,3 +132,44 @@ export const providerEvidenceDownloadSchema = z.object({
   query: z.object({}),
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
+
+export const submitProviderEntityApplicationSchema = z.object({
+  params: z.object({ id: uuidSchema }),
+  query: z.object({}),
+  body: z.object({
+    categories: z
+      .array(
+        z.object({
+          category: categorySchema,
+          serviceDescription: z.string().trim().min(20).max(1500),
+          supplyAuthorityStatement: z.string().trim().min(20).max(2000),
+          locations: z.array(locationSchema).min(1).max(10)
+        })
+      )
+      .min(1)
+      .max(3)
+      .refine(
+        (items) =>
+          new Set(items.map((item) => item.category)).size === items.length,
+        "Each category can only be selected once"
+      ),
+    supplyAuthorityAttested: z.literal(true),
+    termsAccepted: z.literal(true)
+  })
+});
+
+export const reviewProviderEntityApplicationSchema = z.object({
+  params: z.object({ id: uuidSchema }),
+  query: z.object({}),
+  body: z.object({
+    decision: z.enum([
+      "UNDER_REVIEW",
+      "NEEDS_INFORMATION",
+      "APPROVED",
+      "REJECTED"
+    ]),
+    reason: z.string().trim().min(10).max(1000),
+    conditions: z.array(z.string().trim().min(2).max(500)).max(20).optional(),
+    expiresAt: z.string().datetime().optional()
+  })
+});
