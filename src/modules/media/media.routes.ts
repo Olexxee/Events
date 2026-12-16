@@ -1,7 +1,10 @@
 import { Router } from "express";
 import { authenticateRequest } from "../identity/identity.authentication.js";
 import { requireAuthenticated } from "../../shared/middleware/authentication.js";
-import { privateEvidenceUploadRateLimit } from "../../shared/middleware/database-rate-limit.js";
+import {
+  privateEvidenceUploadRateLimit,
+  providerPortfolioUploadRateLimit
+} from "../../shared/middleware/database-rate-limit.js";
 import {
   uploadMediaController,
   uploadPrivateEvidenceController,
@@ -40,6 +43,7 @@ mediaRouter.post(
   "/media/provider-portfolio/upload",
   authenticateRequest,
   requireAuthenticated,
+  providerPortfolioUploadRateLimit,
   providerPortfolioUploadMiddleware,
   processProviderPortfolioUploadMiddleware,
   uploadProviderPortfolioMediaController
