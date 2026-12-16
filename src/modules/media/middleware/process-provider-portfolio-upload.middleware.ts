@@ -1,7 +1,10 @@
 import type { RequestHandler } from "express";
 import { AppError } from "../../../shared/errors/app-error.js";
 import { uploadProviderPortfolioMedia } from "../media.service.js";
-import { providerPortfolioUploadSchema } from "../media.validators.js";
+import {
+  providerPortfolioUploadParamsSchema,
+  providerPortfolioUploadSchema
+} from "../media.validators.js";
 
 export const processProviderPortfolioUploadMiddleware: RequestHandler = async (
   req,
@@ -16,19 +19,19 @@ export const processProviderPortfolioUploadMiddleware: RequestHandler = async (
         400
       );
     }
-    const providerEntityId =
-      typeof req.params.id === "string" ? req.params.id : "";
-    if (
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-        providerEntityId
-      )
-    ) {
+    const parsedParams = providerPortfolioUploadParamsSchema.safeParse({
+      params: req.params,
+      query: {},
+      body: {}
+    });
+    if (!parsedParams.success) {
       throw new AppError(
         "PROVIDER_ENTITY_ID_INVALID",
         "A valid Provider Entity identifier is required",
         400
       );
     }
+    const providerEntityId = parsedParams.data.params.id;
     const parsed = providerPortfolioUploadSchema.safeParse(req.body);
     if (!parsed.success) {
       throw new AppError(
