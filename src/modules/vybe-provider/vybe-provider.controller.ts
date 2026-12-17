@@ -372,31 +372,28 @@ export const reviewProviderEntityApplicationController: RequestHandler = async (
   }
 };
 
-export const respondToProviderEntityApplicationController: RequestHandler = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const auth = requireAuth(req);
-    const { id } = getValidatedRequest<ApplicationIdParams>(res).params;
-    const { message } = getValidatedRequest<{
-      body: { message: string };
-    }>(res).body;
-    const response = await respondToVybeProviderEntityApplication({
-      applicationId: id,
-      applicantUserId: auth.subjectId,
-      principal: {
-        subjectId: auth.subjectId,
-        subjectType: auth.subjectType
-      },
-      message
-    });
-    return successResponse(res, { response }, 201);
-  } catch (error) {
-    return next(error);
-  }
-};
+export const respondToProviderEntityApplicationController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { id } = getValidatedRequest<ApplicationIdParams>(res).params;
+      const { message } = getValidatedRequest<{
+        body: { message: string };
+      }>(res).body;
+      const response = await respondToVybeProviderEntityApplication({
+        applicationId: id,
+        applicantUserId: auth.subjectId,
+        principal: {
+          subjectId: auth.subjectId,
+          subjectType: auth.subjectType
+        },
+        message
+      });
+      return successResponse(res, { response }, 201);
+    } catch (error) {
+      return next(error);
+    }
+  };
 
 export const listProviderEntityApplicationsController: RequestHandler = async (
   req,

@@ -51,9 +51,7 @@ describe.skipIf(!enabled)(
           "We provide curated dining and hospitality services for private events.",
         supplyAuthorityStatement:
           "I own and operate this provider business and have authority to offer these services.",
-        locations: [
-          { city: "Ile-Ife", state: "Osun", country: "Nigeria" }
-        ]
+        locations: [{ city: "Ile-Ife", state: "Osun", country: "Nigeria" }]
       };
     }
 
@@ -85,12 +83,12 @@ describe.skipIf(!enabled)(
         entity.id,
         entity.id
       ]);
-      expect(result.applications.every((item) => item.organizationId === null)).toBe(
-        true
-      );
-      expect(new Set(result.applications.map((item) => item.applicationGroupId))).toEqual(
-        new Set([result.applicationGroupId])
-      );
+      expect(
+        result.applications.every((item) => item.organizationId === null)
+      ).toBe(true);
+      expect(
+        new Set(result.applications.map((item) => item.applicationGroupId))
+      ).toEqual(new Set([result.applicationGroupId]));
       expect(
         await prisma.vybeProviderEntity.findUniqueOrThrow({
           where: { id: entity.id },
@@ -179,7 +177,8 @@ describe.skipIf(!enabled)(
         applicationId: application.id,
         reviewerUserId: reviewer.id,
         decision: "APPROVED",
-        reason: "The provider category and operating information are acceptable."
+        reason:
+          "The provider category and operating information are acceptable."
       });
       expect(approved).toMatchObject({
         id: application.id,
@@ -218,7 +217,8 @@ describe.skipIf(!enabled)(
           applicationId: application.id,
           applicantUserId: owner.id,
           principal: { subjectId: owner.id, subjectType: "user" },
-          message: "This response should be rejected because no information was requested."
+          message:
+            "This response should be rejected because no information was requested."
         })
       ).rejects.toMatchObject({
         code: "VYBE_PROVIDER_APPLICATION_RESPONSE_NOT_REQUESTED"
@@ -228,14 +228,16 @@ describe.skipIf(!enabled)(
         applicationId: application.id,
         reviewerUserId: reviewer.id,
         decision: "NEEDS_INFORMATION",
-        reason: "Please clarify the service capacity and operational arrangements."
+        reason:
+          "Please clarify the service capacity and operational arrangements."
       });
 
       const response = await respondToProviderEntityApplication({
         applicationId: application.id,
         applicantUserId: owner.id,
         principal: { subjectId: owner.id, subjectType: "user" },
-        message: "We can serve up to 120 guests and provide dedicated event-day operations."
+        message:
+          "We can serve up to 120 guests and provide dedicated event-day operations."
       });
       expect(response).toMatchObject({
         applicationId: application.id,
@@ -274,7 +276,8 @@ describe.skipIf(!enabled)(
         applicationId: firstApplication.id,
         reviewerUserId: reviewer.id,
         decision: "APPROVED",
-        reason: "The initial provider category satisfies the review requirements."
+        reason:
+          "The initial provider category satisfies the review requirements."
       });
 
       const second = await submitProviderEntityApplications({
@@ -292,7 +295,8 @@ describe.skipIf(!enabled)(
         applicationId: secondApplication.id,
         reviewerUserId: reviewer.id,
         decision: "APPROVED",
-        reason: "The second provider category satisfies the review requirements."
+        reason:
+          "The second provider category satisfies the review requirements."
       });
 
       expect(

@@ -23,27 +23,31 @@ export const providerPortfolioUploadParamsSchema = z.object({
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
 
-export const providerPortfolioUploadSchema = z.object({
-  category: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z
-      .enum([
-        "ACCOMMODATION",
-        "DINING",
-        "DRINKS",
-        "TABLES_LOUNGES",
-        "VIP_EXPERIENCES",
-        "OTHER_SERVICES"
-      ])
-      .optional()
-  ),
-  caption: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.string().trim().max(500).optional()
-  ),
-  altText: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.string().trim().max(250).optional()
-  ),
-  rightsAttested: z.union([z.literal("true"), z.literal(true)]).transform(() => true)
-}).strict();
+export const providerPortfolioUploadSchema = z
+  .object({
+    category: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .enum([
+          "ACCOMMODATION",
+          "DINING",
+          "DRINKS",
+          "TABLES_LOUNGES",
+          "VIP_EXPERIENCES",
+          "OTHER_SERVICES"
+        ])
+        .optional()
+    ),
+    caption: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().max(500).optional()
+    ),
+    altText: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().max(250).optional()
+    ),
+    rightsAttested: z
+      .union([z.literal("true"), z.literal(true)])
+      .transform(() => true)
+  })
+  .strict();

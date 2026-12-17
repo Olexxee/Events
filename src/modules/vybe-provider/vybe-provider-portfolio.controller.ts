@@ -30,70 +30,61 @@ export const listMyProviderPortfolioController: RequestHandler = async (
   }
 };
 
-export const withdrawMyProviderPortfolioMediaController: RequestHandler = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const auth = requireAuth(req);
-    const params = getValidatedRequest<{
-      params: { id: string; portfolioMediaId: string };
-    }>(res).params;
-    const portfolioMedia = await db.withdrawMyProviderPortfolioMedia({
-      providerEntityId: params.id,
-      portfolioMediaId: params.portfolioMediaId,
-      actorUserId: auth.subjectId
-    });
-    return successResponse(res, { portfolioMedia });
-  } catch (error) {
-    return next(error);
-  }
-};
+export const withdrawMyProviderPortfolioMediaController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const params = getValidatedRequest<{
+        params: { id: string; portfolioMediaId: string };
+      }>(res).params;
+      const portfolioMedia = await db.withdrawMyProviderPortfolioMedia({
+        providerEntityId: params.id,
+        portfolioMediaId: params.portfolioMediaId,
+        actorUserId: auth.subjectId
+      });
+      return successResponse(res, { portfolioMedia });
+    } catch (error) {
+      return next(error);
+    }
+  };
 
-export const setMyProviderPortfolioPublicationController: RequestHandler = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const auth = requireAuth(req);
-    const params = getValidatedRequest<{
-      params: { id: string; portfolioMediaId: string };
-    }>(res).params;
-    const body = getValidatedRequest<{
-      body: { action: "PUBLISH" | "UNPUBLISH" };
-    }>(res).body;
-    const portfolioMedia = await db.setMyProviderPortfolioPublication({
-      providerEntityId: params.id,
-      portfolioMediaId: params.portfolioMediaId,
-      actorUserId: auth.subjectId,
-      action: body.action
-    });
-    return successResponse(res, { portfolioMedia });
-  } catch (error) {
-    return next(error);
-  }
-};
+export const setMyProviderPortfolioPublicationController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const params = getValidatedRequest<{
+        params: { id: string; portfolioMediaId: string };
+      }>(res).params;
+      const body = getValidatedRequest<{
+        body: { action: "PUBLISH" | "UNPUBLISH" };
+      }>(res).body;
+      const portfolioMedia = await db.setMyProviderPortfolioPublication({
+        providerEntityId: params.id,
+        portfolioMediaId: params.portfolioMediaId,
+        actorUserId: auth.subjectId,
+        action: body.action
+      });
+      return successResponse(res, { portfolioMedia });
+    } catch (error) {
+      return next(error);
+    }
+  };
 
-export const providerPortfolioModerationQueueController: RequestHandler = async (
-  _req,
-  res,
-  next
-) => {
-  try {
-    const query = getValidatedRequest<{
-      query: {
-        moderationStatus?: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
-        limit: number;
-      };
-    }>(res).query;
-    const portfolio = await db.listProviderPortfolioModerationQueue(query);
-    return successResponse(res, { portfolio });
-  } catch (error) {
-    return next(error);
-  }
-};
+export const providerPortfolioModerationQueueController: RequestHandler =
+  async (_req, res, next) => {
+    try {
+      const query = getValidatedRequest<{
+        query: {
+          moderationStatus?: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+          limit: number;
+        };
+      }>(res).query;
+      const portfolio = await db.listProviderPortfolioModerationQueue(query);
+      return successResponse(res, { portfolio });
+    } catch (error) {
+      return next(error);
+    }
+  };
 
 export const moderateProviderPortfolioMediaController: RequestHandler = async (
   req,
@@ -152,27 +143,25 @@ export const publicProviderPortfolioController: RequestHandler = async (
   }
 };
 
-export const publishedProviderPortfolioContentController: RequestHandler = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const { portfolioMediaId } = getValidatedRequest<{
-      params: { portfolioMediaId: string };
-    }>(res).params;
-    const asset = await db.getPublishedProviderPortfolioMediaForDelivery(
-      portfolioMediaId
-    );
-    if (!asset) {
-      throw new AppError(
-        "PROVIDER_PORTFOLIO_MEDIA_NOT_FOUND",
-        "Provider portfolio media was not found",
-        404
-      );
+export const publishedProviderPortfolioContentController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const { portfolioMediaId } = getValidatedRequest<{
+        params: { portfolioMediaId: string };
+      }>(res).params;
+      const asset =
+        await db.getPublishedProviderPortfolioMediaForDelivery(
+          portfolioMediaId
+        );
+      if (!asset) {
+        throw new AppError(
+          "PROVIDER_PORTFOLIO_MEDIA_NOT_FOUND",
+          "Provider portfolio media was not found",
+          404
+        );
+      }
+      await streamProviderPortfolioMedia(asset, res);
+    } catch (error) {
+      return next(error);
     }
-    await streamProviderPortfolioMedia(asset, res);
-  } catch (error) {
-    return next(error);
-  }
-};
+  };

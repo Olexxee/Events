@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { Prisma, VybeCategory, VybeProviderApplicationStatus } from "@prisma/client";
+import type {
+  Prisma,
+  VybeCategory,
+  VybeProviderApplicationStatus
+} from "@prisma/client";
 import type { AuthPrincipal } from "../../shared/security/auth.types.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
@@ -34,8 +38,11 @@ export async function submitProviderEntityApplications(input: {
     !input.termsAccepted ||
     input.categories.length < 1 ||
     input.categories.length > 3 ||
-    new Set(input.categories.map((item) => item.category)).size !== input.categories.length ||
-    input.categories.some((item) => item.locations.length < 1 || item.locations.length > 10)
+    new Set(input.categories.map((item) => item.category)).size !==
+      input.categories.length ||
+    input.categories.some(
+      (item) => item.locations.length < 1 || item.locations.length > 10
+    )
   ) {
     throw new AppError(
       "VYBE_PROVIDER_CATEGORY_SELECTION_INVALID",
@@ -207,7 +214,11 @@ export async function reviewProviderEntityApplication(input: {
       where: { id: input.applicationId },
       include: { locations: true, providerEntity: true }
     });
-    if (!application || !application.providerEntityId || !application.providerEntity) {
+    if (
+      !application ||
+      !application.providerEntityId ||
+      !application.providerEntity
+    ) {
       throw new AppError(
         "VYBE_PROVIDER_APPLICATION_NOT_FOUND",
         "Provider Entity application was not found",

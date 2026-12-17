@@ -268,7 +268,6 @@ export async function markMediaAssetScanInfected(
   });
 }
 
-
 export async function createPendingProviderPortfolioAsset(input: {
   id: string;
   providerEntityId: string;

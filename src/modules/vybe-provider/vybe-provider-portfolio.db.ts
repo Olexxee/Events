@@ -79,7 +79,9 @@ export async function withdrawMyProviderPortfolioMedia(input: {
             ? "TAKEN_DOWN"
             : "UNPUBLISHED_BY_PROVIDER",
         unpublishedAt:
-          item.publicationStatus === "PUBLISHED" ? new Date() : item.unpublishedAt
+          item.publicationStatus === "PUBLISHED"
+            ? new Date()
+            : item.unpublishedAt
       }
     });
     await tx.auditLog.create({
@@ -128,9 +130,7 @@ export async function setMyProviderPortfolioPublication(input: {
       );
     }
 
-    let publicationStatus:
-      | "PUBLISHED"
-      | "UNPUBLISHED_BY_PROVIDER";
+    let publicationStatus: "PUBLISHED" | "UNPUBLISHED_BY_PROVIDER";
     if (input.action === "PUBLISH") {
       if (
         item.moderationStatus !== "APPROVED" ||
@@ -157,7 +157,8 @@ export async function setMyProviderPortfolioPublication(input: {
           }
         }
       });
-      const activeCategories = profile?.approvals.map((approval) => approval.category) ?? [];
+      const activeCategories =
+        profile?.approvals.map((approval) => approval.category) ?? [];
       if (
         activeCategories.length === 0 ||
         (item.category !== null && !activeCategories.includes(item.category))
@@ -178,10 +179,8 @@ export async function setMyProviderPortfolioPublication(input: {
       where: { id: item.id },
       data: {
         publicationStatus,
-        publishedAt:
-          input.action === "PUBLISH" ? new Date() : item.publishedAt,
-        unpublishedAt:
-          input.action === "UNPUBLISH" ? new Date() : null
+        publishedAt: input.action === "PUBLISH" ? new Date() : item.publishedAt,
+        unpublishedAt: input.action === "UNPUBLISH" ? new Date() : null
       }
     });
     await tx.auditLog.create({
@@ -437,7 +436,8 @@ export async function listPublishedProviderPortfolio(input: {
   });
   return items
     .filter(
-      (item) => item.category === null || activeCategories.includes(item.category)
+      (item) =>
+        item.category === null || activeCategories.includes(item.category)
     )
     .map((item) => ({
       id: item.id,
@@ -521,7 +521,8 @@ export async function getPublishedProviderPortfolioMediaForDelivery(
   const categories = item.providerEntity.profile.approvals.map(
     (approval) => approval.category
   );
-  if (item.category !== null && !categories.includes(item.category)) return null;
+  if (item.category !== null && !categories.includes(item.category))
+    return null;
   if (item.category === null && categories.length === 0) return null;
   return {
     id: item.mediaAsset.id,
