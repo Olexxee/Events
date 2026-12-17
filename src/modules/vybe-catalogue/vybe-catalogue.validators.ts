@@ -319,3 +319,10 @@ export const getProviderEntityVybeOfferingSchema = z.object({
   query: z.object({}),
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
+
+
+export const updateProviderEntityVybeOfferingSchema = z.object({
+  params: z.object({ providerEntityId: uuid, id: uuid }),
+  query: z.object({}),
+  body: z.object({ content })
+});
