@@ -16,7 +16,8 @@ import {
   getManagedVybeOfferingReadiness,
   createProviderEntityVybeOffering,
   listManagedProviderEntityVybeOfferings,
-  getManagedProviderEntityVybeOffering
+  getManagedProviderEntityVybeOffering,
+  updateManagedProviderEntityVybeOffering
 } from "./vybe-catalogue.service.js";
 import type { VybeOfferingContent } from "./vybe-catalogue.validators.js";
 
@@ -336,6 +337,28 @@ export const getManagedProviderEntityVybeOfferingController: RequestHandler =
           404
         );
       }
+      return successResponse(res, result);
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+
+export const updateManagedProviderEntityVybeOfferingController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { providerEntityId, id } =
+        getValidatedRequest<ProviderEntityOfferingDetailParams>(res).params;
+      const { content } = getValidatedRequest<{
+        body: { content: VybeOfferingContent };
+      }>(res).body;
+      const result = await updateManagedProviderEntityVybeOffering({
+        providerEntityId,
+        offeringId: id,
+        actorUserId: auth.subjectId,
+        content
+      });
       return successResponse(res, result);
     } catch (error) {
       return next(error);
