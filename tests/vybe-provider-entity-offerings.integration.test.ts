@@ -7,7 +7,8 @@ import {
 import {
   createProviderEntityOfferingDraft,
   getProviderEntityOffering,
-  listProviderEntityOfferings
+  listProviderEntityOfferings,
+  updateProviderEntityOfferingDraft
 } from "../src/modules/vybe-catalogue/vybe-provider-entity-catalogue.db.js";
 import type { VybeOfferingContent } from "../src/modules/vybe-catalogue/vybe-catalogue.validators.js";
 
@@ -175,6 +176,56 @@ describe.skipIf(!enabled)("Vybe Provider Entity offering workspace", () => {
         content
       })
     ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_STATUS_RESTRICTED" });
+  });
+
+
+  it("creates a new draft version without mutating the published version", async () => {
+    const { user, entity, profile } = await createProvider();
+    const publishedContent = {
+      ...content,
+      title: "Published entity offering"
+    };
+    const offering = await prisma.vybeOffering.create({
+      data: {
+        providerProfileId: profile.id,
+        category: "DINING",
+        status: "PUBLISHED",
+        currentPublishedVersion: 1,
+        createdByUserId: user.id,
+        versions: {
+          create: {
+            version: 1,
+            status: "PUBLISHED",
+            content: publishedContent,
+            createdByUserId: user.id,
+            publishedAt: new Date()
+          }
+        }
+      }
+    });
+
+    const updatedContent = {
+      ...content,
+      title: "Revised entity offering draft"
+    };
+    const result = await updateProviderEntityOfferingDraft({
+      providerEntityId: entity.id,
+      offeringId: offering.id,
+      actorUserId: user.id,
+      content: updatedContent
+    });
+
+    expect(result.version).toMatchObject({
+      version: 2,
+      status: "DRAFT",
+      content: { title: "Revised entity offering draft" }
+    });
+    const original = await prisma.vybeOfferingVersion.findFirstOrThrow({
+      where: { offeringId: offering.id, version: 1 }
+    });
+    expect(original.content).toMatchObject({
+      title: "Published entity offering"
+    });
   });
 
   it("does not return another Provider Entity's offering when IDs are substituted", async () => {
