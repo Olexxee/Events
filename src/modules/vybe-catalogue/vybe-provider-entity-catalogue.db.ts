@@ -261,7 +261,13 @@ export async function getProviderEntityOffering(input: {
           take: 2,
           include: {
             mediaAttachments: {
-              where: { mediaAsset: { status: "ACTIVE" } },
+              where: {
+                mediaAsset: {
+                  status: "ACTIVE",
+                  providerEntityId: entity.id,
+                  organizationId: null
+                }
+              },
               include: {
                 mediaAsset: {
                   select: {
