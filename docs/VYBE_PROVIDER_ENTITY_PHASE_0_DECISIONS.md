@@ -1,6 +1,6 @@
 # Vybe Provider Entity — Phase 0 Decision Record
 
-**Status:** Proposed baseline for implementation planning  
+**Status:** Accepted policy baseline for implementation planning  
 **Branch:** `docs/vybe-provider-entity-phase-0-decisions`  
 **Scope:** Close ownership-policy ambiguity and define the safe first operational cutover.  
 **Non-goal:** This document does not authorize a production migration, ownership backfill, route removal, or booking/payment implementation.
@@ -23,11 +23,11 @@ The following are code/schema facts, not assumptions:
 
 ## 2. Proposed policy decisions
 
-These defaults are recommended because they preserve the current schema direction, avoid duplicate login accounts and keep authority explicit.
+These accepted decisions preserve the current schema direction, avoid duplicate login accounts and keep authority explicit.
 
 ### D1. Individual Provider Entity cardinality
 
-**Proposed:** One user may have at most one non-closed individual-owned Provider Entity at a time. A closed entity remains as historical provenance. A new individual entity may be created only after explicit closure of the previous one.
+**Accepted:** One user may have at most one non-closed individual-owned Provider Entity at a time. A closed entity remains as historical provenance. A new individual entity may be created only after explicit closure of the previous one.
 
 **Reason:** This matches the existing partial unique index and avoids accidental duplicate individual provider identities. It does not prevent the same user from representing one or more separate business entities.
 
@@ -59,7 +59,7 @@ These defaults are recommended because they preserve the current schema directio
 
 ### D6. Lifecycle and category approval
 
-**Proposed lifecycle contract:**
+**Accepted lifecycle contract:**
 
 - `DRAFT` → `SUBMITTED`: first category application is submitted.
 - `SUBMITTED` → `ACTIVE`: at least one category approval becomes active.
@@ -83,7 +83,7 @@ These defaults are recommended because they preserve the current schema directio
 
 ### D8. Legacy Organization compatibility
 
-**Proposed migration policy:**
+**Accepted migration policy:**
 
 1. Keep Organization-owned provider records and routes operational during the expand/backfill/cutover period.
 2. New independent Provider Entity onboarding uses Provider Entity routes only.
@@ -182,7 +182,7 @@ This decision record does not authorize:
 - [x] Record ownership cardinality, duplicate detection, minimum business data and lifecycle recommendations.
 - [x] Define event service engagement separately from Provider Entity ownership.
 - [x] Define legacy compatibility and safe migration gates.
-- [ ] Product owner accepts or revises the proposed policy decisions.
+- [x] Product owner accepts the D1–D8 policy baseline; approval was given on 2026-12-17.
 - [ ] Read-only production data preflight is completed before any backfill/contract migration.
 
 **Phase 0 conclusion:** The first safe implementation slice is Provider Entity operational authorization and entity-scoped offering workspace contracts. Do not start an ownership backfill or subscription implementation before that slice and its regression coverage are complete.
