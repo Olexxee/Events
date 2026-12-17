@@ -287,3 +287,35 @@ export const getManagedVybeOfferingReadinessSchema = z.object({
   query: z.object({}),
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
+
+
+export const createProviderEntityVybeOfferingSchema = z.object({
+  params: z.object({ providerEntityId: uuid }),
+  query: z.object({}),
+  body: z
+    .object({ category, content })
+    .superRefine((value, ctx) => {
+      if (value.category !== value.content.attributes.category) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["content", "attributes", "category"],
+          message: "Offering category and category attributes must match"
+        });
+      }
+    })
+});
+
+export const listProviderEntityVybeOfferingsSchema = z.object({
+  params: z.object({ providerEntityId: uuid }),
+  query: z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    cursor: uuid.optional()
+  }),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
+
+export const getProviderEntityVybeOfferingSchema = z.object({
+  params: z.object({ providerEntityId: uuid, id: uuid }),
+  query: z.object({}),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
