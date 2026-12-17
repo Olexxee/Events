@@ -302,3 +302,114 @@ export async function getProviderEntityOffering(input: {
     };
   });
 }
+
+
+export async function updateProviderEntityOfferingDraft(input: {
+  providerEntityId: string;
+  offeringId: string;
+  actorUserId: string;
+  content: VybeOfferingContent;
+}) {
+  if (input.content.eventAssociation !== "PROVIDER_WIDE" || input.content.eventId) {
+    fail(
+      "VYBE_ENTITY_EVENT_ENGAGEMENT_REQUIRED",
+      "An independent Provider Entity cannot attach an offering to an event until a service engagement is established",
+      409
+    );
+  }
+
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const entity = await assertProviderEntityAuthority(tx, {
+      providerEntityId: input.providerEntityId,
+      principal: { subjectId: input.actorUserId, subjectType: "user" },
+      allowedStatuses: ["ACTIVE"]
+    });
+    const profile = await tx.vybeProviderProfile.findUnique({
+      where: { providerEntityId: entity.id },
+      select: { id: true }
+    });
+    if (!profile) {
+      fail(
+        "VYBE_PROVIDER_PROFILE_NOT_FOUND",
+        "The Provider Entity does not have an operational provider profile",
+        409
+      );
+    }
+
+    const offering = await tx.vybeOffering.findFirst({
+      where: {
+        id: input.offeringId,
+        providerProfileId: profile.id
+      },
+      include: { versions: { orderBy: { version: "desc" } } }
+    });
+    if (!offering) {
+      fail("VYBE_OFFERING_NOT_FOUND", "Offering was not found", 404);
+    }
+    if (offering.status === "ARCHIVED") {
+      fail("VYBE_OFFERING_ARCHIVED", "Archived offerings cannot be edited");
+    }
+    if (input.content.attributes.category !== offering.category) {
+      fail(
+        "VYBE_OFFERING_CATEGORY_MISMATCH",
+        "Offering content must match its original category",
+        400
+      );
+    }
+    await assertEntityCategoryScope(
+      tx,
+      profile.id,
+      offering.category,
+      input.content.location
+    );
+
+    let draft = offering.versions.find((version) => version.status === "DRAFT");
+    if (draft) {
+      draft = await tx.vybeOfferingVersion.update({
+        where: { id: draft.id },
+        data: {
+          content: input.content as unknown as Prisma.InputJsonValue,
+          createdByUserId: input.actorUserId
+        }
+      });
+    } else {
+      const version = (offering.versions[0]?.version ?? 0) + 1;
+      draft = await tx.vybeOfferingVersion.create({
+        data: {
+          offeringId: offering.id,
+          version,
+          content: input.content as unknown as Prisma.InputJsonValue,
+          createdByUserId: input.actorUserId
+        }
+      });
+    }
+
+    await tx.auditLog.create({
+      data: {
+        actorId: input.actorUserId,
+        actorType: "user",
+        action: "vybe.provider_entity_offering.draft_updated",
+        resourceType: "vybe_offering",
+        resourceId: offering.id,
+        metadata: {
+          providerEntityId: entity.id,
+          category: offering.category,
+          version: draft.version
+        }
+      }
+    });
+    await enqueueOutboxMessage(tx, {
+      aggregateType: "vybe_offering",
+      aggregateId: offering.id,
+      eventType: "vybe.offering.draft_updated.v1",
+      deduplicationKey: `vybe.offering:${offering.id}:draft-update:${crypto.randomUUID()}`,
+      payload: {
+        offeringId: offering.id,
+        category: offering.category,
+        version: draft.version
+      }
+    });
+    return { offeringId: offering.id, version: draft };
+  });
+}
