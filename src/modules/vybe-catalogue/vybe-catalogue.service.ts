@@ -12,7 +12,8 @@ import {
 import {
   createProviderEntityOfferingDraft,
   getProviderEntityOffering,
-  listProviderEntityOfferings
+  listProviderEntityOfferings,
+  updateProviderEntityOfferingDraft
 } from "./vybe-provider-entity-catalogue.db.js";
 import { getManagedVybeOfferingSupplyReadiness } from "./vybe-readiness.db.js";
 import type { VybeOfferingContent } from "./vybe-catalogue.validators.js";
@@ -127,4 +128,14 @@ export function getManagedProviderEntityVybeOffering(input: {
   offeringId: string;
 }) {
   return getProviderEntityOffering(input);
+}
+
+
+export function updateManagedProviderEntityVybeOffering(input: {
+  providerEntityId: string;
+  offeringId: string;
+  actorUserId: string;
+  content: VybeOfferingContent;
+}) {
+  return updateProviderEntityOfferingDraft(input);
 }
