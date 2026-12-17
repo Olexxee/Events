@@ -16,7 +16,8 @@ import {
   updateVybeOfferingDraftController,
   createProviderEntityVybeOfferingController,
   listManagedProviderEntityVybeOfferingsController,
-  getManagedProviderEntityVybeOfferingController
+  getManagedProviderEntityVybeOfferingController,
+  updateManagedProviderEntityVybeOfferingController
 } from "./vybe-catalogue.controller.js";
 import {
   activateVybeCategorySchema,
@@ -31,7 +32,8 @@ import {
   updateVybeOfferingDraftSchema,
   createProviderEntityVybeOfferingSchema,
   listProviderEntityVybeOfferingsSchema,
-  getProviderEntityVybeOfferingSchema
+  getProviderEntityVybeOfferingSchema,
+  updateProviderEntityVybeOfferingSchema
 } from "./vybe-catalogue.validators.js";
 
 export const vybeCatalogueRouter = Router();
@@ -51,6 +53,15 @@ vybeCatalogueRouter.get(
   requireAuthenticated,
   validateRequest(getProviderEntityVybeOfferingSchema),
   getManagedProviderEntityVybeOfferingController
+);
+
+
+vybeCatalogueRouter.patch(
+  "/vybe/provider-entities/:providerEntityId/offerings/:id/draft",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(updateProviderEntityVybeOfferingSchema),
+  updateManagedProviderEntityVybeOfferingController
 );
 
 vybeCatalogueRouter.post(
