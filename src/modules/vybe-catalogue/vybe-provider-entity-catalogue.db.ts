@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Prisma, VybeCategory } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -403,7 +404,7 @@ export async function updateProviderEntityOfferingDraft(input: {
       aggregateType: "vybe_offering",
       aggregateId: offering.id,
       eventType: "vybe.offering.draft_updated.v1",
-      deduplicationKey: `vybe.offering:${offering.id}:draft-update:${crypto.randomUUID()}`,
+      deduplicationKey: `vybe.offering:${offering.id}:draft-update:${randomUUID()}`,
       payload: {
         offeringId: offering.id,
         category: offering.category,
