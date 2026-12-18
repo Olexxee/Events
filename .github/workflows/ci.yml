@@ -12,7 +12,26 @@ on:
     branches: [main]
 
 jobs:
+  format:
+    name: Format check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
+      - name: Verify Prettier version
+        run: node -e "const v = require('./node_modules/prettier/package.json').version; if (v !== '3.10.1') { console.error('Expected Prettier 3.10.1, received ' + v); process.exit(1); }"
+      - name: Check formatting
+        run: npm run format:check
+
   verify:
+    name: Tests, typecheck and build
+    needs: format
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://events_test:events_test@localhost:5432/events_ci
@@ -36,8 +55,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --global npm@11
-      - run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
       - run: npm rebuild esbuild @prisma/client prisma @prisma/engines
       - name: Validate Prisma schema
         run: npm run prisma:validate
@@ -46,6 +67,5 @@ jobs:
         run: npm run prisma:migrate:deploy
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm run format:check
       - run: npm test
       - run: npm run build
