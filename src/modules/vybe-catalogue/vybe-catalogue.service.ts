@@ -9,6 +9,12 @@ import {
   publishOffering,
   updateOfferingDraft
 } from "./vybe-catalogue.db.js";
+import {
+  createProviderEntityOfferingDraft,
+  getProviderEntityOffering,
+  listProviderEntityOfferings,
+  updateProviderEntityOfferingDraft
+} from "./vybe-provider-entity-catalogue.db.js";
 import { getManagedVybeOfferingSupplyReadiness } from "./vybe-readiness.db.js";
 import type { VybeOfferingContent } from "./vybe-catalogue.validators.js";
 
@@ -95,4 +101,41 @@ export function getManagedVybeOfferingReadiness(input: {
   offeringId: string;
 }) {
   return getManagedVybeOfferingSupplyReadiness(input);
+}
+
+
+export function createProviderEntityVybeOffering(input: {
+  providerEntityId: string;
+  actorUserId: string;
+  category: VybeCategory;
+  content: VybeOfferingContent;
+}) {
+  return createProviderEntityOfferingDraft(input);
+}
+
+export function listManagedProviderEntityVybeOfferings(input: {
+  providerEntityId: string;
+  actorUserId: string;
+  limit: number;
+  cursor?: string;
+}) {
+  return listProviderEntityOfferings(input);
+}
+
+export function getManagedProviderEntityVybeOffering(input: {
+  providerEntityId: string;
+  actorUserId: string;
+  offeringId: string;
+}) {
+  return getProviderEntityOffering(input);
+}
+
+
+export function updateManagedProviderEntityVybeOffering(input: {
+  providerEntityId: string;
+  offeringId: string;
+  actorUserId: string;
+  content: VybeOfferingContent;
+}) {
+  return updateProviderEntityOfferingDraft(input);
 }
