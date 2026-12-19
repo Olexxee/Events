@@ -9,6 +9,10 @@ import {
   recordVybeStockMovement
 } from "./vybe-inventory.service.js";
 
+type WithoutProviderActor<T> = T extends unknown
+  ? Omit<T, "actorUserId" | "principal">
+  : never;
+
 function requireAuth(req: Parameters<RequestHandler>[0]) {
   if (!req.auth) {
     throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
@@ -24,9 +28,8 @@ export const createVybeFulfilmentLocationController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const body = getValidatedRequest<{
-      body: Omit<
-        Parameters<typeof createVybeFulfilmentLocation>[0],
-        "actorUserId" | "principal"
+      body: WithoutProviderActor<
+        Parameters<typeof createVybeFulfilmentLocation>[0]
       >;
     }>(res).body;
     const location = await createVybeFulfilmentLocation({
@@ -49,9 +52,8 @@ export const createVybeSellableVariantController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const body = getValidatedRequest<{
-      body: Omit<
-        Parameters<typeof createVybeSellableVariant>[0],
-        "actorUserId" | "principal"
+      body: WithoutProviderActor<
+        Parameters<typeof createVybeSellableVariant>[0]
       >;
     }>(res).body;
     const variant = await createVybeSellableVariant({
