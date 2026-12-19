@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import type { AuthPrincipal } from "../../shared/security/auth.types.js";
 import { AppError } from "../../shared/errors/app-error.js";
+import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 import { assertVybeProviderProfileAuthority } from "../vybe-provider/vybe-provider-principal.authorization.js";
 
 export type VybeStockPrincipal = Pick<
@@ -16,6 +17,14 @@ export async function resolveVybeStockProviderProfile(
   tx: Prisma.TransactionClient,
   input: VybeStockOwnerInput
 ) {
+  if ("organizationId" in input) {
+    await assertOrganizationAuthority(tx, {
+      organizationId: input.organizationId,
+      userId: input.actorUserId,
+      allowedRoles: ["OWNER", "ADMIN"]
+    });
+  }
+
   const principal =
     "principal" in input
       ? input.principal
