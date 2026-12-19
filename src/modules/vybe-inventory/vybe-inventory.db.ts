@@ -27,6 +27,7 @@ export async function assertOfferingCanTrade(
       providerProfile: {
         include: {
           organization: { select: { id: true, status: true } },
+          providerEntity: { select: { id: true, status: true } },
           approvals: {
             where: {
               status: "ACTIVE",
@@ -53,15 +54,20 @@ export async function assertOfferingCanTrade(
       404
     );
   }
-  if (
-    !offering.providerProfile.organization ||
-    offering.providerProfile.organization.status !== "ACTIVE"
-  ) {
+  const organization = offering.providerProfile.organization;
+  const providerEntity = offering.providerProfile.providerEntity;
+  if (Boolean(organization) === Boolean(providerEntity)) {
     fail(
       "VYBE_PROVIDER_INACTIVE",
-      "The provider organization is not active",
+      "The provider profile must have exactly one active owner",
       403
     );
+  }
+  if (
+    (organization && organization.status !== "ACTIVE") ||
+    (providerEntity && providerEntity.status !== "ACTIVE")
+  ) {
+    fail("VYBE_PROVIDER_INACTIVE", "The provider is not active", 403);
   }
   const approval = offering.providerProfile.approvals.find(
     (item) => item.category === offering.category
@@ -83,15 +89,15 @@ export async function assertOfferingCanTrade(
       403
     );
   }
-  const organizationLock = await tx.$queryRaw<Array<{ id: string }>>(
-    Prisma.sql`SELECT id FROM organizations WHERE id = ${requireOrganizationScope(offering.providerProfile.organizationId)}::uuid AND status = 'ACTIVE' FOR SHARE`
-  );
-  if (organizationLock.length === 0) {
-    fail(
-      "VYBE_PROVIDER_INACTIVE",
-      "The provider organization is no longer active",
-      403
-    );
+  const ownerLock = organization
+    ? await tx.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`SELECT id FROM organizations WHERE id = ${organization.id}::uuid AND status = 'ACTIVE' FOR SHARE`
+      )
+    : await tx.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`SELECT id FROM vybe_provider_entities WHERE id = ${providerEntity!.id}::uuid AND status = 'ACTIVE' FOR SHARE`
+      );
+  if (ownerLock.length === 0) {
+    fail("VYBE_PROVIDER_INACTIVE", "The provider is no longer active", 403);
   }
   const activationLock = await tx.$queryRaw<Array<{ id: string }>>(
     Prisma.sql`SELECT id FROM vybe_category_activations WHERE category = ${offering.category}::vybe_category AND is_active = true FOR SHARE`
