@@ -1,0 +1,21 @@
+name: Temporary Prettier diagnostic
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  format-file:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
+      - name: Format target with pinned Prettier and print exact output
+        run: |
+          ./node_modules/.bin/prettier --write src/modules/vybe-provider/vybe-provider-principal.authorization.ts
+          cat src/modules/vybe-provider/vybe-provider-principal.authorization.ts
