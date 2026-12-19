@@ -10,11 +10,15 @@ export const listVybeProviderLocationsSchema = z.object({
   params: z.object({}).strict(),
   query: z
     .object({
-      organizationId: uuid,
+      providerProfileId: uuid.optional(),
+      organizationId: uuid.optional(),
       status: z.enum(["ACTIVE", "PAUSED"]).optional(),
       ...pagination
     })
-    .strict(),
+    .strict()
+    .refine((value) => Boolean(value.providerProfileId) !== Boolean(value.organizationId), {
+      message: "Provide exactly one provider profile or legacy organization identifier"
+    }),
   body: z.object({}).strict()
 });
 
@@ -22,12 +26,16 @@ export const listVybeProviderVariantsSchema = z.object({
   params: z.object({}).strict(),
   query: z
     .object({
-      organizationId: uuid,
+      providerProfileId: uuid.optional(),
+      organizationId: uuid.optional(),
       status: z.enum(["ACTIVE", "PAUSED", "ARCHIVED"]).optional(),
       offeringId: uuid.optional(),
       ...pagination
     })
-    .strict(),
+    .strict()
+    .refine((value) => Boolean(value.providerProfileId) !== Boolean(value.organizationId), {
+      message: "Provide exactly one provider profile or legacy organization identifier"
+    }),
   body: z.object({}).strict()
 });
 
