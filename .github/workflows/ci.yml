@@ -26,6 +26,10 @@ jobs:
         run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
       - name: Verify Prettier version
         run: node -e "const v = require('./node_modules/prettier/package.json').version; if (v !== '3.10.1') { console.error('Expected Prettier 3.10.1, received ' + v); process.exit(1); }"
+      - name: Temporary Prettier diagnostic
+        run: |
+          ./node_modules/.bin/prettier --write src/modules/vybe-provider/vybe-provider-principal.authorization.ts
+          cat src/modules/vybe-provider/vybe-provider-principal.authorization.ts
       - name: Check formatting
         run: npm run format:check
 
