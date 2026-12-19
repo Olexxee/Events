@@ -109,7 +109,7 @@ export async function uploadVerificationMaterials(input: {
     if (!valid) {
       throw new AppError(
         "VERIFICATION_MATERIAL_UPLOAD_REJECTED",
-        "Stored file metadata did not satisfy the Verification Materials policy",
+        "Stored file metadata failed the Verification Materials policy",
         422
       );
     }
