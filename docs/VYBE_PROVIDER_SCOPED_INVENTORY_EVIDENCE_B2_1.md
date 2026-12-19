@@ -209,7 +209,7 @@ B2.1 is complete only when:
 
 ## 11. Product terminology and compatibility
 
-The product-facing term is **Verification Materials**. Do not expose “private evidence” or internal storage/security terminology in UI labels, validation messages, API documentation, or provider-facing help text.
+The product-facing term is **Verification Materials**. Do not expose legacy storage terminology or internal security classifications in UI labels, validation messages, API documentation, or provider-facing help text.
 
 The canonical new upload route should use `/media/verification-materials/upload`. Before removing the existing `/media/private-evidence/upload` route, audit all clients and integrations. Keep a temporary compatibility alias if existing clients still depend on it; both routes must use the same authorization, rate limiting, scanning, storage and download pipeline. The old route must not remain the preferred documented route.
 
