@@ -1,20 +1,20 @@
-# Vybe Provider-Scoped Inventory Evidence — B2.1 Design
+# Vybe Provider Verification Materials — B2.1 Design
 
 **Status:** Design proposal; implementation and production migration not yet authorized  
 **Baseline:** `main` after PR #152 (merge commit `b4801e5ac99b909104cf399d6ff63048ceb16656`)  
-**Scope:** Inventory evidence ownership for Organization-backed and Provider Entity-backed provider profiles.
+**Scope:** Inventory verification materials ownership for Organization-backed and Provider Entity-backed provider profiles.
 
 ## 1. Objective
 
-Make inventory evidence usable by either supported provider owner without creating a second evidence system or weakening upload, malware scanning, storage, authorization, audit, or evidence supersession controls.
+Make inventory verification materials usable by either supported provider owner without creating a second evidence system or weakening upload, malware scanning, storage, authorization, audit, or evidence supersession controls.
 
-The common ownership boundary is `VybeProviderProfile`. A profile has exactly one owner: an Organization or a Provider Entity. New inventory evidence should therefore be scoped to the provider profile, while media assets retain their existing explicit owner columns (`organizationId` or `providerEntityId`).
+The common ownership boundary is `VybeProviderProfile`. A profile has exactly one owner: an Organization or a Provider Entity. New inventory verification materials should therefore be scoped to the provider profile, while media assets retain their existing explicit owner columns (`organizationId` or `providerEntityId`).
 
 This phase does not enable Entity-owned inventory mutations by itself. It establishes the evidence and media boundary required by later inventory slices.
 
 ## 2. Verified current state
 
-### Inventory evidence ledger
+### Inventory verification materials ledger
 
 - `VybeInventoryEvidence.organizationId` is required and has an Organization foreign key.
 - The ledger stores resource type/id, evidence purpose, media asset, status, creator and supersession timestamp.
@@ -22,24 +22,24 @@ This phase does not enable Entity-owned inventory mutations by itself. It establ
 - Historical stock movement and quantity-allocation references were migrated into `LEGACY_UNVERIFIED` evidence rows. The old reference columns were then removed.
 - Existing accommodation allocation evidence also uses this ledger.
 
-### Private evidence media
+### Verification materials media
 
 - `MediaAsset` already supports nullable `organizationId` and `providerEntityId`.
-- Private evidence upload currently requires `organizationId` in its validator and service.
+- Verification materials upload currently requires `organizationId` in its validator and service.
 - `createPendingMediaAsset`, `activateMediaAsset`, and `assertPrivateEvidenceAssets` are Organization-only.
 - Organization evidence upload is scanned with ClamAV, stored as authenticated Cloudinary media, verified against remote metadata, and delivered through a private download path.
-- Entity portfolio media has a separate Entity-authorized upload path, but it is PUBLIC_MEDIA portfolio content, not private inventory evidence. It must not be repurposed as evidence.
-- The existing private evidence validator checks active owner, uploader OWNER/ADMIN membership, storage metadata, scan status, purpose, format, and duplicate attachment. These controls must remain.
+- Entity portfolio media has a separate Entity-authorized upload path, but it is PUBLIC_MEDIA portfolio content, not private inventory verification materials. It must not be repurposed as evidence.
+- The existing verification materials validator checks active owner, uploader OWNER/ADMIN membership, storage metadata, scan status, purpose, format, and duplicate attachment. These controls must remain.
 
 ### Important gap
 
-Changing only the evidence ledger is insufficient. The private evidence upload pipeline and asset assertion still require Organization ownership. Both layers must be changed together.
+Changing only the evidence ledger is insufficient. The verification materials upload pipeline and asset assertion still require Organization ownership. Both layers must be changed together.
 
 ## 3. Proposed ownership contract
 
 ### 3.1 Provider profile is the canonical new evidence scope
 
-For all new inventory evidence, use `providerProfileId` as the canonical ownership scope.
+For all new inventory verification materials, use `providerProfileId` as the canonical ownership scope.
 
 - Organization-backed profile: its Organization is the accountable owner.
 - Entity-backed profile: its Provider Entity is the accountable owner.
@@ -65,23 +65,23 @@ For legacy reads:
 
 Do not replace `MediaAsset.organizationId` and `MediaAsset.providerEntityId` with a generic owner ID in this phase.
 
-A new private evidence upload accepts a `providerProfileId` and authenticated principal. The service resolves the profile:
+A new verification materials upload accepts a `providerProfileId` and authenticated principal. The service resolves the profile:
 - Organization profile: create the pending asset with `organizationId` set and `providerEntityId = NULL`.
 - Entity profile: create the pending asset with `providerEntityId` set and `organizationId = NULL`.
 
-A database check constraint should enforce exactly one of these owner columns for assets in the private evidence purpose/scope. First inspect current constraints and existing rows; do not assume all media assets satisfy this shape.
+A database check constraint should enforce exactly one of these owner columns for assets in the verification materials purpose/scope. First inspect current constraints and existing rows; do not assume all media assets satisfy this shape.
 
 ### 3.3 Uploader authorization
 
 - Organization-backed profile: retain active Organization OWNER/ADMIN uploader authorization.
 - Entity-backed profile: require the authenticated user to be the Entity's accountable controller under the existing individual-owner/business-representative policy.
 - No implicit staff/team authorization.
-- Require the owner lifecycle state permitted for private evidence upload. The exact allowed Entity statuses must be selected deliberately; do not copy portfolio-media statuses without reviewing the application workflow.
+- Require the owner lifecycle state permitted for verification materials upload. The exact allowed Entity statuses must be selected deliberately; do not copy portfolio-media statuses without reviewing the application workflow.
 - Require an authenticated user principal. Service principals are denied.
 
 ## 4. Upload and validation behavior to preserve
 
-The Entity path must use the same private evidence pipeline as Organization uploads:
+The Entity path must use the same verification materials pipeline as Organization uploads:
 
 1. Rate limit before accepting upload work.
 2. Enforce the existing one-file, 10 MiB request limits.
@@ -115,8 +115,8 @@ This is a proposal only; exact SQL must be generated after reconciliation.
 ### Media assets
 
 - Retain existing owner columns and FKs.
-- Confirm or add a partial check for private evidence assets requiring exactly one owner column.
-- Confirm private evidence assets cannot have a public `secure_url`, must be scanned clean before ACTIVE, and have the required purpose.
+- Confirm or add a partial check for verification materials assets requiring exactly one owner column.
+- Confirm verification materials assets cannot have a public `secure_url`, must be scanned clean before ACTIVE, and have the required purpose.
 - Add no provider-profile column to MediaAsset unless later evidence demonstrates a genuine need; the profile-to-owner relation is already resolvable.
 
 ### Resource ownership
@@ -143,11 +143,11 @@ This validation must be type-aware and fail closed for unknown or mismatched res
 Run against the intended database before creating a migration. Capture counts and anomaly samples, not private file contents.
 
 1. Count provider profiles by owner shape: Organization only, Entity only, neither, both.
-2. Count inventory evidence by status and owner shape.
+2. Count inventory verification materials by status and owner shape.
 3. Identify evidence rows whose Organization does not match the profile owning the referenced resource.
 4. Identify duplicate ACTIVE evidence per resource/purpose.
-5. Count private evidence media assets by owner shape, purpose, access scope, status and scan status.
-6. Identify private evidence assets with both/neither owner IDs.
+5. Count verification materials media assets by owner shape, purpose, access scope, status and scan status.
+6. Identify verification materials assets with both/neither owner IDs.
 7. Identify evidence records whose media asset owner does not match the evidence/resource owner.
 8. Identify duplicate media-asset references or assets already attached elsewhere.
 9. Identify resources that cannot be resolved to exactly one provider profile.
@@ -158,7 +158,7 @@ No production write, backfill, ownership reassignment, or cleanup is part of thi
 ## 8. Test matrix
 
 ### Organization compatibility
-- Organization OWNER and ADMIN can upload and attach private inventory evidence.
+- Organization OWNER and ADMIN can upload and attach private inventory verification materials.
 - Organization MEMBER cannot upload or attach it.
 - Organization-owned asset cannot be attached to another Organization's profile.
 - Existing legacy evidence remains readable and unchanged.
@@ -176,7 +176,7 @@ No production write, backfill, ownership reassignment, or cleanup is part of thi
 - Malware rejected and marked infected.
 - Oversized and unsupported files rejected.
 - Unverified Cloudinary metadata rejected.
-- Private evidence never receives a public URL.
+- Verification materials never receives a public URL.
 - Download remains authenticated and non-cacheable.
 - Duplicate asset reuse rejected.
 
@@ -199,9 +199,28 @@ No quantity inventory authorization, stock movement writes, booking provenance, 
 
 B2.1 is complete only when:
 - Organization evidence behavior remains compatible.
-- Provider Entity private evidence uses the same secure upload/download pipeline.
+- Provider Entity verification materials uses the same secure upload/download pipeline.
 - Asset owner and evidence owner are verified against the same provider profile.
 - Legacy evidence remains auditable and readable.
 - Cross-owner attachment and resource-ID substitution are denied.
 - Migration preconditions are documented and reconciled.
 - GitHub Actions passes on the exact implementation PR head before merge.
+
+
+## 11. Product terminology and compatibility
+
+The product-facing term is **Verification Materials**. Do not expose “private evidence” or internal storage/security terminology in UI labels, validation messages, API documentation, or provider-facing help text.
+
+The canonical new upload route should use `/media/verification-materials/upload`. Before removing the existing `/media/private-evidence/upload` route, audit all clients and integrations. Keep a temporary compatibility alias if existing clients still depend on it; both routes must use the same authorization, rate limiting, scanning, storage and download pipeline. The old route must not remain the preferred documented route.
+
+Existing persisted enum values such as `PRIVATE_EVIDENCE` and existing database purpose values may remain internal during this phase to avoid an unrelated destructive enum migration. They must never be surfaced as product copy. Renaming persisted values is a separate, additive compatibility migration after usage has been audited.
+
+### Provider Entity lifecycle policy
+
+Allow verification-material uploads for Entity statuses `DRAFT`, `SUBMITTED`, and `ACTIVE`:
+- `DRAFT` and `SUBMITTED` are required because supporting materials are part of the application and review process.
+- `ACTIVE` is required for ongoing inventory verification and replacement of expired or superseded materials.
+- `SUSPENDED` and `CLOSED` are denied.
+- Organization-backed profiles retain the existing active Organization OWNER/ADMIN policy.
+
+This lifecycle policy applies only to uploading and attaching verification materials. It does not grant permission to publish offerings, mutate inventory, or perform stock operations.
