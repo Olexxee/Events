@@ -525,13 +525,13 @@ async function getAuthorizedStockProviderProfile(
   return resolveVybeStockProviderProfile(tx, input);
 }
 
-export async function listVybeProviderLocations(input: {
-  organizationId: string;
-  actorUserId: string;
-  status?: "ACTIVE" | "PAUSED";
-  cursor?: string;
-  limit: number;
-}) {
+export async function listVybeProviderLocations(
+  input: VybeStockOwnerInput & {
+    status?: "ACTIVE" | "PAUSED";
+    cursor?: string;
+    limit: number;
+  }
+) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
     const profile = await getAuthorizedStockProviderProfile(tx, input);
@@ -579,14 +579,14 @@ export async function listVybeProviderLocations(input: {
   });
 }
 
-export async function listVybeProviderVariants(input: {
-  organizationId: string;
-  actorUserId: string;
-  status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
-  offeringId?: string;
-  cursor?: string;
-  limit: number;
-}) {
+export async function listVybeProviderVariants(
+  input: VybeStockOwnerInput & {
+    status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
+    offeringId?: string;
+    cursor?: string;
+    limit: number;
+  }
+) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
     const profile = await getAuthorizedStockProviderProfile(tx, input);
