@@ -5,6 +5,7 @@ import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
+import { resolveVybeStockProviderProfile, type VybeStockOwnerInput } from "./vybe-stock-authorization.js";
 import { assertOfferingCanTrade } from "./vybe-inventory.db.js";
 import { createVybeInventoryEvidence } from "./vybe-inventory-evidence.db.js";
 
@@ -75,78 +76,38 @@ async function recordStockEvent(
   });
 }
 
-export async function createVybeFulfilmentLocation(input: {
-  organizationId: string;
-  actorUserId: string;
-  code: string;
-  name: string;
-  addressLine?: string;
-  city: string;
-  state: string;
-  country: string;
-  timezone: string;
-  fulfilmentMode: "PICKUP" | "ONSITE_SERVICE";
-}) {
+export async function createVybeFulfilmentLocation(
+  input: VybeStockOwnerInput & {
+    code: string;
+    name: string;
+    addressLine?: string;
+    city: string;
+    state: string;
+    country: string;
+    timezone: string;
+    fulfilmentMode: "PICKUP" | "ONSITE_SERVICE";
+  }
+) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    await assertOrganizationAuthority(tx, {
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-      allowedRoles: ["OWNER", "ADMIN"]
-    });
-
-    const profile = await tx.vybeProviderProfile.findUnique({
-      where: { organizationId: input.organizationId },
-      include: {
-        organization: { select: { status: true } },
-        approvals: {
-          where: {
-            status: "ACTIVE",
-            OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }]
-          }
-        }
-      }
-    });
-
-    if (
-      !profile ||
-      !profile.organization ||
-      profile.organization.status !== "ACTIVE"
-    ) {
-      fail(
-        "VYBE_PROVIDER_PROFILE_REQUIRED",
-        "An active Vybe provider profile is required",
-        403
-      );
-    }
-
+    const profile = await resolveVybeStockProviderProfile(tx, input);
     const locationApproved = profile.approvals.some((approval) =>
       (Array.isArray(approval.locations) ? approval.locations : []).some(
         (entry) => {
-          if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-            return false;
-          }
+          if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
           const item = entry as Record<string, unknown>;
           return (
-            String(item.city ?? "").toLowerCase() ===
-              input.city.trim().toLowerCase() &&
-            String(item.state ?? "").toLowerCase() ===
-              input.state.trim().toLowerCase() &&
-            String(item.country ?? "").toLowerCase() ===
-              input.country.trim().toLowerCase()
+            String(item.city ?? "").toLowerCase() === input.city.trim().toLowerCase() &&
+            String(item.state ?? "").toLowerCase() === input.state.trim().toLowerCase() &&
+            String(item.country ?? "").toLowerCase() === input.country.trim().toLowerCase()
           );
         }
       )
     );
-
     if (!locationApproved) {
-      fail(
-        "VYBE_PROVIDER_LOCATION_NOT_APPROVED",
-        "The fulfilment location is outside the provider's approved locations",
-        403
-      );
+      fail("VYBE_PROVIDER_LOCATION_NOT_APPROVED", "The fulfilment location is outside the provider's approved locations", 403);
     }
-
+    const actorUserId = "principal" in input ? input.principal.subjectId : input.actorUserId;
     const location = await tx.vybeFulfilmentLocation.create({
       data: {
         providerProfileId: profile.id,
@@ -158,12 +119,11 @@ export async function createVybeFulfilmentLocation(input: {
         country: normalized(input.country),
         timezone: normalized(input.timezone),
         fulfilmentMode: input.fulfilmentMode,
-        createdByUserId: input.actorUserId
+        createdByUserId: actorUserId
       }
     });
-
     await recordStockEvent(tx, {
-      actorUserId: input.actorUserId,
+      actorUserId,
       action: "vybe.stock.location_created",
       resourceType: "vybe_fulfilment_location",
       resourceId: location.id,
@@ -171,55 +131,35 @@ export async function createVybeFulfilmentLocation(input: {
       aggregateId: location.id,
       eventType: "vybe.stock.location_created.v1",
       key: `vybe.stock.location:${location.id}:created`,
-      payload: {
-        organizationId: input.organizationId,
-        code: location.code,
-        city: location.city,
-        state: location.state,
-        country: location.country
-      }
+      payload: { providerProfileId: profile.id, code: location.code, city: location.city, state: location.state, country: location.country }
     });
-
     return location;
   });
 }
 
-export async function createVybeSellableVariant(input: {
-  organizationId: string;
-  actorUserId: string;
-  offeringId: string;
-  sku: string;
-  name: string;
-  unitLabel: string;
-  unitsPerSellable: number;
-  amountMinor: string;
-  currency: "NGN";
-}) {
+export async function createVybeSellableVariant(
+  input: VybeStockOwnerInput & {
+    offeringId: string;
+    sku: string;
+    name: string;
+    unitLabel: string;
+    unitsPerSellable: number;
+    amountMinor: string;
+    currency: "NGN";
+  }
+) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    await assertOrganizationAuthority(tx, {
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-      allowedRoles: ["OWNER", "ADMIN"]
-    });
-
+    const profile = await resolveVybeStockProviderProfile(tx, input);
     const offering = await assertOfferingCanTrade(tx, input.offeringId);
     if (!["DINING", "DRINKS"].includes(offering.category)) {
-      fail(
-        "VYBE_STOCK_CATEGORY_UNSUPPORTED",
-        "Sellable stock variants are currently limited to food and beverage offerings",
-        422
-      );
+      fail("VYBE_STOCK_CATEGORY_UNSUPPORTED", "Sellable stock variants are currently limited to food and beverage offerings", 422);
     }
     assertNonAgeRestrictedDrinks(offering);
-    if (offering.providerProfile.organizationId !== input.organizationId) {
-      fail(
-        "VYBE_INVENTORY_FORBIDDEN",
-        "Only the offering's provider organization may manage its variants",
-        403
-      );
+    if (offering.providerProfileId !== profile.id) {
+      fail("VYBE_INVENTORY_FORBIDDEN", "Only the offering's provider may manage its variants", 403);
     }
-
+    const actorUserId = "principal" in input ? input.principal.subjectId : input.actorUserId;
     const variant = await tx.vybeSellableVariant.create({
       data: {
         offeringId: input.offeringId,
@@ -227,10 +167,9 @@ export async function createVybeSellableVariant(input: {
         name: normalized(input.name),
         unitLabel: normalized(input.unitLabel),
         unitsPerSellable: input.unitsPerSellable,
-        createdByUserId: input.actorUserId
+        createdByUserId: actorUserId
       }
     });
-
     const variantVersion = await tx.vybeSellableVariantVersion.create({
       data: {
         variantId: variant.id,
@@ -241,12 +180,11 @@ export async function createVybeSellableVariant(input: {
         amountMinor: BigInt(input.amountMinor),
         currency: input.currency,
         pricingUnit: "PER_ITEM",
-        createdByUserId: input.actorUserId
+        createdByUserId: actorUserId
       }
     });
-
     await recordStockEvent(tx, {
-      actorUserId: input.actorUserId,
+      actorUserId,
       action: "vybe.stock.variant_created",
       resourceType: "vybe_sellable_variant",
       resourceId: variant.id,
@@ -255,6 +193,7 @@ export async function createVybeSellableVariant(input: {
       eventType: "vybe.stock.variant_created.v1",
       key: `vybe.stock.variant:${variant.id}:created`,
       payload: {
+        providerProfileId: profile.id,
         offeringId: offering.id,
         sku: variant.sku,
         unitLabel: variant.unitLabel,
@@ -264,7 +203,6 @@ export async function createVybeSellableVariant(input: {
         currency: variantVersion.currency
       }
     });
-
     return {
       ...variant,
       price: {
@@ -568,48 +506,12 @@ export async function listVybeProviderStock(input: {
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    await assertOrganizationAuthority(tx, {
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-      allowedRoles: ["OWNER", "ADMIN"]
-    });
-
-    const profile = await tx.vybeProviderProfile.findUnique({
-      where: { organizationId: input.organizationId }
-    });
-    if (!profile) {
-      fail(
-        "VYBE_PROVIDER_PROFILE_REQUIRED",
-        "An active Vybe provider profile is required",
-        403
-      );
-    }
-
+    const profile = await resolveVybeStockProviderProfile(tx, input);
     return tx.vybeStockBalance.findMany({
       where: { location: { providerProfileId: profile.id } },
       include: {
-        variant: {
-          select: {
-            id: true,
-            sku: true,
-            name: true,
-            unitLabel: true,
-            unitsPerSellable: true,
-            status: true,
-            offeringId: true
-          }
-        },
-        location: {
-          select: {
-            id: true,
-            code: true,
-            name: true,
-            city: true,
-            state: true,
-            country: true,
-            status: true
-          }
-        }
+        variant: { select: { id: true, sku: true, name: true, unitLabel: true, unitsPerSellable: true, status: true, offeringId: true } },
+        location: { select: { id: true, code: true, name: true, city: true, state: true, country: true, status: true } }
       },
       orderBy: [{ locationId: "asc" }, { variantId: "asc" }]
     });
@@ -618,24 +520,9 @@ export async function listVybeProviderStock(input: {
 
 async function getAuthorizedStockProviderProfile(
   tx: Prisma.TransactionClient,
-  input: { organizationId: string; actorUserId: string }
+  input: VybeStockOwnerInput
 ) {
-  await assertOrganizationAuthority(tx, {
-    organizationId: input.organizationId,
-    userId: input.actorUserId,
-    allowedRoles: ["OWNER", "ADMIN"]
-  });
-  const profile = await tx.vybeProviderProfile.findUnique({
-    where: { organizationId: input.organizationId }
-  });
-  if (!profile) {
-    fail(
-      "VYBE_PROVIDER_PROFILE_REQUIRED",
-      "An active Vybe provider profile is required",
-      403
-    );
-  }
-  return profile;
+  return resolveVybeStockProviderProfile(tx, input);
 }
 
 export async function listVybeProviderLocations(input: {
