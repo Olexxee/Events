@@ -1,7 +1,7 @@
 import type {
   OrganizationMembershipRole,
   Prisma,
-  VybeProviderEntityStatus,
+  VybeProviderEntityStatus
 } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import type { AuthPrincipal } from "../../shared/security/auth.types.js";
@@ -24,8 +24,7 @@ type EntityProviderAuthority = {
 };
 
 export type VybeProviderProfileAuthority =
-  | OrganizationProviderAuthority
-  | EntityProviderAuthority;
+  OrganizationProviderAuthority | EntityProviderAuthority;
 
 /**
  * Resolves one provider profile to its authoritative owner and verifies that
@@ -58,8 +57,8 @@ export async function assertVybeProviderProfileAuthority(
     select: {
       id: true,
       organizationId: true,
-      providerEntityId: true,
-    },
+      providerEntityId: true
+    }
   });
 
   if (!profile) {
@@ -85,26 +84,26 @@ export async function assertVybeProviderProfileAuthority(
     await assertOrganizationAuthority(tx, {
       organizationId: profile.organizationId,
       userId: input.principal.subjectId,
-      allowedRoles: input.allowedOrganizationRoles ?? ["OWNER", "ADMIN"],
+      allowedRoles: input.allowedOrganizationRoles ?? ["OWNER", "ADMIN"]
     });
 
     return {
       kind: "ORGANIZATION",
       providerProfileId: profile.id,
-      organizationId: profile.organizationId,
+      organizationId: profile.organizationId
     };
   }
 
   const entity = await assertProviderEntityAuthority(tx, {
     providerEntityId: profile.providerEntityId!,
     principal: input.principal,
-    allowedStatuses: input.allowedEntityStatuses,
+    allowedStatuses: input.allowedEntityStatuses
   });
 
   return {
     kind: "PROVIDER_ENTITY",
     providerProfileId: profile.id,
     providerEntityId: entity.id,
-    entity,
+    entity
   };
 }
