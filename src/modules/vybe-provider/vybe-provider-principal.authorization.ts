@@ -5,8 +5,12 @@ import type {
 } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import type { AuthPrincipal } from "../../shared/security/auth.types.js";
-import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
-import { assertProviderEntityAuthority } from "./vybe-provider-entity.authorization.js";
+import {
+  assertOrganizationAuthority
+} from "../organizations/organizations.contracts.js";
+import {
+  assertProviderEntityAuthority
+} from "./vybe-provider-entity.authorization.js";
 
 type ProviderPrincipal = Pick<AuthPrincipal, "subjectId" | "subjectType">;
 
