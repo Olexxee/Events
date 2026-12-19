@@ -748,38 +748,26 @@ export async function listVybeStockMovements(input: {
   });
 }
 
-export async function setVybeFulfilmentLocationStatus(input: {
-  organizationId: string;
-  actorUserId: string;
-  locationId: string;
-  status: "ACTIVE" | "PAUSED";
-  expectedLifecycleVersion: number;
-  reason: string;
-}) {
+export async function setVybeFulfilmentLocationStatus(
+  input: VybeStockOwnerInput & {
+    locationId: string;
+    status: "ACTIVE" | "PAUSED";
+    expectedLifecycleVersion: number;
+    reason: string;
+  }
+) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
     const location = await tx.vybeFulfilmentLocation.findUnique({
       where: { id: input.locationId },
-      include: { providerProfile: { select: { organizationId: true } } }
+      select: { id: true, providerProfileId: true }
     });
     if (!location) {
-      fail(
-        "VYBE_STOCK_LOCATION_NOT_FOUND",
-        "The fulfilment location was not found",
-        404
-      );
+      fail("VYBE_STOCK_LOCATION_NOT_FOUND", "The fulfilment location was not found", 404);
     }
-    await assertOrganizationAuthority(tx, {
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-      allowedRoles: ["OWNER", "ADMIN"]
-    });
-    if (location.providerProfile.organizationId !== input.organizationId) {
-      fail(
-        "VYBE_STOCK_LOCATION_NOT_FOUND",
-        "The fulfilment location was not found",
-        404
-      );
+    const profile = await resolveVybeStockProviderProfile(tx, input);
+    if (profile.id !== location.providerProfileId) {
+      fail("VYBE_STOCK_LOCATION_NOT_FOUND", "The fulfilment location was not found", 404);
     }
 
     await tx.$queryRaw<Array<{ id: string }>>(
@@ -787,14 +775,16 @@ export async function setVybeFulfilmentLocationStatus(input: {
     );
     const current = await tx.vybeFulfilmentLocation.findUniqueOrThrow({
       where: { id: input.locationId },
-      include: { providerProfile: { select: { organizationId: true } } }
+      select: {
+        id: true,
+        providerProfileId: true,
+        status: true,
+        lifecycleVersion: true,
+        updatedAt: true
+      }
     });
-    if (current.providerProfile.organizationId !== input.organizationId) {
-      fail(
-        "VYBE_STOCK_LOCATION_NOT_FOUND",
-        "The fulfilment location was not found",
-        404
-      );
+    if (current.providerProfileId !== profile.id) {
+      fail("VYBE_STOCK_LOCATION_NOT_FOUND", "The fulfilment location was not found", 404);
     }
     if (current.status === input.status) {
       return {
@@ -805,23 +795,17 @@ export async function setVybeFulfilmentLocationStatus(input: {
       };
     }
     if (current.lifecycleVersion !== input.expectedLifecycleVersion) {
-      fail(
-        "VYBE_STOCK_LIFECYCLE_CONFLICT",
-        "The location changed; refresh and retry",
-        409
-      );
+      fail("VYBE_STOCK_LIFECYCLE_CONFLICT", "The location changed; refresh and retry", 409);
     }
 
     const updated = await tx.vybeFulfilmentLocation.update({
       where: { id: current.id },
-      data: {
-        status: input.status,
-        lifecycleVersion: { increment: 1 }
-      }
+      data: { status: input.status, lifecycleVersion: { increment: 1 } }
     });
     const action = input.status === "PAUSED" ? "paused" : "resumed";
+    const actorUserId = "principal" in input ? input.principal.subjectId : input.actorUserId;
     await recordStockEvent(tx, {
-      actorUserId: input.actorUserId,
+      actorUserId,
       action: `vybe.stock.location_${action}`,
       resourceType: "vybe_fulfilment_location",
       resourceId: updated.id,
@@ -830,7 +814,7 @@ export async function setVybeFulfilmentLocationStatus(input: {
       eventType: `vybe.stock.location_${action}.v1`,
       key: `vybe.stock.location:${updated.id}:lifecycle:${updated.lifecycleVersion}`,
       payload: {
-        organizationId: input.organizationId,
+        providerProfileId: profile.id,
         locationId: updated.id,
         previousStatus: current.status,
         status: updated.status,
@@ -847,44 +831,29 @@ export async function setVybeFulfilmentLocationStatus(input: {
   });
 }
 
-export async function setVybeSellableVariantStatus(input: {
-  organizationId: string;
-  actorUserId: string;
-  variantId: string;
-  status: "ACTIVE" | "PAUSED";
-  expectedLifecycleVersion: number;
-  reason: string;
-}) {
+export async function setVybeSellableVariantStatus(
+  input: VybeStockOwnerInput & {
+    variantId: string;
+    status: "ACTIVE" | "PAUSED";
+    expectedLifecycleVersion: number;
+    reason: string;
+  }
+) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
     const variant = await tx.vybeSellableVariant.findUnique({
       where: { id: input.variantId },
-      include: {
-        offering: {
-          include: { providerProfile: { select: { organizationId: true } } }
-        }
+      select: {
+        id: true,
+        offering: { select: { providerProfileId: true } }
       }
     });
     if (!variant) {
-      fail(
-        "VYBE_STOCK_VARIANT_NOT_FOUND",
-        "The sellable variant was not found",
-        404
-      );
+      fail("VYBE_STOCK_VARIANT_NOT_FOUND", "The sellable variant was not found", 404);
     }
-    await assertOrganizationAuthority(tx, {
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-      allowedRoles: ["OWNER", "ADMIN"]
-    });
-    if (
-      variant.offering.providerProfile.organizationId !== input.organizationId
-    ) {
-      fail(
-        "VYBE_STOCK_VARIANT_NOT_FOUND",
-        "The sellable variant was not found",
-        404
-      );
+    const profile = await resolveVybeStockProviderProfile(tx, input);
+    if (variant.offering.providerProfileId !== profile.id) {
+      fail("VYBE_STOCK_VARIANT_NOT_FOUND", "The sellable variant was not found", 404);
     }
 
     await tx.$queryRaw<Array<{ id: string }>>(
@@ -893,26 +862,14 @@ export async function setVybeSellableVariantStatus(input: {
     const current = await tx.vybeSellableVariant.findUniqueOrThrow({
       where: { id: input.variantId },
       include: {
-        offering: {
-          include: { providerProfile: { select: { organizationId: true } } }
-        }
+        offering: { select: { id: true, providerProfileId: true } }
       }
     });
-    if (
-      current.offering.providerProfile.organizationId !== input.organizationId
-    ) {
-      fail(
-        "VYBE_STOCK_VARIANT_NOT_FOUND",
-        "The sellable variant was not found",
-        404
-      );
+    if (current.offering.providerProfileId !== profile.id) {
+      fail("VYBE_STOCK_VARIANT_NOT_FOUND", "The sellable variant was not found", 404);
     }
     if (current.status === "ARCHIVED") {
-      fail(
-        "VYBE_VARIANT_ARCHIVED",
-        "Archived variants cannot be resumed or paused",
-        409
-      );
+      fail("VYBE_VARIANT_ARCHIVED", "Archived variants cannot be resumed or paused", 409);
     }
     if (current.status === input.status) {
       return {
@@ -923,23 +880,17 @@ export async function setVybeSellableVariantStatus(input: {
       };
     }
     if (current.lifecycleVersion !== input.expectedLifecycleVersion) {
-      fail(
-        "VYBE_STOCK_LIFECYCLE_CONFLICT",
-        "The variant changed; refresh and retry",
-        409
-      );
+      fail("VYBE_STOCK_LIFECYCLE_CONFLICT", "The variant changed; refresh and retry", 409);
     }
 
     const updated = await tx.vybeSellableVariant.update({
       where: { id: current.id },
-      data: {
-        status: input.status,
-        lifecycleVersion: { increment: 1 }
-      }
+      data: { status: input.status, lifecycleVersion: { increment: 1 } }
     });
     const action = input.status === "PAUSED" ? "paused" : "resumed";
+    const actorUserId = "principal" in input ? input.principal.subjectId : input.actorUserId;
     await recordStockEvent(tx, {
-      actorUserId: input.actorUserId,
+      actorUserId,
       action: `vybe.stock.variant_${action}`,
       resourceType: "vybe_sellable_variant",
       resourceId: updated.id,
@@ -948,7 +899,7 @@ export async function setVybeSellableVariantStatus(input: {
       eventType: `vybe.stock.variant_${action}.v1`,
       key: `vybe.stock.variant:${updated.id}:lifecycle:${updated.lifecycleVersion}`,
       payload: {
-        organizationId: input.organizationId,
+        providerProfileId: profile.id,
         variantId: updated.id,
         offeringId: updated.offeringId,
         previousStatus: current.status,
