@@ -26,13 +26,6 @@ jobs:
         run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
       - name: Verify Prettier version
         run: node -e "const v = require('./node_modules/prettier/package.json').version; if (v !== '3.10.1') { console.error('Expected Prettier 3.10.1, received ' + v); process.exit(1); }"
-      - name: Temporary formatter diagnostic
-        run: |
-          npx prettier@3.10.1 --write "src/modules/media/verification-materials.db.ts" "src/modules/media/verification-materials.service.ts"
-          echo "===== FORMATTED DB FILE ====="
-          cat "src/modules/media/verification-materials.db.ts"
-          echo "===== FORMATTED SERVICE FILE ====="
-          cat "src/modules/media/verification-materials.service.ts"
       - name: Check formatting
         run: npm run format:check
 

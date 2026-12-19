@@ -30,8 +30,7 @@ export async function uploadVerificationMaterials(input: {
   if (
     !detected ||
     !VERIFICATION_MATERIAL_FORMATS.has(detected.format) ||
-    (detected.resourceType !== "IMAGE" &&
-      detected.resourceType !== "DOCUMENT")
+    (detected.resourceType !== "IMAGE" && detected.resourceType !== "DOCUMENT")
   ) {
     throw new AppError(
       "VERIFICATION_MATERIAL_FORMAT_INVALID",
