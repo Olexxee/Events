@@ -16,9 +16,14 @@ export const listVybeProviderLocationsSchema = z.object({
       ...pagination
     })
     .strict()
-    .refine((value) => Boolean(value.providerProfileId) !== Boolean(value.organizationId), {
-      message: "Provide exactly one provider profile or legacy organization identifier"
-    }),
+    .refine(
+      (value) =>
+        Boolean(value.providerProfileId) !== Boolean(value.organizationId),
+      {
+        message:
+          "Provide exactly one provider profile or legacy organization identifier"
+      }
+    ),
   body: z.object({}).strict()
 });
 
@@ -33,9 +38,14 @@ export const listVybeProviderVariantsSchema = z.object({
       ...pagination
     })
     .strict()
-    .refine((value) => Boolean(value.providerProfileId) !== Boolean(value.organizationId), {
-      message: "Provide exactly one provider profile or legacy organization identifier"
-    }),
+    .refine(
+      (value) =>
+        Boolean(value.providerProfileId) !== Boolean(value.organizationId),
+      {
+        message:
+          "Provide exactly one provider profile or legacy organization identifier"
+      }
+    ),
   body: z.object({}).strict()
 });
 
