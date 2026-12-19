@@ -35,7 +35,10 @@ export const listVybeProviderLocationsController: RequestHandler = async (
       ...query,
       ...(query.providerProfileId
         ? { providerProfileId: query.providerProfileId, principal: auth }
-        : { organizationId: query.organizationId!, actorUserId: auth.subjectId })
+        : {
+            organizationId: query.organizationId!,
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, result);
   } catch (error) {
@@ -59,7 +62,10 @@ export const listVybeProviderVariantsController: RequestHandler = async (
       ...query,
       ...(query.providerProfileId
         ? { providerProfileId: query.providerProfileId, principal: auth }
-        : { organizationId: query.organizationId!, actorUserId: auth.subjectId })
+        : {
+            organizationId: query.organizationId!,
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, result);
   } catch (error) {
