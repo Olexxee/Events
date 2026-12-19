@@ -224,3 +224,16 @@ Allow verification-material uploads for Entity statuses `DRAFT`, `SUBMITTED`, an
 - Organization-backed profiles retain the existing active Organization OWNER/ADMIN policy.
 
 This lifecycle policy applies only to uploading and attaching verification materials. It does not grant permission to publish offerings, mutate inventory, or perform stock operations.
+
+
+## 12. Read-only reconciliation execution
+
+The companion SQL package is:
+
+`docs/sql/VYBE_PROVIDER_VERIFICATION_MATERIALS_RECONCILIATION_B2_1.sql`
+
+Run it against the intended database using a read-only database role, preferably first against a recent production snapshot. The script opens a PostgreSQL READ ONLY transaction, applies statement and lock timeouts, and contains SELECT statements only.
+
+Capture the complete result sets for all numbered sections. Do not redact row identifiers needed to trace mismatches, but remove personal contact details and secrets before sharing results. If any query fails because a table or enum differs from the deployed schema, stop and report the exact failing statement; do not modify the script to hide the discrepancy.
+
+No schema migration should be authored or applied until the reconciliation output has been reviewed. The migration must preserve all existing Organization-owned rows and must not infer Provider Entity ownership for legacy rows.
