@@ -25,12 +25,14 @@ export const listVybeProviderLocationsController: RequestHandler = async (
     const query = getValidatedRequest<{
       query: Omit<
         Parameters<typeof listVybeProviderLocations>[0],
-        "actorUserId"
+        "actorUserId" | "principal"
       >;
     }>(res).query;
     const result = await listVybeProviderLocations({
       ...query,
-      actorUserId: auth.subjectId
+      ...(query.providerProfileId
+        ? { providerProfileId: query.providerProfileId, principal: auth }
+        : { organizationId: query.organizationId!, actorUserId: auth.subjectId })
     });
     return successResponse(res, result);
   } catch (error) {
@@ -48,12 +50,14 @@ export const listVybeProviderVariantsController: RequestHandler = async (
     const query = getValidatedRequest<{
       query: Omit<
         Parameters<typeof listVybeProviderVariants>[0],
-        "actorUserId"
+        "actorUserId" | "principal"
       >;
     }>(res).query;
     const result = await listVybeProviderVariants({
       ...query,
-      actorUserId: auth.subjectId
+      ...(query.providerProfileId
+        ? { providerProfileId: query.providerProfileId, principal: auth }
+        : { organizationId: query.organizationId!, actorUserId: auth.subjectId })
     });
     return successResponse(res, result);
   } catch (error) {
