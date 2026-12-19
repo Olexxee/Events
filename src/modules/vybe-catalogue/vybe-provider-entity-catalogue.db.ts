@@ -63,7 +63,10 @@ export async function createProviderEntityOfferingDraft(input: {
   category: VybeCategory;
   content: VybeOfferingContent;
 }) {
-  if (input.content.eventAssociation !== "PROVIDER_WIDE" || input.content.eventId) {
+  if (
+    input.content.eventAssociation !== "PROVIDER_WIDE" ||
+    input.content.eventId
+  ) {
     fail(
       "VYBE_ENTITY_EVENT_ENGAGEMENT_REQUIRED",
       "An independent Provider Entity cannot attach an offering to an event until a service engagement is established",
@@ -310,14 +313,16 @@ export async function getProviderEntityOffering(input: {
   });
 }
 
-
 export async function updateProviderEntityOfferingDraft(input: {
   providerEntityId: string;
   offeringId: string;
   actorUserId: string;
   content: VybeOfferingContent;
 }) {
-  if (input.content.eventAssociation !== "PROVIDER_WIDE" || input.content.eventId) {
+  if (
+    input.content.eventAssociation !== "PROVIDER_WIDE" ||
+    input.content.eventId
+  ) {
     fail(
       "VYBE_ENTITY_EVENT_ENGAGEMENT_REQUIRED",
       "An independent Provider Entity cannot attach an offering to an event until a service engagement is established",

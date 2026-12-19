@@ -38,7 +38,6 @@ import {
 
 export const vybeCatalogueRouter = Router();
 
-
 vybeCatalogueRouter.get(
   "/vybe/provider-entities/:providerEntityId/offerings",
   authenticateRequest,
@@ -55,7 +54,6 @@ vybeCatalogueRouter.get(
   getManagedProviderEntityVybeOfferingController
 );
 
-
 vybeCatalogueRouter.patch(
   "/vybe/provider-entities/:providerEntityId/offerings/:id/draft",
   authenticateRequest,
@@ -71,7 +69,6 @@ vybeCatalogueRouter.post(
   validateRequest(createProviderEntityVybeOfferingSchema),
   createProviderEntityVybeOfferingController
 );
-
 
 vybeCatalogueRouter.get(
   "/organizations/:organizationId/vybe/offerings",

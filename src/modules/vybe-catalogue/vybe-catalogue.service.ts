@@ -103,7 +103,6 @@ export function getManagedVybeOfferingReadiness(input: {
   return getManagedVybeOfferingSupplyReadiness(input);
 }
 
-
 export function createProviderEntityVybeOffering(input: {
   providerEntityId: string;
   actorUserId: string;
@@ -129,7 +128,6 @@ export function getManagedProviderEntityVybeOffering(input: {
 }) {
   return getProviderEntityOffering(input);
 }
-
 
 export function updateManagedProviderEntityVybeOffering(input: {
   providerEntityId: string;

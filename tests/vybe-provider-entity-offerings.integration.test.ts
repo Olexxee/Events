@@ -50,7 +50,9 @@ describe.skipIf(!enabled)("Vybe Provider Entity offering workspace", () => {
 
   async function createProvider(status: "ACTIVE" | "SUSPENDED" = "ACTIVE") {
     const user = await prisma.user.create({
-      data: { email: `provider-entity-offering-${crypto.randomUUID()}@events.test` }
+      data: {
+        email: `provider-entity-offering-${crypto.randomUUID()}@events.test`
+      }
     });
     const entity = await prisma.vybeProviderEntity.create({
       data: {
@@ -144,7 +146,9 @@ describe.skipIf(!enabled)("Vybe Provider Entity offering workspace", () => {
   it("does not allow an Organizer member to access an unrelated Provider Entity", async () => {
     const owner = await createProvider();
     const organizer = await prisma.user.create({
-      data: { email: `provider-entity-organizer-${crypto.randomUUID()}@events.test` }
+      data: {
+        email: `provider-entity-organizer-${crypto.randomUUID()}@events.test`
+      }
     });
     await prisma.organization.create({
       data: {
@@ -177,7 +181,6 @@ describe.skipIf(!enabled)("Vybe Provider Entity offering workspace", () => {
       })
     ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_STATUS_RESTRICTED" });
   });
-
 
   it("creates a new draft version without mutating the published version", async () => {
     const { user, entity, profile } = await createProvider();

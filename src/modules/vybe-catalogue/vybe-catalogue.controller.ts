@@ -268,7 +268,6 @@ export const getManagedVybeOfferingReadinessController: RequestHandler = async (
   }
 };
 
-
 type ProviderEntityOfferingListParams = {
   params: { providerEntityId: string };
 };
@@ -276,28 +275,25 @@ type ProviderEntityOfferingDetailParams = {
   params: { providerEntityId: string; id: string };
 };
 
-export const createProviderEntityVybeOfferingController: RequestHandler = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const auth = requireAuth(req);
-    const { providerEntityId } =
-      getValidatedRequest<ProviderEntityOfferingListParams>(res).params;
-    const body = getValidatedRequest<{
-      body: { category: VybeCategory; content: VybeOfferingContent };
-    }>(res).body;
-    const offering = await createProviderEntityVybeOffering({
-      ...body,
-      providerEntityId,
-      actorUserId: auth.subjectId
-    });
-    return successResponse(res, { offering }, 201);
-  } catch (error) {
-    return next(error);
-  }
-};
+export const createProviderEntityVybeOfferingController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { providerEntityId } =
+        getValidatedRequest<ProviderEntityOfferingListParams>(res).params;
+      const body = getValidatedRequest<{
+        body: { category: VybeCategory; content: VybeOfferingContent };
+      }>(res).body;
+      const offering = await createProviderEntityVybeOffering({
+        ...body,
+        providerEntityId,
+        actorUserId: auth.subjectId
+      });
+      return successResponse(res, { offering }, 201);
+    } catch (error) {
+      return next(error);
+    }
+  };
 
 export const listManagedProviderEntityVybeOfferingsController: RequestHandler =
   async (req, res, next) => {
@@ -305,8 +301,8 @@ export const listManagedProviderEntityVybeOfferingsController: RequestHandler =
       const auth = requireAuth(req);
       const { providerEntityId } =
         getValidatedRequest<ProviderEntityOfferingListParams>(res).params;
-      const { limit, cursor } = getValidatedRequest<ManagedOfferingsQuery>(res)
-        .query;
+      const { limit, cursor } =
+        getValidatedRequest<ManagedOfferingsQuery>(res).query;
       const result = await listManagedProviderEntityVybeOfferings({
         providerEntityId,
         actorUserId: auth.subjectId,
@@ -342,7 +338,6 @@ export const getManagedProviderEntityVybeOfferingController: RequestHandler =
       return next(error);
     }
   };
-
 
 export const updateManagedProviderEntityVybeOfferingController: RequestHandler =
   async (req, res, next) => {
