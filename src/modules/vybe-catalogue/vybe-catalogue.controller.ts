@@ -13,7 +13,11 @@ import {
   publishVybeOffering,
   setVybeCategoryActivation,
   updateVybeOffering,
-  getManagedVybeOfferingReadiness
+  getManagedVybeOfferingReadiness,
+  createProviderEntityVybeOffering,
+  listManagedProviderEntityVybeOfferings,
+  getManagedProviderEntityVybeOffering,
+  updateManagedProviderEntityVybeOffering
 } from "./vybe-catalogue.service.js";
 import type { VybeOfferingContent } from "./vybe-catalogue.validators.js";
 
@@ -263,3 +267,95 @@ export const getManagedVybeOfferingReadinessController: RequestHandler = async (
     return next(error);
   }
 };
+
+type ProviderEntityOfferingListParams = {
+  params: { providerEntityId: string };
+};
+type ProviderEntityOfferingDetailParams = {
+  params: { providerEntityId: string; id: string };
+};
+
+export const createProviderEntityVybeOfferingController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { providerEntityId } =
+        getValidatedRequest<ProviderEntityOfferingListParams>(res).params;
+      const body = getValidatedRequest<{
+        body: { category: VybeCategory; content: VybeOfferingContent };
+      }>(res).body;
+      const offering = await createProviderEntityVybeOffering({
+        ...body,
+        providerEntityId,
+        actorUserId: auth.subjectId
+      });
+      return successResponse(res, { offering }, 201);
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+export const listManagedProviderEntityVybeOfferingsController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { providerEntityId } =
+        getValidatedRequest<ProviderEntityOfferingListParams>(res).params;
+      const { limit, cursor } =
+        getValidatedRequest<ManagedOfferingsQuery>(res).query;
+      const result = await listManagedProviderEntityVybeOfferings({
+        providerEntityId,
+        actorUserId: auth.subjectId,
+        limit,
+        ...(cursor ? { cursor } : {})
+      });
+      return successResponse(res, result);
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+export const getManagedProviderEntityVybeOfferingController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { providerEntityId, id } =
+        getValidatedRequest<ProviderEntityOfferingDetailParams>(res).params;
+      const result = await getManagedProviderEntityVybeOffering({
+        providerEntityId,
+        actorUserId: auth.subjectId,
+        offeringId: id
+      });
+      if (!result) {
+        throw new AppError(
+          "VYBE_OFFERING_NOT_FOUND",
+          "Offering was not found",
+          404
+        );
+      }
+      return successResponse(res, result);
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+export const updateManagedProviderEntityVybeOfferingController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { providerEntityId, id } =
+        getValidatedRequest<ProviderEntityOfferingDetailParams>(res).params;
+      const { content } = getValidatedRequest<{
+        body: { content: VybeOfferingContent };
+      }>(res).body;
+      const result = await updateManagedProviderEntityVybeOffering({
+        providerEntityId,
+        offeringId: id,
+        actorUserId: auth.subjectId,
+        content
+      });
+      return successResponse(res, result);
+    } catch (error) {
+      return next(error);
+    }
+  };

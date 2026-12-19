@@ -42,12 +42,14 @@ These are independent state machines. An application can be approved while some 
 Use separate fields or enums for the independent workflows; do not overload `MediaAsset.status`, which describes storage/upload lifecycle.
 
 Suggested portfolio moderation lifecycle:
+
 - `PENDING_REVIEW`
 - `APPROVED`
 - `REJECTED`
 - `WITHDRAWN`
 
 Suggested publication lifecycle:
+
 - `UNPUBLISHED`
 - `PUBLISHED`
 - `UNPUBLISHED_BY_PROVIDER`
