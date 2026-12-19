@@ -10,9 +10,14 @@ const lifecycleBody = z
     reason: z.string().trim().min(15).max(1000)
   })
   .strict()
-  .refine((value) => Boolean(value.providerProfileId) !== Boolean(value.organizationId), {
-    message: "Provide exactly one provider profile or legacy organization identifier"
-  });
+  .refine(
+    (value) =>
+      Boolean(value.providerProfileId) !== Boolean(value.organizationId),
+    {
+      message:
+        "Provide exactly one provider profile or legacy organization identifier"
+    }
+  );
 
 export const setVybeFulfilmentLocationStatusSchema = z.object({
   params: z.object({ locationId: uuid }).strict(),
