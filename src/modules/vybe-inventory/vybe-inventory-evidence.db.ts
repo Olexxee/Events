@@ -79,6 +79,13 @@ export async function createProviderProfileVybeInventoryEvidence(
     );
   }
 
+  const authority = await assertVybeProviderProfileAuthority(tx, {
+    providerProfileId: input.providerProfileId,
+    principal: input.principal,
+    allowedEntityStatuses: ["ACTIVE"]
+  });
+  await assertActiveVerifiedAccount(tx, input.principal.subjectId);
+
   const resourceProviderProfileId =
     await resolveVybeInventoryEvidenceProviderProfile(tx, {
       resourceType: input.resourceType,
@@ -91,13 +98,6 @@ export async function createProviderProfileVybeInventoryEvidence(
       403
     );
   }
-
-  const authority = await assertVybeProviderProfileAuthority(tx, {
-    providerProfileId: input.providerProfileId,
-    principal: input.principal,
-    allowedEntityStatuses: ["ACTIVE"]
-  });
-  await assertActiveVerifiedAccount(tx, input.principal.subjectId);
 
   const asset = await tx.mediaAsset.findUnique({
     where: { id: input.mediaAssetId },
