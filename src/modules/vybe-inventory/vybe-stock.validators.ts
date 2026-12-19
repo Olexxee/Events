@@ -8,7 +8,8 @@ export const createVybeFulfilmentLocationSchema = z.object({
   query: z.object({}),
   body: z
     .object({
-      organizationId: uuid,
+      providerProfileId: uuid.optional(),
+      organizationId: uuid.optional(),
       code: shortText(80),
       name: shortText(160),
       addressLine: z.string().trim().max(300).optional(),
@@ -19,6 +20,14 @@ export const createVybeFulfilmentLocationSchema = z.object({
       fulfilmentMode: z.enum(["PICKUP", "ONSITE_SERVICE"]).default("PICKUP")
     })
     .strict()
+    .refine(
+      (value) =>
+        Boolean(value.providerProfileId) !== Boolean(value.organizationId),
+      {
+        message:
+          "Provide exactly one provider profile or legacy organization identifier"
+      }
+    )
 });
 
 export const createVybeSellableVariantSchema = z.object({
@@ -26,7 +35,8 @@ export const createVybeSellableVariantSchema = z.object({
   query: z.object({}),
   body: z
     .object({
-      organizationId: uuid,
+      providerProfileId: uuid.optional(),
+      organizationId: uuid.optional(),
       offeringId: uuid,
       sku: shortText(80),
       name: shortText(160),
@@ -36,6 +46,14 @@ export const createVybeSellableVariantSchema = z.object({
       currency: z.literal("NGN")
     })
     .strict()
+    .refine(
+      (value) =>
+        Boolean(value.providerProfileId) !== Boolean(value.organizationId),
+      {
+        message:
+          "Provide exactly one provider profile or legacy organization identifier"
+      }
+    )
 });
 
 export const recordVybeStockMovementSchema = z.object({

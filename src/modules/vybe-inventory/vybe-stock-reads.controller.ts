@@ -8,6 +8,10 @@ import {
   listVybeStockMovements
 } from "./vybe-inventory.service.js";
 
+type WithoutProviderActor<T> = T extends unknown
+  ? Omit<T, "actorUserId" | "principal">
+  : never;
+
 function requireAuth(req: Parameters<RequestHandler>[0]) {
   if (!req.auth) {
     throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
@@ -23,14 +27,18 @@ export const listVybeProviderLocationsController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const query = getValidatedRequest<{
-      query: Omit<
-        Parameters<typeof listVybeProviderLocations>[0],
-        "actorUserId"
+      query: WithoutProviderActor<
+        Parameters<typeof listVybeProviderLocations>[0]
       >;
     }>(res).query;
     const result = await listVybeProviderLocations({
       ...query,
-      actorUserId: auth.subjectId
+      ...("providerProfileId" in query
+        ? { providerProfileId: query.providerProfileId, principal: auth }
+        : {
+            organizationId: query.organizationId!,
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, result);
   } catch (error) {
@@ -46,14 +54,18 @@ export const listVybeProviderVariantsController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const query = getValidatedRequest<{
-      query: Omit<
-        Parameters<typeof listVybeProviderVariants>[0],
-        "actorUserId"
+      query: WithoutProviderActor<
+        Parameters<typeof listVybeProviderVariants>[0]
       >;
     }>(res).query;
     const result = await listVybeProviderVariants({
       ...query,
-      actorUserId: auth.subjectId
+      ...("providerProfileId" in query
+        ? { providerProfileId: query.providerProfileId, principal: auth }
+        : {
+            organizationId: query.organizationId!,
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, result);
   } catch (error) {

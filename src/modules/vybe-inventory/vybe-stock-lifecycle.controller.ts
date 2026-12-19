@@ -7,6 +7,10 @@ import {
   setVybeSellableVariantStatus
 } from "./vybe-inventory.service.js";
 
+type WithoutProviderActor<T, K extends PropertyKey = never> = T extends unknown
+  ? Omit<T, "actorUserId" | "principal" | K>
+  : never;
+
 function requireAuth(req: Parameters<RequestHandler>[0]) {
   if (!req.auth) {
     throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
@@ -25,15 +29,17 @@ export const setVybeFulfilmentLocationStatusController: RequestHandler = async (
       params: { locationId: string };
     }>(res).params;
     const body = getValidatedRequest<{
-      body: Omit<
+      body: WithoutProviderActor<
         Parameters<typeof setVybeFulfilmentLocationStatus>[0],
-        "actorUserId" | "locationId"
+        "locationId"
       >;
     }>(res).body;
     const result = await setVybeFulfilmentLocationStatus({
       ...body,
       ...params,
-      actorUserId: auth.subjectId
+      ...("providerProfileId" in body
+        ? { providerProfileId: body.providerProfileId, principal: auth }
+        : { organizationId: body.organizationId!, actorUserId: auth.subjectId })
     });
     return successResponse(res, { location: result });
   } catch (error) {
@@ -52,15 +58,17 @@ export const setVybeSellableVariantStatusController: RequestHandler = async (
       params: { variantId: string };
     }>(res).params;
     const body = getValidatedRequest<{
-      body: Omit<
+      body: WithoutProviderActor<
         Parameters<typeof setVybeSellableVariantStatus>[0],
-        "actorUserId" | "variantId"
+        "variantId"
       >;
     }>(res).body;
     const result = await setVybeSellableVariantStatus({
       ...body,
       ...params,
-      actorUserId: auth.subjectId
+      ...("providerProfileId" in body
+        ? { providerProfileId: body.providerProfileId, principal: auth }
+        : { organizationId: body.organizationId!, actorUserId: auth.subjectId })
     });
     return successResponse(res, { variant: result });
   } catch (error) {

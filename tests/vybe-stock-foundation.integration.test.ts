@@ -1094,5 +1094,147 @@ describe.skipIf(!enabled)(
         code: "ORGANIZATION_AUTHORITY_REQUIRED"
       });
     });
+
+    it("supports Provider Entity-owned fulfilment locations and sellable variants without Organization membership", async () => {
+      const controller = await prisma.user.create({
+        data: { email: `vybe-entity-stock-${crypto.randomUUID()}@events.test` }
+      });
+      const outsider = await prisma.user.create({
+        data: {
+          email: `vybe-entity-stock-outsider-${crypto.randomUUID()}@events.test`
+        }
+      });
+      const entity = await prisma.vybeProviderEntity.create({
+        data: {
+          ownershipType: "INDIVIDUAL",
+          status: "ACTIVE",
+          displayName: "Independent Stock Provider",
+          individualOwnerUserId: controller.id
+        }
+      });
+      const profile = await prisma.vybeProviderProfile.create({
+        data: { providerEntityId: entity.id }
+      });
+      const application = await prisma.vybeProviderApplication.create({
+        data: {
+          providerEntityId: entity.id,
+          applicantUserId: controller.id,
+          category: "DRINKS",
+          serviceDescription: "Approved independent beverage provider",
+          supplyAuthorityStatement:
+            "I control the beverage stock supplied through Vybe.",
+          supplyAuthorityAttested: true,
+          termsVersion: "vybe-provider-v1",
+          termsAcceptedAt: new Date(),
+          status: "APPROVED"
+        }
+      });
+      await prisma.vybeProviderApproval.create({
+        data: {
+          applicationId: application.id,
+          providerProfileId: profile.id,
+          category: "DRINKS",
+          status: "ACTIVE",
+          locations: [{ city: "Ibadan", state: "Oyo", country: "Nigeria" }],
+          approvedByUserId: ownerId
+        }
+      });
+      const offering = await prisma.vybeOffering.create({
+        data: {
+          providerProfileId: profile.id,
+          category: "DRINKS",
+          status: "PUBLISHED",
+          currentPublishedVersion: 1,
+          createdByUserId: controller.id,
+          versions: {
+            create: {
+              version: 1,
+              status: "PUBLISHED",
+              content: {
+                title: "Fresh juice",
+                description: "Freshly prepared non-alcoholic juice.",
+                location: { city: "Ibadan", state: "Oyo", country: "Nigeria" },
+                inclusions: ["One bottle"],
+                exclusions: ["Delivery"],
+                fulfilmentTerms: "Collect from the approved provider location.",
+                cancellationTerms: "Cancel before fulfilment begins.",
+                attributes: { category: "DRINKS", ageRestricted: false }
+              },
+              createdByUserId: controller.id,
+              publishedAt: new Date()
+            }
+          }
+        }
+      });
+
+      const principal = {
+        subjectId: controller.id,
+        subjectType: "user" as const
+      };
+      const location = await createVybeFulfilmentLocation({
+        providerProfileId: profile.id,
+        principal,
+        code: "ibadan-pickup",
+        name: "Ibadan Pickup",
+        city: "Ibadan",
+        state: "Oyo",
+        country: "Nigeria",
+        timezone: "Africa/Lagos",
+        fulfilmentMode: "PICKUP"
+      });
+      const variant = await createVybeSellableVariant({
+        providerProfileId: profile.id,
+        principal,
+        offeringId: offering.id,
+        sku: "JUICE-500",
+        name: "Fresh Juice 500ml",
+        unitLabel: "bottle",
+        unitsPerSellable: 1,
+        amountMinor: "2500",
+        currency: "NGN"
+      });
+
+      expect(location.providerProfileId).toBe(profile.id);
+      expect(variant.offeringId).toBe(offering.id);
+      await expect(
+        listVybeProviderLocations({
+          providerProfileId: profile.id,
+          principal: { subjectId: outsider.id, subjectType: "user" },
+          limit: 10
+        })
+      ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
+
+      const locations = await listVybeProviderLocations({
+        providerProfileId: profile.id,
+        principal,
+        limit: 10
+      });
+      const variants = await listVybeProviderVariants({
+        providerProfileId: profile.id,
+        principal,
+        limit: 10
+      });
+      expect(locations.items.map((item) => item.id)).toContain(location.id);
+      expect(variants.items.map((item) => item.id)).toContain(variant.id);
+
+      const pausedLocation = await setVybeFulfilmentLocationStatus({
+        providerProfileId: profile.id,
+        principal,
+        locationId: location.id,
+        status: "PAUSED",
+        expectedLifecycleVersion: 1,
+        reason: "Temporarily pause this provider pickup location"
+      });
+      const pausedVariant = await setVybeSellableVariantStatus({
+        providerProfileId: profile.id,
+        principal,
+        variantId: variant.id,
+        status: "PAUSED",
+        expectedLifecycleVersion: 1,
+        reason: "Temporarily pause this sellable beverage variant"
+      });
+      expect(pausedLocation.status).toBe("PAUSED");
+      expect(pausedVariant.status).toBe("PAUSED");
+    });
   }
 );
