@@ -139,6 +139,15 @@ export async function resolveVybeInventoryEvidenceProviderProfile(
         WHERE member.id = ${input.resourceId}::uuid
       `);
       break;
+
+    default: {
+      const exhaustive: never = input.resourceType;
+      throw new AppError(
+        "VYBE_INVENTORY_EVIDENCE_RESOURCE_UNSUPPORTED",
+        `Unsupported inventory evidence resource type: ${String(exhaustive)}`,
+        422
+      );
+    }
   }
 
   if (rows.length !== 1 || !rows[0]?.providerProfileId) {
