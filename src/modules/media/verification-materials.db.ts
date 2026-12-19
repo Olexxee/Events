@@ -278,7 +278,7 @@ export async function findAuthorizedVerificationMaterial(
       data: {
         actorId: userId,
         actorType: "user",
-        action: "vybe.verification_material.downloaded",
+        action: "vybe.verification_material.download_authorized",
         resourceType: "media_asset",
         resourceId: asset.id,
         metadata: { providerProfileId }
