@@ -54,7 +54,6 @@ export async function createVybeInventoryEvidence(
   });
 }
 
-
 /**
  * Creates a new canonical Provider Profile-owned evidence record. Existing
  * Organization-owned rows are not rewritten; this path writes new rows with
