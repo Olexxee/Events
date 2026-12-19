@@ -31,7 +31,7 @@ describe.skipIf(!enabled)("Verification Materials provider ownership", () => {
     });
   }
 
-  it("keeps Organization ownership and permits current admins to access files", async () => {
+  it("allows Organization admins to access Verification Materials", async () => {
     const owner = await createVerifiedUser("verification-owner");
     const admin = await createVerifiedUser("verification-admin");
     const outsider = await createVerifiedUser("verification-outsider");
@@ -39,6 +39,7 @@ describe.skipIf(!enabled)("Verification Materials provider ownership", () => {
       data: {
         name: "Verification organization " + randomUUID(),
         slug: "verification-" + randomUUID(),
+        status: "ACTIVE",
         createdById: owner.id,
         memberships: {
           create: {
@@ -98,10 +99,8 @@ describe.skipIf(!enabled)("Verification Materials provider ownership", () => {
     ).rejects.toMatchObject({ code: "ORGANIZATION_AUTHORITY_REQUIRED" });
   });
 
-  it("binds Provider Entity materials to the Entity and rejects unrelated users", async () => {
-    const representative = await createVerifiedUser(
-      "verification-representative"
-    );
+  it("binds Provider Entity materials and rejects unrelated users", async () => {
+    const representative = await createVerifiedUser("verification-rep");
     const unrelated = await createVerifiedUser("verification-unrelated");
     const entity = await prisma.vybeProviderEntity.create({
       data: {
