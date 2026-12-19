@@ -3,7 +3,9 @@ import type {
   Prisma,
   VybeInventoryEvidenceResourceType
 } from "@prisma/client";
-import { resolveVybeInventoryEvidenceProviderProfile } from "../src/modules/vybe-inventory/vybe-inventory-evidence-ownership.db.js";
+import {
+  resolveVybeInventoryEvidenceProviderProfile
+} from "../src/modules/vybe-inventory/vybe-inventory-evidence-ownership.db.js";
 
 const RESOURCE_TYPES = [
   "INVENTORY_ALLOCATION",
