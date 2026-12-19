@@ -2,7 +2,9 @@ import type { Prisma } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
-import { assertVybeProviderProfileAuthority } from "../vybe-provider/vybe-provider-principal.authorization.js";
+import {
+  assertVybeProviderProfileAuthority
+} from "../vybe-provider/vybe-provider-principal.authorization.js";
 
 const ALLOWED_ENTITY_STATUSES = ["DRAFT", "SUBMITTED", "ACTIVE"] as const;
 
@@ -55,12 +57,12 @@ export async function createPendingVerificationMaterialAsset(input: {
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    await assertActiveVerifiedAccount(tx, input.ownerUserId);
     const authority = await assertVybeProviderProfileAuthority(tx, {
       providerProfileId: input.providerProfileId,
       principal: { subjectId: input.ownerUserId, subjectType: "user" },
       allowedEntityStatuses: ALLOWED_ENTITY_STATUSES
     });
+    await assertActiveVerifiedAccount(tx, input.ownerUserId);
 
     return tx.mediaAsset.create({
       data: {
@@ -68,7 +70,9 @@ export async function createPendingVerificationMaterialAsset(input: {
         organizationId:
           authority.kind === "ORGANIZATION" ? authority.organizationId : null,
         providerEntityId:
-          authority.kind === "PROVIDER_ENTITY" ? authority.providerEntityId : null,
+          authority.kind === "PROVIDER_ENTITY"
+            ? authority.providerEntityId
+            : null,
         ownerUserId: input.ownerUserId,
         resourceType: input.resourceType,
         purpose: "VYBE_PROVIDER_EVIDENCE",
@@ -153,7 +157,10 @@ export async function activateVerificationMaterialAsset(input: {
       providerEntityId: current.providerEntityId,
       userId: input.ownerUserId
     });
-    if (current.status !== "PENDING_UPLOAD" || current.scanStatus !== "CLEAN") {
+    if (
+      current.status !== "PENDING_UPLOAD" ||
+      current.scanStatus !== "CLEAN"
+    ) {
       return null;
     }
 
