@@ -37,7 +37,7 @@ export const setVybeFulfilmentLocationStatusController: RequestHandler = async (
     const result = await setVybeFulfilmentLocationStatus({
       ...body,
       ...params,
-      ...(body.providerProfileId
+      ...("providerProfileId" in body && body.providerProfileId
         ? { providerProfileId: body.providerProfileId, principal: auth }
         : { organizationId: body.organizationId!, actorUserId: auth.subjectId })
     });
@@ -66,7 +66,7 @@ export const setVybeSellableVariantStatusController: RequestHandler = async (
     const result = await setVybeSellableVariantStatus({
       ...body,
       ...params,
-      ...(body.providerProfileId
+      ...("providerProfileId" in body && body.providerProfileId
         ? { providerProfileId: body.providerProfileId, principal: auth }
         : { organizationId: body.organizationId!, actorUserId: auth.subjectId })
     });
