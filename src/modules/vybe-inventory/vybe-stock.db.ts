@@ -5,7 +5,10 @@ import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
-import { resolveVybeStockProviderProfile, type VybeStockOwnerInput } from "./vybe-stock-authorization.js";
+import {
+  resolveVybeStockProviderProfile,
+  type VybeStockOwnerInput
+} from "./vybe-stock-authorization.js";
 import { assertOfferingCanTrade } from "./vybe-inventory.db.js";
 import { createVybeInventoryEvidence } from "./vybe-inventory-evidence.db.js";
 
@@ -94,20 +97,29 @@ export async function createVybeFulfilmentLocation(
     const locationApproved = profile.approvals.some((approval) =>
       (Array.isArray(approval.locations) ? approval.locations : []).some(
         (entry) => {
-          if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+          if (!entry || typeof entry !== "object" || Array.isArray(entry))
+            return false;
           const item = entry as Record<string, unknown>;
           return (
-            String(item.city ?? "").toLowerCase() === input.city.trim().toLowerCase() &&
-            String(item.state ?? "").toLowerCase() === input.state.trim().toLowerCase() &&
-            String(item.country ?? "").toLowerCase() === input.country.trim().toLowerCase()
+            String(item.city ?? "").toLowerCase() ===
+              input.city.trim().toLowerCase() &&
+            String(item.state ?? "").toLowerCase() ===
+              input.state.trim().toLowerCase() &&
+            String(item.country ?? "").toLowerCase() ===
+              input.country.trim().toLowerCase()
           );
         }
       )
     );
     if (!locationApproved) {
-      fail("VYBE_PROVIDER_LOCATION_NOT_APPROVED", "The fulfilment location is outside the provider's approved locations", 403);
+      fail(
+        "VYBE_PROVIDER_LOCATION_NOT_APPROVED",
+        "The fulfilment location is outside the provider's approved locations",
+        403
+      );
     }
-    const actorUserId = "principal" in input ? input.principal.subjectId : input.actorUserId;
+    const actorUserId =
+      "principal" in input ? input.principal.subjectId : input.actorUserId;
     const location = await tx.vybeFulfilmentLocation.create({
       data: {
         providerProfileId: profile.id,
@@ -131,7 +143,13 @@ export async function createVybeFulfilmentLocation(
       aggregateId: location.id,
       eventType: "vybe.stock.location_created.v1",
       key: `vybe.stock.location:${location.id}:created`,
-      payload: { providerProfileId: profile.id, code: location.code, city: location.city, state: location.state, country: location.country }
+      payload: {
+        providerProfileId: profile.id,
+        code: location.code,
+        city: location.city,
+        state: location.state,
+        country: location.country
+      }
     });
     return location;
   });
@@ -153,13 +171,22 @@ export async function createVybeSellableVariant(
     const profile = await resolveVybeStockProviderProfile(tx, input);
     const offering = await assertOfferingCanTrade(tx, input.offeringId);
     if (!["DINING", "DRINKS"].includes(offering.category)) {
-      fail("VYBE_STOCK_CATEGORY_UNSUPPORTED", "Sellable stock variants are currently limited to food and beverage offerings", 422);
+      fail(
+        "VYBE_STOCK_CATEGORY_UNSUPPORTED",
+        "Sellable stock variants are currently limited to food and beverage offerings",
+        422
+      );
     }
     assertNonAgeRestrictedDrinks(offering);
     if (offering.providerProfileId !== profile.id) {
-      fail("VYBE_INVENTORY_FORBIDDEN", "Only the offering's provider may manage its variants", 403);
+      fail(
+        "VYBE_INVENTORY_FORBIDDEN",
+        "Only the offering's provider may manage its variants",
+        403
+      );
     }
-    const actorUserId = "principal" in input ? input.principal.subjectId : input.actorUserId;
+    const actorUserId =
+      "principal" in input ? input.principal.subjectId : input.actorUserId;
     const variant = await tx.vybeSellableVariant.create({
       data: {
         offeringId: input.offeringId,
@@ -510,8 +537,28 @@ export async function listVybeProviderStock(input: {
     return tx.vybeStockBalance.findMany({
       where: { location: { providerProfileId: profile.id } },
       include: {
-        variant: { select: { id: true, sku: true, name: true, unitLabel: true, unitsPerSellable: true, status: true, offeringId: true } },
-        location: { select: { id: true, code: true, name: true, city: true, state: true, country: true, status: true } }
+        variant: {
+          select: {
+            id: true,
+            sku: true,
+            name: true,
+            unitLabel: true,
+            unitsPerSellable: true,
+            status: true,
+            offeringId: true
+          }
+        },
+        location: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            city: true,
+            state: true,
+            country: true,
+            status: true
+          }
+        }
       },
       orderBy: [{ locationId: "asc" }, { variantId: "asc" }]
     });
@@ -763,11 +810,19 @@ export async function setVybeFulfilmentLocationStatus(
       select: { id: true, providerProfileId: true }
     });
     if (!location) {
-      fail("VYBE_STOCK_LOCATION_NOT_FOUND", "The fulfilment location was not found", 404);
+      fail(
+        "VYBE_STOCK_LOCATION_NOT_FOUND",
+        "The fulfilment location was not found",
+        404
+      );
     }
     const profile = await resolveVybeStockProviderProfile(tx, input);
     if (profile.id !== location.providerProfileId) {
-      fail("VYBE_STOCK_LOCATION_NOT_FOUND", "The fulfilment location was not found", 404);
+      fail(
+        "VYBE_STOCK_LOCATION_NOT_FOUND",
+        "The fulfilment location was not found",
+        404
+      );
     }
 
     await tx.$queryRaw<Array<{ id: string }>>(
@@ -784,7 +839,11 @@ export async function setVybeFulfilmentLocationStatus(
       }
     });
     if (current.providerProfileId !== profile.id) {
-      fail("VYBE_STOCK_LOCATION_NOT_FOUND", "The fulfilment location was not found", 404);
+      fail(
+        "VYBE_STOCK_LOCATION_NOT_FOUND",
+        "The fulfilment location was not found",
+        404
+      );
     }
     if (current.status === input.status) {
       return {
@@ -795,7 +854,11 @@ export async function setVybeFulfilmentLocationStatus(
       };
     }
     if (current.lifecycleVersion !== input.expectedLifecycleVersion) {
-      fail("VYBE_STOCK_LIFECYCLE_CONFLICT", "The location changed; refresh and retry", 409);
+      fail(
+        "VYBE_STOCK_LIFECYCLE_CONFLICT",
+        "The location changed; refresh and retry",
+        409
+      );
     }
 
     const updated = await tx.vybeFulfilmentLocation.update({
@@ -803,7 +866,8 @@ export async function setVybeFulfilmentLocationStatus(
       data: { status: input.status, lifecycleVersion: { increment: 1 } }
     });
     const action = input.status === "PAUSED" ? "paused" : "resumed";
-    const actorUserId = "principal" in input ? input.principal.subjectId : input.actorUserId;
+    const actorUserId =
+      "principal" in input ? input.principal.subjectId : input.actorUserId;
     await recordStockEvent(tx, {
       actorUserId,
       action: `vybe.stock.location_${action}`,
@@ -849,11 +913,19 @@ export async function setVybeSellableVariantStatus(
       }
     });
     if (!variant) {
-      fail("VYBE_STOCK_VARIANT_NOT_FOUND", "The sellable variant was not found", 404);
+      fail(
+        "VYBE_STOCK_VARIANT_NOT_FOUND",
+        "The sellable variant was not found",
+        404
+      );
     }
     const profile = await resolveVybeStockProviderProfile(tx, input);
     if (variant.offering.providerProfileId !== profile.id) {
-      fail("VYBE_STOCK_VARIANT_NOT_FOUND", "The sellable variant was not found", 404);
+      fail(
+        "VYBE_STOCK_VARIANT_NOT_FOUND",
+        "The sellable variant was not found",
+        404
+      );
     }
 
     await tx.$queryRaw<Array<{ id: string }>>(
@@ -866,10 +938,18 @@ export async function setVybeSellableVariantStatus(
       }
     });
     if (current.offering.providerProfileId !== profile.id) {
-      fail("VYBE_STOCK_VARIANT_NOT_FOUND", "The sellable variant was not found", 404);
+      fail(
+        "VYBE_STOCK_VARIANT_NOT_FOUND",
+        "The sellable variant was not found",
+        404
+      );
     }
     if (current.status === "ARCHIVED") {
-      fail("VYBE_VARIANT_ARCHIVED", "Archived variants cannot be resumed or paused", 409);
+      fail(
+        "VYBE_VARIANT_ARCHIVED",
+        "Archived variants cannot be resumed or paused",
+        409
+      );
     }
     if (current.status === input.status) {
       return {
@@ -880,7 +960,11 @@ export async function setVybeSellableVariantStatus(
       };
     }
     if (current.lifecycleVersion !== input.expectedLifecycleVersion) {
-      fail("VYBE_STOCK_LIFECYCLE_CONFLICT", "The variant changed; refresh and retry", 409);
+      fail(
+        "VYBE_STOCK_LIFECYCLE_CONFLICT",
+        "The variant changed; refresh and retry",
+        409
+      );
     }
 
     const updated = await tx.vybeSellableVariant.update({
@@ -888,7 +972,8 @@ export async function setVybeSellableVariantStatus(
       data: { status: input.status, lifecycleVersion: { increment: 1 } }
     });
     const action = input.status === "PAUSED" ? "paused" : "resumed";
-    const actorUserId = "principal" in input ? input.principal.subjectId : input.actorUserId;
+    const actorUserId =
+      "principal" in input ? input.principal.subjectId : input.actorUserId;
     await recordStockEvent(tx, {
       actorUserId,
       action: `vybe.stock.variant_${action}`,
