@@ -7,9 +7,15 @@ import { assertPrivateEvidenceAssets } from "../media/media.db.js";
 import type { AuthPrincipal } from "../../shared/security/auth.types.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
-import { assertProviderEntityAuthority } from "../vybe-provider/vybe-provider-entity.authorization.js";
-import { assertVybeProviderProfileAuthority } from "../vybe-provider/vybe-provider-principal.authorization.js";
-import { resolveVybeInventoryEvidenceProviderProfile } from "./vybe-inventory-evidence-ownership.db.js";
+import {
+  assertProviderEntityAuthority
+} from "../vybe-provider/vybe-provider-entity.authorization.js";
+import {
+  assertVybeProviderProfileAuthority
+} from "../vybe-provider/vybe-provider-principal.authorization.js";
+import {
+  resolveVybeInventoryEvidenceProviderProfile
+} from "./vybe-inventory-evidence-ownership.db.js";
 
 export async function createVybeInventoryEvidence(
   tx: Prisma.TransactionClient,
