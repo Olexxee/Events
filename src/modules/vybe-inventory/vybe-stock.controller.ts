@@ -34,7 +34,7 @@ export const createVybeFulfilmentLocationController: RequestHandler = async (
     }>(res).body;
     const location = await createVybeFulfilmentLocation({
       ...body,
-      ...(body.providerProfileId
+      ...("providerProfileId" in body && body.providerProfileId
         ? { providerProfileId: body.providerProfileId, principal: auth }
         : { organizationId: body.organizationId!, actorUserId: auth.subjectId })
     });
@@ -58,7 +58,7 @@ export const createVybeSellableVariantController: RequestHandler = async (
     }>(res).body;
     const variant = await createVybeSellableVariant({
       ...body,
-      ...(body.providerProfileId
+      ...("providerProfileId" in body && body.providerProfileId
         ? { providerProfileId: body.providerProfileId, principal: auth }
         : { organizationId: body.organizationId!, actorUserId: auth.subjectId })
     });
