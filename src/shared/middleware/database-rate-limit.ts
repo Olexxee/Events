@@ -78,6 +78,20 @@ export const privateEvidenceUploadRateLimit = databaseRateLimit({
   message: "Too many private evidence uploads. Try again later."
 });
 
+export const verificationMaterialsUploadRateLimit = databaseRateLimit({
+  scope: "vybe-verification-materials-upload",
+  limit: 10,
+  windowMs: 60 * 60 * 1000,
+  message: "Too many Verification Materials uploads. Try again later."
+});
+
+export const verificationMaterialsDownloadRateLimit = databaseRateLimit({
+  scope: "vybe-verification-materials-download",
+  limit: 60,
+  windowMs: 60 * 60 * 1000,
+  message: "Too many Verification Materials downloads. Try again later."
+});
+
 export const providerPortfolioUploadRateLimit = databaseRateLimit({
   scope: "vybe-provider-portfolio-upload",
   limit: 10,
