@@ -1100,7 +1100,9 @@ describe.skipIf(!enabled)(
         data: { email: `vybe-entity-stock-${crypto.randomUUID()}@events.test` }
       });
       const outsider = await prisma.user.create({
-        data: { email: `vybe-entity-stock-outsider-${crypto.randomUUID()}@events.test` }
+        data: {
+          email: `vybe-entity-stock-outsider-${crypto.randomUUID()}@events.test`
+        }
       });
       const entity = await prisma.vybeProviderEntity.create({
         data: {
@@ -1119,7 +1121,8 @@ describe.skipIf(!enabled)(
           applicantUserId: controller.id,
           category: "DRINKS",
           serviceDescription: "Approved independent beverage provider",
-          supplyAuthorityStatement: "I control the beverage stock supplied through Vybe.",
+          supplyAuthorityStatement:
+            "I control the beverage stock supplied through Vybe.",
           supplyAuthorityAttested: true,
           termsVersion: "vybe-provider-v1",
           termsAcceptedAt: new Date(),
@@ -1164,7 +1167,10 @@ describe.skipIf(!enabled)(
         }
       });
 
-      const principal = { subjectId: controller.id, subjectType: "user" as const };
+      const principal = {
+        subjectId: controller.id,
+        subjectType: "user" as const
+      };
       const location = await createVybeFulfilmentLocation({
         providerProfileId: profile.id,
         principal,
@@ -1230,6 +1236,5 @@ describe.skipIf(!enabled)(
       expect(pausedLocation.status).toBe("PAUSED");
       expect(pausedVariant.status).toBe("PAUSED");
     });
-
   }
 );
