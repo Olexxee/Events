@@ -33,7 +33,7 @@ export const listVybeProviderLocationsController: RequestHandler = async (
     }>(res).query;
     const result = await listVybeProviderLocations({
       ...query,
-      ...(query.providerProfileId
+      ...("providerProfileId" in query && query.providerProfileId
         ? { providerProfileId: query.providerProfileId, principal: auth }
         : {
             organizationId: query.organizationId!,
@@ -60,7 +60,7 @@ export const listVybeProviderVariantsController: RequestHandler = async (
     }>(res).query;
     const result = await listVybeProviderVariants({
       ...query,
-      ...(query.providerProfileId
+      ...("providerProfileId" in query && query.providerProfileId
         ? { providerProfileId: query.providerProfileId, principal: auth }
         : {
             organizationId: query.organizationId!,
