@@ -18,7 +18,9 @@ const RESOURCE_TYPES = [
 ] as const satisfies readonly VybeInventoryEvidenceResourceType[];
 
 describe("Vybe inventory evidence resource ownership", () => {
-  it("resolves every supported resource type through its ownership graph", async () => {
+  it(
+    "resolves every supported resource type through its ownership graph",
+    async () => {
     const queryRaw = vi.fn().mockResolvedValue([
       { providerProfileId: "11111111-1111-4111-8111-111111111111" }
     ]);
@@ -36,7 +38,9 @@ describe("Vybe inventory evidence resource ownership", () => {
     expect(queryRaw).toHaveBeenCalledTimes(RESOURCE_TYPES.length);
   });
 
-  it("rejects missing or cross-provider-inconsistent resource graphs", async () => {
+  it(
+    "rejects missing or cross-provider-inconsistent resource graphs",
+    async () => {
     const tx = {
       $queryRaw: vi.fn().mockResolvedValue([])
     } as unknown as Prisma.TransactionClient;
