@@ -816,6 +816,24 @@ export async function setVybeFulfilmentLocationStatus(
         404
       );
     }
+    if ("organizationId" in input) {
+      await assertOrganizationAuthority(tx, {
+        organizationId: input.organizationId,
+        userId: input.actorUserId,
+        allowedRoles: ["OWNER", "ADMIN"]
+      });
+      const owner = await tx.vybeProviderProfile.findUnique({
+        where: { id: location.providerProfileId },
+        select: { organizationId: true }
+      });
+      if (owner?.organizationId !== input.organizationId) {
+        fail(
+          "VYBE_STOCK_LOCATION_NOT_FOUND",
+          "The fulfilment location was not found",
+          404
+        );
+      }
+    }
     const profile = await resolveVybeStockProviderProfile(tx, input);
     if (profile.id !== location.providerProfileId) {
       fail(
@@ -918,6 +936,24 @@ export async function setVybeSellableVariantStatus(
         "The sellable variant was not found",
         404
       );
+    }
+    if ("organizationId" in input) {
+      await assertOrganizationAuthority(tx, {
+        organizationId: input.organizationId,
+        userId: input.actorUserId,
+        allowedRoles: ["OWNER", "ADMIN"]
+      });
+      const owner = await tx.vybeProviderProfile.findUnique({
+        where: { id: variant.offering.providerProfileId },
+        select: { organizationId: true }
+      });
+      if (owner?.organizationId !== input.organizationId) {
+        fail(
+          "VYBE_STOCK_VARIANT_NOT_FOUND",
+          "The sellable variant was not found",
+          404
+        );
+      }
     }
     const profile = await resolveVybeStockProviderProfile(tx, input);
     if (variant.offering.providerProfileId !== profile.id) {
