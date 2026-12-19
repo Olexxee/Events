@@ -5,7 +5,7 @@ import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
-import { createVybeInventoryEvidence } from "./vybe-inventory-evidence.db.js";
+import { createProviderProfileVybeInventoryEvidence } from "./vybe-inventory-evidence.db.js";
 
 function fail(code: string, message: string, status = 409): never {
   throw new AppError(code, message, status);
@@ -237,9 +237,9 @@ export async function createInventoryPool(input: {
         reason: input.reason
       }
     });
-    await createVybeInventoryEvidence(tx, {
-      organizationId: input.organizationId,
-      actorUserId: input.actorUserId,
+    await createProviderProfileVybeInventoryEvidence(tx, {
+      providerProfileId: offering.providerProfileId,
+      principal: { subjectId: input.actorUserId, subjectType: "user" },
       resourceType: "INVENTORY_ALLOCATION",
       resourceId: allocation.id,
       evidencePurpose: "INVENTORY_ALLOCATION",
@@ -321,11 +321,9 @@ export async function adjustInventoryAllocation(input: {
         reason: input.reason
       }
     });
-    await createVybeInventoryEvidence(tx, {
-      organizationId: requireOrganizationScope(
-        pool.offering.providerProfile.organizationId
-      ),
-      actorUserId: input.actorUserId,
+    await createProviderProfileVybeInventoryEvidence(tx, {
+      providerProfileId: pool.offering.providerProfile.id,
+      principal: { subjectId: input.actorUserId, subjectType: "user" },
       resourceType: "INVENTORY_ALLOCATION",
       resourceId: allocation.id,
       evidencePurpose: "INVENTORY_ALLOCATION",

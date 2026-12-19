@@ -10,7 +10,7 @@ import {
   type VybeStockOwnerInput
 } from "./vybe-stock-authorization.js";
 import { assertOfferingCanTrade } from "./vybe-inventory.db.js";
-import { createVybeInventoryEvidence } from "./vybe-inventory-evidence.db.js";
+import { createProviderProfileVybeInventoryEvidence } from "./vybe-inventory-evidence.db.js";
 
 type StockMovementType =
   | "RECEIPT"
@@ -477,9 +477,9 @@ export async function recordVybeStockMovement(input: {
       });
 
       if (input.mediaAssetId) {
-        await createVybeInventoryEvidence(tx, {
-          organizationId,
-          actorUserId: input.actorUserId,
+        await createProviderProfileVybeInventoryEvidence(tx, {
+          providerProfileId: variant.offering.providerProfileId,
+          principal: { subjectId: input.actorUserId, subjectType: "user" },
           resourceType: "STOCK_MOVEMENT",
           resourceId: movement.id,
           evidencePurpose: "STOCK_MOVEMENT",
