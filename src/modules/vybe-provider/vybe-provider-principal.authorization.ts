@@ -59,7 +59,7 @@ export async function assertVybeProviderProfileAuthority(
       id: true,
       organizationId: true,
       providerEntityId: true,
-    }
+    },
   });
 
   if (!profile) {
