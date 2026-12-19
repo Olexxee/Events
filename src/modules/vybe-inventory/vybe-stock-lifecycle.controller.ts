@@ -27,13 +27,15 @@ export const setVybeFulfilmentLocationStatusController: RequestHandler = async (
     const body = getValidatedRequest<{
       body: Omit<
         Parameters<typeof setVybeFulfilmentLocationStatus>[0],
-        "actorUserId" | "locationId"
+        "actorUserId" | "principal" | "locationId"
       >;
     }>(res).body;
     const result = await setVybeFulfilmentLocationStatus({
       ...body,
       ...params,
-      actorUserId: auth.subjectId
+      ...(body.providerProfileId
+        ? { providerProfileId: body.providerProfileId, principal: auth }
+        : { organizationId: body.organizationId!, actorUserId: auth.subjectId })
     });
     return successResponse(res, { location: result });
   } catch (error) {
@@ -54,13 +56,15 @@ export const setVybeSellableVariantStatusController: RequestHandler = async (
     const body = getValidatedRequest<{
       body: Omit<
         Parameters<typeof setVybeSellableVariantStatus>[0],
-        "actorUserId" | "variantId"
+        "actorUserId" | "principal" | "variantId"
       >;
     }>(res).body;
     const result = await setVybeSellableVariantStatus({
       ...body,
       ...params,
-      actorUserId: auth.subjectId
+      ...(body.providerProfileId
+        ? { providerProfileId: body.providerProfileId, principal: auth }
+        : { organizationId: body.organizationId!, actorUserId: auth.subjectId })
     });
     return successResponse(res, { variant: result });
   } catch (error) {
