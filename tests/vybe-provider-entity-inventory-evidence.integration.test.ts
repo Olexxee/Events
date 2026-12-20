@@ -5,8 +5,12 @@ import {
   disconnectDatabase,
   getPrismaClient
 } from "../src/infrastructure/database/prisma.js";
-import { createVybeInventoryEvidence } from "../src/modules/vybe-inventory/vybe-inventory-evidence.db.js";
-import { createPendingVerificationMaterialAsset } from "../src/modules/media/verification-materials.db.js";
+import {
+  createVybeInventoryEvidence
+} from "../src/modules/vybe-inventory/vybe-inventory-evidence.db.js";
+import {
+  createPendingVerificationMaterialAsset
+} from "../src/modules/media/verification-materials.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
@@ -55,7 +59,8 @@ async function createEntityInventoryAsset(input: {
       accessScope: "PRIVATE_EVIDENCE",
       scanStatus: "CLEAN",
       status: "ACTIVE",
-      publicId: `events/provider-entities/${input.entityId}/inventory/${randomUUID()}`,
+      publicId:
+        `events/provider-entities/${input.entityId}/inventory/${randomUUID()}`,
       cloudinaryAssetId: `test-${randomUUID()}`,
       secureUrl: null,
       format: "png",
@@ -68,7 +73,9 @@ async function createEntityInventoryAsset(input: {
   return asset;
 }
 
-describe.skipIf(!enabled)("Provider Entity inventory evidence ownership", () => {
+describe.skipIf(!enabled)(
+  "Provider Entity inventory evidence ownership",
+  () => {
   beforeAll(async () => {
     await connectDatabase();
   });
@@ -107,7 +114,9 @@ describe.skipIf(!enabled)("Provider Entity inventory evidence ownership", () => 
     await disconnectDatabase();
   });
 
-  it("creates an inventory upload asset under the Provider Entity owner", async () => {
+  it(
+    "creates an inventory upload asset under the Provider Entity owner",
+    async () => {
     const fixture = await createEntityFixture();
     const asset = await createPendingVerificationMaterialAsset({
       id: randomUUID(),
@@ -115,7 +124,8 @@ describe.skipIf(!enabled)("Provider Entity inventory evidence ownership", () => 
       ownerUserId: fixture.userId,
       resourceType: "IMAGE",
       purpose: "VYBE_INVENTORY_EVIDENCE",
-      publicId: `events/provider-profiles/${fixture.profileId}/inventory-evidence/${randomUUID()}`,
+      publicId:
+        `events/provider-profiles/${fixture.profileId}/inventory-evidence/${randomUUID()}`,
       expiresAt: new Date(Date.now() + 15 * 60 * 1000)
     });
     mediaAssetIds.push(asset.id);
@@ -130,7 +140,9 @@ describe.skipIf(!enabled)("Provider Entity inventory evidence ownership", () => 
     });
   });
 
-  it("attaches a clean Entity-owned inventory file to a provider-profile evidence record", async () => {
+  it(
+    "attaches a clean Entity-owned inventory file to a provider-profile evidence record",
+    async () => {
     const fixture = await createEntityFixture();
     const asset = await createEntityInventoryAsset({
       entityId: fixture.entityId,
