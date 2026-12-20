@@ -1438,11 +1438,20 @@ describe.skipIf(!enabled)(
         mediaAssetId: mediaAsset.id
       });
       expect(pool.allocatedQuantity).toBe(7);
+      const initialAllocation = await prisma.vybeInventoryAllocation.findFirstOrThrow({
+        where: { poolId: pool.id }
+      });
       expect(
         await prisma.vybeInventoryEvidence.findFirstOrThrow({
-          where: { resourceType: "INVENTORY_ALLOCATION", resourceId: expect.any(String) }
-        }).catch(() => null)
-      ).toBeNull();
+          where: {
+            providerProfileId: profile.id,
+            resourceType: "INVENTORY_ALLOCATION",
+            resourceId: initialAllocation.id,
+            evidencePurpose: "INVENTORY_ALLOCATION",
+            status: "ACTIVE"
+          }
+        })
+      ).toMatchObject({ providerProfileId: profile.id, organizationId: null });
 
       const history = await listProviderInventoryPoolAllocations({
         providerProfileId: profile.id,
