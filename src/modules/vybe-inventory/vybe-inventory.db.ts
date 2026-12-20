@@ -562,7 +562,11 @@ export async function listProviderInventoryPools(input: {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
     if (Boolean(input.organizationId) === Boolean(input.providerProfileId)) {
-      fail("VYBE_INVENTORY_OWNER_INVALID", "Exactly one provider owner is required", 400);
+      fail(
+        "VYBE_INVENTORY_OWNER_INVALID",
+        "Exactly one provider owner is required",
+        400
+      );
     }
     const profile = input.providerProfileId
       ? await resolveVybeStockProviderProfile(tx, {
@@ -669,7 +673,11 @@ export async function listProviderInventoryPoolAllocations(input: {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
     if (Boolean(input.organizationId) === Boolean(input.providerProfileId)) {
-      fail("VYBE_INVENTORY_OWNER_INVALID", "Exactly one provider owner is required", 400);
+      fail(
+        "VYBE_INVENTORY_OWNER_INVALID",
+        "Exactly one provider owner is required",
+        400
+      );
     }
     const profile = input.providerProfileId
       ? await resolveVybeStockProviderProfile(tx, {

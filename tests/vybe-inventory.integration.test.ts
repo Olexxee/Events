@@ -1362,8 +1362,10 @@ describe.skipIf(!enabled)(
           providerEntityId: entity.id,
           applicantUserId: ownerId,
           category: "DRINKS",
-          serviceDescription: "Provider Entity quantity inventory integration fixture",
-          supplyAuthorityStatement: "The provider controls the stock allocated to Vybe.",
+          serviceDescription:
+            "Provider Entity quantity inventory integration fixture",
+          supplyAuthorityStatement:
+            "The provider controls the stock allocated to Vybe.",
           supplyAuthorityAttested: true,
           termsVersion: "vybe-provider-v1",
           termsAcceptedAt: new Date(),
@@ -1400,7 +1402,8 @@ describe.skipIf(!enabled)(
                     allowed: true,
                     cutoffMinutesBeforeService: null,
                     timezone: "Africa/Lagos",
-                    displayText: "Customers may cancel this booking at any time."
+                    displayText:
+                      "Customers may cancel this booking at any time."
                   }
                 },
                 attributes: { category: "DRINKS" }
@@ -1438,9 +1441,10 @@ describe.skipIf(!enabled)(
         mediaAssetId: mediaAsset.id
       });
       expect(pool.allocatedQuantity).toBe(7);
-      const initialAllocation = await prisma.vybeInventoryAllocation.findFirstOrThrow({
-        where: { poolId: pool.id }
-      });
+      const initialAllocation =
+        await prisma.vybeInventoryAllocation.findFirstOrThrow({
+          where: { poolId: pool.id }
+        });
       expect(
         await prisma.vybeInventoryEvidence.findFirstOrThrow({
           where: {
@@ -1467,23 +1471,25 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         quantityDelta: 2,
         reason: "Additional Entity-owned supplier stock",
-        mediaAssetId: (await prisma.mediaAsset.create({
-          data: {
-            providerEntityId: entity.id,
-            ownerUserId: ownerId,
-            resourceType: "DOCUMENT",
-            purpose: "VYBE_INVENTORY_EVIDENCE",
-            accessScope: "PRIVATE_EVIDENCE",
-            scanStatus: "CLEAN",
-            status: "ACTIVE",
-            publicId: `events/provider-entities/${entity.id}/inventory/${crypto.randomUUID()}`,
-            cloudinaryAssetId: `test-${crypto.randomUUID()}`,
-            format: "pdf",
-            bytes: 1024,
-            expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-            uploadedAt: new Date()
-          }
-        })).id
+        mediaAssetId: (
+          await prisma.mediaAsset.create({
+            data: {
+              providerEntityId: entity.id,
+              ownerUserId: ownerId,
+              resourceType: "DOCUMENT",
+              purpose: "VYBE_INVENTORY_EVIDENCE",
+              accessScope: "PRIVATE_EVIDENCE",
+              scanStatus: "CLEAN",
+              status: "ACTIVE",
+              publicId: `events/provider-entities/${entity.id}/inventory/${crypto.randomUUID()}`,
+              cloudinaryAssetId: `test-${crypto.randomUUID()}`,
+              format: "pdf",
+              bytes: 1024,
+              expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+              uploadedAt: new Date()
+            }
+          })
+        ).id
       });
       expect(updated.allocatedQuantity).toBe(9);
 
@@ -1499,7 +1505,9 @@ describe.skipIf(!enabled)(
       });
 
       const unauthorizedUser = await prisma.user.create({
-        data: { email: `unauthorized-quantity-${crypto.randomUUID()}@events.test` }
+        data: {
+          email: `unauthorized-quantity-${crypto.randomUUID()}@events.test`
+        }
       });
       await expect(
         listProviderInventoryPools({
