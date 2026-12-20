@@ -553,29 +553,26 @@ export async function releaseInventoryHold(input: {
 }
 
 export async function listProviderInventoryPools(input: {
-  organizationId: string;
+  organizationId?: string;
+  providerProfileId?: string;
   actorUserId: string;
   cursor?: string;
   limit: number;
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    await assertOrganizationAuthority(tx, {
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-      allowedRoles: ["OWNER", "ADMIN"]
-    });
-    const profile = await tx.vybeProviderProfile.findUnique({
-      where: { organizationId: input.organizationId },
-      select: { id: true }
-    });
-    if (!profile) {
-      fail(
-        "VYBE_PROVIDER_PROFILE_REQUIRED",
-        "An active Vybe provider profile is required",
-        403
-      );
+    if (Boolean(input.organizationId) === Boolean(input.providerProfileId)) {
+      fail("VYBE_INVENTORY_OWNER_INVALID", "Exactly one provider owner is required", 400);
     }
+    const profile = input.providerProfileId
+      ? await resolveVybeStockProviderProfile(tx, {
+          providerProfileId: input.providerProfileId,
+          principal: { subjectId: input.actorUserId, subjectType: "user" }
+        })
+      : await resolveVybeStockProviderProfile(tx, {
+          organizationId: input.organizationId!,
+          actorUserId: input.actorUserId
+        });
 
     const where = { offering: { providerProfileId: profile.id } };
     if (input.cursor) {
@@ -662,7 +659,8 @@ export async function listProviderInventoryPools(input: {
 }
 
 export async function listProviderInventoryPoolAllocations(input: {
-  organizationId: string;
+  organizationId?: string;
+  providerProfileId?: string;
   actorUserId: string;
   poolId: string;
   cursor?: string;
@@ -670,22 +668,18 @@ export async function listProviderInventoryPoolAllocations(input: {
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    await assertOrganizationAuthority(tx, {
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-      allowedRoles: ["OWNER", "ADMIN"]
-    });
-    const profile = await tx.vybeProviderProfile.findUnique({
-      where: { organizationId: input.organizationId },
-      select: { id: true }
-    });
-    if (!profile) {
-      fail(
-        "VYBE_PROVIDER_PROFILE_REQUIRED",
-        "An active Vybe provider profile is required",
-        403
-      );
+    if (Boolean(input.organizationId) === Boolean(input.providerProfileId)) {
+      fail("VYBE_INVENTORY_OWNER_INVALID", "Exactly one provider owner is required", 400);
     }
+    const profile = input.providerProfileId
+      ? await resolveVybeStockProviderProfile(tx, {
+          providerProfileId: input.providerProfileId,
+          principal: { subjectId: input.actorUserId, subjectType: "user" }
+        })
+      : await resolveVybeStockProviderProfile(tx, {
+          organizationId: input.organizationId!,
+          actorUserId: input.actorUserId
+        });
     const pool = await tx.vybeInventoryPool.findFirst({
       where: { id: input.poolId, offering: { providerProfileId: profile.id } },
       select: { id: true }
@@ -730,7 +724,9 @@ export async function listProviderInventoryPoolAllocations(input: {
     const evidence = items.length
       ? await tx.vybeInventoryEvidence.findMany({
           where: {
-            organizationId: input.organizationId,
+            ...(profile.organizationId
+              ? { organizationId: profile.organizationId }
+              : { providerProfileId: profile.id }),
             resourceType: "INVENTORY_ALLOCATION",
             resourceId: { in: items.map((item) => item.id) }
           },
