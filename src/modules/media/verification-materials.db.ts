@@ -63,7 +63,10 @@ export async function createPendingVerificationMaterialAsset(input: {
     const authority = await assertVybeProviderProfileAuthority(tx, {
       providerProfileId: input.providerProfileId,
       principal: { subjectId: input.ownerUserId, subjectType: "user" },
-      allowedEntityStatuses: ALLOWED_ENTITY_STATUSES
+      allowedEntityStatuses:
+        input.purpose === "VYBE_INVENTORY_EVIDENCE"
+          ? ["ACTIVE"]
+          : ALLOWED_ENTITY_STATUSES
     });
     await assertActiveVerifiedAccount(tx, input.ownerUserId);
 
