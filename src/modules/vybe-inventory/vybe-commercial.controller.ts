@@ -24,13 +24,15 @@ export const createVybeSellableVariantVersionController: RequestHandler =
       const body = getValidatedRequest<{
         body: Omit<
           Parameters<typeof createVybeSellableVariantVersion>[0],
-          "actorUserId" | "variantId"
+          "actorUserId" | "principal" | "variantId"
         >;
       }>(res).body;
       const version = await createVybeSellableVariantVersion({
         ...body,
         variantId,
-        actorUserId: auth.subjectId
+        ...("providerProfileId" in body
+          ? { providerProfileId: body.providerProfileId, principal: auth }
+          : { organizationId: body.organizationId!, actorUserId: auth.subjectId })
       });
       return successResponse(res, { version }, 201);
     } catch (error) {
