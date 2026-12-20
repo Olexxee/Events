@@ -82,7 +82,10 @@ export const recordVybeStockMovementController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const body = getValidatedRequest<{
-      body: Omit<Parameters<typeof recordVybeStockMovement>[0], "actorUserId">;
+      body: Omit<
+        Parameters<typeof recordVybeStockMovement>[0],
+        "actorUserId"
+      >;
     }>(res).body;
     const result = await recordVybeStockMovement({
       ...body,
@@ -110,7 +113,10 @@ export const listVybeProviderStockController: RequestHandler = async (
       ...query,
       ...("providerProfileId" in query
         ? { providerProfileId: query.providerProfileId, principal: auth }
-        : { organizationId: query.organizationId!, actorUserId: auth.subjectId })
+        : {
+            organizationId: query.organizationId!,
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, { stock });
   } catch (error) {
