@@ -10,6 +10,7 @@ import {
   setVybeFulfilmentLocationStatus,
   setVybeSellableVariantStatus,
   listVybeProviderLocations,
+  listVybeProviderStock,
   listVybeProviderVariants,
   listVybeStockMovements,
   recordVybeStockMovement
@@ -1199,6 +1200,71 @@ describe.skipIf(!enabled)(
 
       expect(location.providerProfileId).toBe(profile.id);
       expect(variant.offeringId).toBe(offering.id);
+
+      const now = new Date();
+      const movementAsset = await prisma.mediaAsset.create({
+        data: {
+          providerEntityId: entity.id,
+          ownerUserId: controller.id,
+          resourceType: "DOCUMENT",
+          purpose: "VYBE_INVENTORY_EVIDENCE",
+          accessScope: "PRIVATE_EVIDENCE",
+          scanStatus: "CLEAN",
+          status: "ACTIVE",
+          publicId: `events/provider-entities/${entity.id}/stock/${crypto.randomUUID()}`,
+          cloudinaryAssetId: `test-${crypto.randomUUID()}`,
+          format: "pdf",
+          bytes: 1024,
+          expiresAt: new Date(now.getTime() + 60 * 60 * 1000),
+          uploadedAt: now
+        }
+      });
+      const movement = await recordVybeStockMovement({
+        principal,
+        variantId: variant.id,
+        locationId: location.id,
+        movementType: "RECEIPT",
+        quantity: 6,
+        idempotencyKey: `entity-stock-receipt-${crypto.randomUUID()}`,
+        reason: "Initial verified receipt for Entity-owned stock",
+        mediaAssetId: movementAsset.id
+      });
+      expect(movement.balance.onHandQuantity).toBe(6);
+      const stock = await listVybeProviderStock({
+        providerProfileId: profile.id,
+        principal
+      });
+      expect(stock).toHaveLength(1);
+      expect(stock[0]).toMatchObject({
+        variantId: variant.id,
+        locationId: location.id,
+        onHandQuantity: 6
+      });
+
+      const movements = await listVybeStockMovements({
+        providerProfileId: profile.id,
+        principal,
+        variantId: variant.id,
+        locationId: location.id,
+        limit: 10
+      });
+      expect(movements.items).toHaveLength(1);
+      expect(movements.items[0]).toMatchObject({
+        id: movement.movement.id,
+        movementType: "RECEIPT",
+        quantity: 6,
+        evidence: { purpose: "STOCK_MOVEMENT", status: "ACTIVE" }
+      });
+      expect(movements.items[0].evidence).not.toHaveProperty("mediaAssetId");
+
+      await expect(
+        listVybeStockMovements({
+          providerProfileId: profile.id,
+          principal: { subjectId: outsider.id, subjectType: "user" },
+          limit: 10
+        })
+      ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
+
       await expect(
         listVybeProviderLocations({
           providerProfileId: profile.id,
