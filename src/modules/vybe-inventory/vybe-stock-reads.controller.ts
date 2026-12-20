@@ -81,11 +81,16 @@ export const listVybeStockMovementsController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const query = getValidatedRequest<{
-      query: Omit<Parameters<typeof listVybeStockMovements>[0], "actorUserId">;
+      query: WithoutProviderActor<Parameters<typeof listVybeStockMovements>[0]>;
     }>(res).query;
     const result = await listVybeStockMovements({
       ...query,
-      actorUserId: auth.subjectId
+      ...("providerProfileId" in query
+        ? { providerProfileId: query.providerProfileId, principal: auth }
+        : {
+            organizationId: query.organizationId!,
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, result);
   } catch (error) {

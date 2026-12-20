@@ -36,7 +36,10 @@ export const createVybeFulfilmentLocationController: RequestHandler = async (
       ...body,
       ...("providerProfileId" in body
         ? { providerProfileId: body.providerProfileId, principal: auth }
-        : { organizationId: body.organizationId!, actorUserId: auth.subjectId })
+        : {
+            organizationId: body.organizationId!,
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, { location }, 201);
   } catch (error) {
@@ -60,7 +63,10 @@ export const createVybeSellableVariantController: RequestHandler = async (
       ...body,
       ...("providerProfileId" in body
         ? { providerProfileId: body.providerProfileId, principal: auth }
-        : { organizationId: body.organizationId!, actorUserId: auth.subjectId })
+        : {
+            organizationId: body.organizationId!,
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, { variant }, 201);
   } catch (error) {
@@ -80,7 +86,7 @@ export const recordVybeStockMovementController: RequestHandler = async (
     }>(res).body;
     const result = await recordVybeStockMovement({
       ...body,
-      actorUserId: auth.subjectId
+      principal: auth
     });
     return successResponse(res, result, 201);
   } catch (error) {
@@ -95,12 +101,17 @@ export const listVybeProviderStockController: RequestHandler = async (
 ) => {
   try {
     const auth = requireAuth(req);
-    const { organizationId } = getValidatedRequest<{
-      query: { organizationId: string };
+    const query = getValidatedRequest<{
+      query: WithoutProviderActor<Parameters<typeof listVybeProviderStock>[0]>;
     }>(res).query;
     const stock = await listVybeProviderStock({
-      organizationId,
-      actorUserId: auth.subjectId
+      ...query,
+      ...("providerProfileId" in query
+        ? { providerProfileId: query.providerProfileId, principal: auth }
+        : {
+            organizationId: query.organizationId!,
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, { stock });
   } catch (error) {

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   createVybeFulfilmentLocationSchema,
   createVybeSellableVariantSchema,
-  recordVybeStockMovementSchema
+  recordVybeStockMovementSchema,
+  listVybeProviderStockSchema
 } from "../src/modules/vybe-inventory/vybe-stock.validators.js";
 import {
   createVybeStockReservationSchema,
@@ -54,7 +55,7 @@ describe("Vybe food and beverage stock request contracts", () => {
         movementType: "RECEIPT",
         quantity: 2,
         idempotencyKey: "stock-movement-evidence-001",
-        reason: "Supplier receipt supported by private evidence",
+        reason: "Supplier receipt supported by an attached file",
         mediaAssetId: "0f5a3a65-18d1-4a67-9e72-c41d6db71e01"
       }
     };
@@ -88,6 +89,35 @@ describe("Vybe food and beverage stock request contracts", () => {
       }
     });
     expect(result.success).toBe(false);
+  });
+
+  it("accepts Provider Entity profile scope for stock balance reads", () => {
+    const result = listVybeProviderStockSchema.safeParse({
+      params: {},
+      query: {
+        providerProfileId: "5a8b3d6f-1c4e-4f90-8d21-7a6b5c4d3e2f"
+      },
+      body: {}
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects missing or conflicting provider owner scope for stock balance reads", () => {
+    const missingOwner = listVybeProviderStockSchema.safeParse({
+      params: {},
+      query: {},
+      body: {}
+    });
+    const conflictingOwners = listVybeProviderStockSchema.safeParse({
+      params: {},
+      query: {
+        organizationId: "2f8a3a65-18d1-4a67-9e72-c41d6db71e01",
+        providerProfileId: "5a8b3d6f-1c4e-4f90-8d21-7a6b5c4d3e2f"
+      },
+      body: {}
+    });
+    expect(missingOwner.success).toBe(false);
+    expect(conflictingOwners.success).toBe(false);
   });
 
   it("requires a server-issued quote reference for stock reservation", () => {

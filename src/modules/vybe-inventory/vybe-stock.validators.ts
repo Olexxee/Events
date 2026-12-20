@@ -81,6 +81,19 @@ export const recordVybeStockMovementSchema = z.object({
 
 export const listVybeProviderStockSchema = z.object({
   params: z.object({}),
-  query: z.object({ organizationId: uuid }),
+  query: z
+    .object({
+      organizationId: uuid.optional(),
+      providerProfileId: uuid.optional()
+    })
+    .strict()
+    .refine(
+      (value) =>
+        Boolean(value.organizationId) !== Boolean(value.providerProfileId),
+      {
+        message:
+          "Provide exactly one provider profile or legacy organization identifier"
+      }
+    ),
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
