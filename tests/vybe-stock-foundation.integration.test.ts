@@ -1244,19 +1244,6 @@ describe.skipIf(!enabled)(
         })
       ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
 
-      const entityQuote = await createVybeStockQuote({
-        customerUserId: controller.id,
-        variantId: variant.id,
-        locationId: location.id,
-        quantity: 2,
-        idempotencyKey: `entity-variant-quote-${crypto.randomUUID()}`
-      });
-      expect(entityQuote).toMatchObject({
-        unitAmountMinor: "3000",
-        lineAmountMinor: "6000",
-        variantVersion: 2
-      });
-
       const now = new Date();
       const movementAsset = await prisma.mediaAsset.create({
         data: {
@@ -1298,6 +1285,19 @@ describe.skipIf(!enabled)(
       });
       expect(retry.movement.id).toBe(movement.movement.id);
       expect(retry.balance.onHandQuantity).toBe(6);
+
+      const entityQuote = await createVybeStockQuote({
+        customerUserId: controller.id,
+        variantId: variant.id,
+        locationId: location.id,
+        quantity: 2,
+        idempotencyKey: `entity-variant-quote-${crypto.randomUUID()}`
+      });
+      expect(entityQuote).toMatchObject({
+        unitAmountMinor: "3000",
+        lineAmountMinor: "6000",
+        variantVersion: 2
+      });
 
       const stock = await listVybeProviderStock({
         providerProfileId: profile.id,
