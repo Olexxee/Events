@@ -98,7 +98,14 @@ export async function createVybeInventoryEvidence(
   let organizationId: string | null = null;
   let providerProfileId: string | null = null;
 
-  if ("organizationId" in input && input.organizationId) {
+  if ("organizationId" in input) {
+    if (!input.organizationId) {
+      throw new AppError(
+        "VYBE_INVENTORY_EVIDENCE_OWNER_INVALID",
+        "A valid provider owner is required",
+        400
+      );
+    }
     organizationId = input.organizationId;
     await assertPrivateEvidenceAssets(
       tx,
@@ -107,6 +114,13 @@ export async function createVybeInventoryEvidence(
       "VYBE_INVENTORY_EVIDENCE"
     );
   } else {
+    if (!input.providerProfileId) {
+      throw new AppError(
+        "VYBE_INVENTORY_EVIDENCE_OWNER_INVALID",
+        "A valid provider owner is required",
+        400
+      );
+    }
     const authority = await assertEntityInventoryEvidenceAsset(tx, {
       providerProfileId: input.providerProfileId,
       actorUserId: input.actorUserId,
