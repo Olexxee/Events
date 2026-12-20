@@ -73,7 +73,7 @@ export async function createPendingVerificationMaterialAsset(input: {
             : null,
         ownerUserId: input.ownerUserId,
         resourceType: input.resourceType,
-        purpose: "VYBE_PROVIDER_EVIDENCE",
+        purpose: input.purpose ?? "VYBE_PROVIDER_EVIDENCE",
         accessScope: "PRIVATE_EVIDENCE",
         scanStatus: "PENDING",
         status: "PENDING_UPLOAD",
@@ -86,7 +86,8 @@ export async function createPendingVerificationMaterialAsset(input: {
 
 export async function markVerificationMaterialScannedClean(
   id: string,
-  ownerUserId: string
+  ownerUserId: string,
+  purpose: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
 ) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
@@ -94,7 +95,7 @@ export async function markVerificationMaterialScannedClean(
       where: {
         id,
         ownerUserId,
-        purpose: "VYBE_PROVIDER_EVIDENCE",
+        purpose,
         accessScope: "PRIVATE_EVIDENCE",
         status: "PENDING_UPLOAD",
         scanStatus: "PENDING"
@@ -112,7 +113,7 @@ export async function markVerificationMaterialScannedClean(
       where: {
         id,
         ownerUserId,
-        purpose: "VYBE_PROVIDER_EVIDENCE",
+        purpose,
         accessScope: "PRIVATE_EVIDENCE",
         status: "PENDING_UPLOAD",
         scanStatus: "PENDING"
@@ -130,14 +131,16 @@ export async function activateVerificationMaterialAsset(input: {
   bytes: number;
   width: number | null;
   height: number | null;
+  purpose?: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE";
 }) {
+  const purpose = input.purpose ?? "VYBE_PROVIDER_EVIDENCE";
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
     const current = await tx.mediaAsset.findFirst({
       where: {
         id: input.id,
         ownerUserId: input.ownerUserId,
-        purpose: "VYBE_PROVIDER_EVIDENCE",
+        purpose,
         accessScope: "PRIVATE_EVIDENCE"
       },
       select: {
@@ -163,7 +166,7 @@ export async function activateVerificationMaterialAsset(input: {
       where: {
         id: input.id,
         ownerUserId: input.ownerUserId,
-        purpose: "VYBE_PROVIDER_EVIDENCE",
+        purpose,
         accessScope: "PRIVATE_EVIDENCE",
         status: "PENDING_UPLOAD",
         scanStatus: "CLEAN"
@@ -187,7 +190,10 @@ export async function activateVerificationMaterialAsset(input: {
       data: {
         actorId: input.ownerUserId,
         actorType: "user",
-        action: "vybe.verification_material.uploaded",
+        action:
+          purpose === "VYBE_INVENTORY_EVIDENCE"
+            ? "vybe.inventory_evidence.uploaded"
+            : "vybe.verification_material.uploaded",
         resourceType: "media_asset",
         resourceId: input.id,
         metadata: {
@@ -205,13 +211,14 @@ export async function activateVerificationMaterialAsset(input: {
 
 export async function rejectPendingVerificationMaterial(
   id: string,
-  ownerUserId: string
+  ownerUserId: string,
+  purpose: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
 ) {
   return getPrismaClient().mediaAsset.updateMany({
     where: {
       id,
       ownerUserId,
-      purpose: "VYBE_PROVIDER_EVIDENCE",
+      purpose,
       accessScope: "PRIVATE_EVIDENCE",
       status: "PENDING_UPLOAD"
     },
@@ -221,13 +228,14 @@ export async function rejectPendingVerificationMaterial(
 
 export async function markVerificationMaterialScanInfected(
   id: string,
-  ownerUserId: string
+  ownerUserId: string,
+  purpose: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
 ) {
   return getPrismaClient().mediaAsset.updateMany({
     where: {
       id,
       ownerUserId,
-      purpose: "VYBE_PROVIDER_EVIDENCE",
+      purpose,
       accessScope: "PRIVATE_EVIDENCE",
       status: "PENDING_UPLOAD"
     },
@@ -244,7 +252,7 @@ export async function findAuthorizedVerificationMaterial(
     const asset = await tx.mediaAsset.findFirst({
       where: {
         id,
-        purpose: "VYBE_PROVIDER_EVIDENCE",
+        purpose: { in: ["VYBE_PROVIDER_EVIDENCE", "VYBE_INVENTORY_EVIDENCE"] },
         accessScope: "PRIVATE_EVIDENCE",
         status: "ACTIVE",
         scanStatus: "CLEAN",
