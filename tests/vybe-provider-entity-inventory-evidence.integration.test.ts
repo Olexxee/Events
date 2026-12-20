@@ -6,6 +6,7 @@ import {
   getPrismaClient
 } from "../src/infrastructure/database/prisma.js";
 import { createVybeInventoryEvidence } from "../src/modules/vybe-inventory/vybe-inventory-evidence.db.js";
+import { createPendingVerificationMaterialAsset } from "../src/modules/media/verification-materials.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
@@ -104,6 +105,29 @@ describe.skipIf(!enabled)("Provider Entity inventory evidence ownership", () => 
 
   afterAll(async () => {
     await disconnectDatabase();
+  });
+
+  it("creates an inventory upload asset under the Provider Entity owner", async () => {
+    const fixture = await createEntityFixture();
+    const asset = await createPendingVerificationMaterialAsset({
+      id: randomUUID(),
+      providerProfileId: fixture.profileId,
+      ownerUserId: fixture.userId,
+      resourceType: "IMAGE",
+      purpose: "VYBE_INVENTORY_EVIDENCE",
+      publicId: `events/provider-profiles/${fixture.profileId}/inventory-evidence/${randomUUID()}`,
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000)
+    });
+    mediaAssetIds.push(asset.id);
+
+    expect(asset).toMatchObject({
+      organizationId: null,
+      providerEntityId: fixture.entityId,
+      purpose: "VYBE_INVENTORY_EVIDENCE",
+      accessScope: "PRIVATE_EVIDENCE",
+      status: "PENDING_UPLOAD",
+      scanStatus: "PENDING"
+    });
   });
 
   it("attaches a clean Entity-owned inventory file to a provider-profile evidence record", async () => {
