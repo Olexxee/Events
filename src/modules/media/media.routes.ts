@@ -14,7 +14,8 @@ import {
 } from "./media.controller.js";
 import {
   downloadVerificationMaterialController,
-  uploadVerificationMaterialsController
+  uploadVerificationMaterialsController,
+  uploadInventoryEvidenceController
 } from "./verification-materials.controller.js";
 import { processMediaMiddleware } from "./middleware/process-media.middleware.js";
 import { uploadMiddleware } from "./middleware/upload.middleware.js";
@@ -24,6 +25,7 @@ import { providerPortfolioUploadMiddleware } from "./middleware/provider-portfol
 import { processProviderPortfolioUploadMiddleware } from "./middleware/process-provider-portfolio-upload.middleware.js";
 import { verificationMaterialsUploadMiddleware } from "./middleware/verification-materials-upload.middleware.js";
 import { processVerificationMaterialsUploadMiddleware } from "./middleware/process-verification-materials-upload.middleware.js";
+import { processInventoryEvidenceUploadMiddleware } from "./middleware/process-inventory-evidence-upload.middleware.js";
 
 export const mediaRouter = Router();
 
@@ -45,6 +47,16 @@ mediaRouter.post(
   verificationMaterialsUploadMiddleware,
   processVerificationMaterialsUploadMiddleware,
   uploadVerificationMaterialsController
+);
+
+mediaRouter.post(
+  "/media/inventory-evidence/upload",
+  authenticateRequest,
+  requireAuthenticated,
+  verificationMaterialsUploadRateLimit,
+  verificationMaterialsUploadMiddleware,
+  processInventoryEvidenceUploadMiddleware,
+  uploadInventoryEvidenceController
 );
 
 mediaRouter.get(

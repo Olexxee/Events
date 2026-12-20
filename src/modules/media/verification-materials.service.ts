@@ -24,8 +24,10 @@ function cloudinaryType(resourceType: "IMAGE" | "DOCUMENT") {
 export async function uploadVerificationMaterials(input: {
   providerProfileId: string;
   ownerUserId: string;
+  purpose?: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE";
   file: Express.Multer.File;
 }) {
+  const purpose = input.purpose ?? "VYBE_PROVIDER_EVIDENCE";
   const detected = detectMediaFormat(input.file.buffer);
   if (
     !detected ||
@@ -55,7 +57,9 @@ export async function uploadVerificationMaterials(input: {
     "events",
     "provider-profiles",
     input.providerProfileId,
-    "verification-materials",
+    purpose === "VYBE_INVENTORY_EVIDENCE"
+      ? "inventory-evidence"
+      : "verification-materials",
     id
   ].join("/");
 
@@ -64,6 +68,7 @@ export async function uploadVerificationMaterials(input: {
     providerProfileId: input.providerProfileId,
     ownerUserId: input.ownerUserId,
     resourceType: detected.resourceType,
+    purpose,
     publicId,
     expiresAt: new Date(Date.now() + 15 * 60 * 1000)
   });
@@ -72,7 +77,8 @@ export async function uploadVerificationMaterials(input: {
     await scanBufferWithClamAv(input.file.buffer);
     const scanned = await db.markVerificationMaterialScannedClean(
       id,
-      input.ownerUserId
+      input.ownerUserId,
+      purpose
     );
     if (scanned.count !== 1) {
       throw new AppError(
@@ -120,7 +126,8 @@ export async function uploadVerificationMaterials(input: {
       format,
       bytes,
       width: typeof remote.width === "number" ? remote.width : null,
-      height: typeof remote.height === "number" ? remote.height : null
+      height: typeof remote.height === "number" ? remote.height : null,
+      purpose
     });
     if (
       !asset ||
@@ -139,11 +146,11 @@ export async function uploadVerificationMaterials(input: {
     await destroyCloudinaryAsset(publicId, resourceType).catch(() => undefined);
     if (error instanceof AppError && error.code === "MALWARE_DETECTED") {
       await db
-        .markVerificationMaterialScanInfected(id, input.ownerUserId)
+        .markVerificationMaterialScanInfected(id, input.ownerUserId, purpose)
         .catch(() => undefined);
     } else {
       await db
-        .rejectPendingVerificationMaterial(id, input.ownerUserId)
+        .rejectPendingVerificationMaterial(id, input.ownerUserId, purpose)
         .catch(() => undefined);
     }
     throw error;

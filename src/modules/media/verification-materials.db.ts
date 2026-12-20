@@ -12,6 +12,7 @@ async function assertVerificationMaterialsAuthority(
     organizationId: string | null;
     providerEntityId: string | null;
     userId: string;
+    purpose?: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE";
   }
 ) {
   if (Boolean(input.organizationId) === Boolean(input.providerEntityId)) {
@@ -40,7 +41,10 @@ async function assertVerificationMaterialsAuthority(
   await assertVybeProviderProfileAuthority(tx, {
     providerProfileId: profile.id,
     principal: { subjectId: input.userId, subjectType: "user" },
-    allowedEntityStatuses: ALLOWED_ENTITY_STATUSES
+    allowedEntityStatuses:
+      input.purpose === "VYBE_INVENTORY_EVIDENCE"
+        ? ["ACTIVE"]
+        : ALLOWED_ENTITY_STATUSES
   });
   return profile.id;
 }
@@ -50,6 +54,7 @@ export async function createPendingVerificationMaterialAsset(input: {
   providerProfileId: string;
   ownerUserId: string;
   resourceType: "IMAGE" | "DOCUMENT";
+  purpose?: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE";
   publicId: string;
   expiresAt: Date;
 }) {
@@ -58,7 +63,10 @@ export async function createPendingVerificationMaterialAsset(input: {
     const authority = await assertVybeProviderProfileAuthority(tx, {
       providerProfileId: input.providerProfileId,
       principal: { subjectId: input.ownerUserId, subjectType: "user" },
-      allowedEntityStatuses: ALLOWED_ENTITY_STATUSES
+      allowedEntityStatuses:
+        input.purpose === "VYBE_INVENTORY_EVIDENCE"
+          ? ["ACTIVE"]
+          : ALLOWED_ENTITY_STATUSES
     });
     await assertActiveVerifiedAccount(tx, input.ownerUserId);
 
@@ -73,7 +81,7 @@ export async function createPendingVerificationMaterialAsset(input: {
             : null,
         ownerUserId: input.ownerUserId,
         resourceType: input.resourceType,
-        purpose: "VYBE_PROVIDER_EVIDENCE",
+        purpose: input.purpose ?? "VYBE_PROVIDER_EVIDENCE",
         accessScope: "PRIVATE_EVIDENCE",
         scanStatus: "PENDING",
         status: "PENDING_UPLOAD",
@@ -86,7 +94,10 @@ export async function createPendingVerificationMaterialAsset(input: {
 
 export async function markVerificationMaterialScannedClean(
   id: string,
-  ownerUserId: string
+  ownerUserId: string,
+  purpose:
+    | "VYBE_PROVIDER_EVIDENCE"
+    | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
 ) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
@@ -94,7 +105,7 @@ export async function markVerificationMaterialScannedClean(
       where: {
         id,
         ownerUserId,
-        purpose: "VYBE_PROVIDER_EVIDENCE",
+        purpose,
         accessScope: "PRIVATE_EVIDENCE",
         status: "PENDING_UPLOAD",
         scanStatus: "PENDING"
@@ -106,13 +117,14 @@ export async function markVerificationMaterialScannedClean(
     await assertVerificationMaterialsAuthority(tx, {
       organizationId: current.organizationId,
       providerEntityId: current.providerEntityId,
-      userId: ownerUserId
+      userId: ownerUserId,
+      purpose
     });
     return tx.mediaAsset.updateMany({
       where: {
         id,
         ownerUserId,
-        purpose: "VYBE_PROVIDER_EVIDENCE",
+        purpose,
         accessScope: "PRIVATE_EVIDENCE",
         status: "PENDING_UPLOAD",
         scanStatus: "PENDING"
@@ -130,14 +142,16 @@ export async function activateVerificationMaterialAsset(input: {
   bytes: number;
   width: number | null;
   height: number | null;
+  purpose?: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE";
 }) {
+  const purpose = input.purpose ?? "VYBE_PROVIDER_EVIDENCE";
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
     const current = await tx.mediaAsset.findFirst({
       where: {
         id: input.id,
         ownerUserId: input.ownerUserId,
-        purpose: "VYBE_PROVIDER_EVIDENCE",
+        purpose,
         accessScope: "PRIVATE_EVIDENCE"
       },
       select: {
@@ -145,7 +159,8 @@ export async function activateVerificationMaterialAsset(input: {
         organizationId: true,
         providerEntityId: true,
         status: true,
-        scanStatus: true
+        scanStatus: true,
+        purpose: true
       }
     });
     if (!current) return null;
@@ -153,7 +168,8 @@ export async function activateVerificationMaterialAsset(input: {
     await assertVerificationMaterialsAuthority(tx, {
       organizationId: current.organizationId,
       providerEntityId: current.providerEntityId,
-      userId: input.ownerUserId
+      userId: input.ownerUserId,
+      purpose
     });
     if (current.status !== "PENDING_UPLOAD" || current.scanStatus !== "CLEAN") {
       return null;
@@ -163,7 +179,7 @@ export async function activateVerificationMaterialAsset(input: {
       where: {
         id: input.id,
         ownerUserId: input.ownerUserId,
-        purpose: "VYBE_PROVIDER_EVIDENCE",
+        purpose,
         accessScope: "PRIVATE_EVIDENCE",
         status: "PENDING_UPLOAD",
         scanStatus: "CLEAN"
@@ -187,7 +203,10 @@ export async function activateVerificationMaterialAsset(input: {
       data: {
         actorId: input.ownerUserId,
         actorType: "user",
-        action: "vybe.verification_material.uploaded",
+        action:
+          purpose === "VYBE_INVENTORY_EVIDENCE"
+            ? "vybe.inventory_evidence.uploaded"
+            : "vybe.verification_material.uploaded",
         resourceType: "media_asset",
         resourceId: input.id,
         metadata: {
@@ -205,13 +224,16 @@ export async function activateVerificationMaterialAsset(input: {
 
 export async function rejectPendingVerificationMaterial(
   id: string,
-  ownerUserId: string
+  ownerUserId: string,
+  purpose:
+    | "VYBE_PROVIDER_EVIDENCE"
+    | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
 ) {
   return getPrismaClient().mediaAsset.updateMany({
     where: {
       id,
       ownerUserId,
-      purpose: "VYBE_PROVIDER_EVIDENCE",
+      purpose,
       accessScope: "PRIVATE_EVIDENCE",
       status: "PENDING_UPLOAD"
     },
@@ -221,13 +243,16 @@ export async function rejectPendingVerificationMaterial(
 
 export async function markVerificationMaterialScanInfected(
   id: string,
-  ownerUserId: string
+  ownerUserId: string,
+  purpose:
+    | "VYBE_PROVIDER_EVIDENCE"
+    | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
 ) {
   return getPrismaClient().mediaAsset.updateMany({
     where: {
       id,
       ownerUserId,
-      purpose: "VYBE_PROVIDER_EVIDENCE",
+      purpose,
       accessScope: "PRIVATE_EVIDENCE",
       status: "PENDING_UPLOAD"
     },
@@ -244,7 +269,7 @@ export async function findAuthorizedVerificationMaterial(
     const asset = await tx.mediaAsset.findFirst({
       where: {
         id,
-        purpose: "VYBE_PROVIDER_EVIDENCE",
+        purpose: { in: ["VYBE_PROVIDER_EVIDENCE", "VYBE_INVENTORY_EVIDENCE"] },
         accessScope: "PRIVATE_EVIDENCE",
         status: "ACTIVE",
         scanStatus: "CLEAN",
@@ -261,24 +286,35 @@ export async function findAuthorizedVerificationMaterial(
         publicId: true,
         resourceType: true,
         format: true,
-        bytes: true
+        bytes: true,
+        purpose: true
       }
     });
     if (!asset || !asset.format) return null;
     if (asset.resourceType !== "IMAGE" && asset.resourceType !== "DOCUMENT") {
       return null;
     }
+    if (
+      asset.purpose !== "VYBE_PROVIDER_EVIDENCE" &&
+      asset.purpose !== "VYBE_INVENTORY_EVIDENCE"
+    ) {
+      return null;
+    }
 
     const providerProfileId = await assertVerificationMaterialsAuthority(tx, {
       organizationId: asset.organizationId,
       providerEntityId: asset.providerEntityId,
-      userId
+      userId,
+      purpose: asset.purpose
     });
     await tx.auditLog.create({
       data: {
         actorId: userId,
         actorType: "user",
-        action: "vybe.verification_material.download_authorized",
+        action:
+          asset.purpose === "VYBE_INVENTORY_EVIDENCE"
+            ? "vybe.inventory_evidence.download_authorized"
+            : "vybe.verification_material.download_authorized",
         resourceType: "media_asset",
         resourceId: asset.id,
         metadata: { providerProfileId }
