@@ -107,12 +107,16 @@ export async function createVybeInventoryEvidence(
       "VYBE_INVENTORY_EVIDENCE"
     );
   } else {
-    providerProfileId = input.providerProfileId;
-    await assertEntityInventoryEvidenceAsset(tx, {
-      providerProfileId,
+    const authority = await assertEntityInventoryEvidenceAsset(tx, {
+      providerProfileId: input.providerProfileId,
       actorUserId: input.actorUserId,
       mediaAssetId: input.mediaAssetId
     });
+    if (authority.kind === "ORGANIZATION") {
+      organizationId = authority.organizationId;
+    } else {
+      providerProfileId = authority.providerProfileId;
+    }
   }
 
   const now = new Date();
