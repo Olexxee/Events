@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   listVybeProviderLocationsSchema,
   listVybeProviderVariantsSchema,
-  listVybeStockMovementsSchema
+  listVybeStockMovementsSchema,
 } from "../src/modules/vybe-inventory/vybe-stock-reads.validators.js";
 
 const organizationId = "2f8a3a65-18d1-4a67-9e72-c41d6db71e01";
@@ -15,7 +15,7 @@ describe("Vybe provider stock read contracts", () => {
     const result = listVybeProviderLocationsSchema.safeParse({
       params: {},
       query: { organizationId, status: "ACTIVE", limit: "25" },
-      body: {}
+      body: {},
     });
     expect(result.success).toBe(true);
   });
@@ -24,7 +24,7 @@ describe("Vybe provider stock read contracts", () => {
     const result = listVybeProviderVariantsSchema.safeParse({
       params: {},
       query: { organizationId, cursor: "not-a-uuid" },
-      body: {}
+      body: {},
     });
     expect(result.success).toBe(false);
   });
@@ -36,9 +36,9 @@ describe("Vybe provider stock read contracts", () => {
         organizationId,
         variantId,
         locationId,
-        limit: "1000"
+        limit: "1000",
       },
-      body: {}
+      body: {},
     });
     expect(result.success).toBe(false);
   });
@@ -46,8 +46,13 @@ describe("Vybe provider stock read contracts", () => {
   it("accepts Provider Entity profile scope for movement history", () => {
     const result = listVybeStockMovementsSchema.safeParse({
       params: {},
-      query: { providerProfileId, variantId, locationId, movementType: "RECEIPT" },
-      body: {}
+      query: {
+        providerProfileId,
+        variantId,
+        locationId,
+        movementType: "RECEIPT",
+      },
+      body: {},
     });
     expect(result.success).toBe(true);
   });
@@ -56,12 +61,12 @@ describe("Vybe provider stock read contracts", () => {
     const missingOwner = listVybeStockMovementsSchema.safeParse({
       params: {},
       query: { variantId, locationId },
-      body: {}
+      body: {},
     });
     const conflictingOwners = listVybeStockMovementsSchema.safeParse({
       params: {},
       query: { organizationId, providerProfileId },
-      body: {}
+      body: {},
     });
     expect(missingOwner.success).toBe(false);
     expect(conflictingOwners.success).toBe(false);
@@ -74,9 +79,9 @@ describe("Vybe provider stock read contracts", () => {
         organizationId,
         variantId,
         locationId,
-        movementType: "RECEIPT"
+        movementType: "RECEIPT",
       },
-      body: { organizationId }
+      body: { organizationId },
     });
     expect(result.success).toBe(false);
   });
