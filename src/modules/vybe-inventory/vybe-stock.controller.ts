@@ -110,10 +110,7 @@ export const listVybeProviderStockController: RequestHandler = async (
       ...query,
       ...("providerProfileId" in query
         ? { providerProfileId: query.providerProfileId, principal: auth }
-        : {
-            organizationId: query.organizationId!,
-            actorUserId: auth.subjectId
-          })
+        : { organizationId: query.organizationId!, actorUserId: auth.subjectId })
     });
     return successResponse(res, { stock });
   } catch (error) {
