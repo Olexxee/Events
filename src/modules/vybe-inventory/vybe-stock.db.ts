@@ -310,6 +310,17 @@ export async function recordVybeStockMovement(
   )
 ) {
   const prisma = getPrismaClient();
+  const actorUserId =
+    "principal" in input && input.principal
+      ? input.principal.subjectId
+      : input.actorUserId;
+  if (!actorUserId) {
+    fail(
+      "PROVIDER_ENTITY_PRINCIPAL_REQUIRED",
+      "A verified provider principal is required for this stock operation",
+      403
+    );
+  }
 
   try {
     return await prisma.$transaction(async (tx) => {
@@ -349,10 +360,6 @@ export async function recordVybeStockMovement(
                 403
               );
       const profile = await resolveVybeStockProviderProfile(tx, ownerInput);
-      const actorUserId =
-        "principal" in input && input.principal
-          ? input.principal.subjectId
-          : input.actorUserId;
       await assertOfferingCanTrade(tx, variant.offeringId);
 
       if (location.providerProfileId !== variant.offering.providerProfileId) {
@@ -539,7 +546,7 @@ export async function recordVybeStockMovement(
       // Only translate that collision when the matching movement now exists;
       // unrelated unique-constraint failures must retain their real error.
       const prior = await prisma.$transaction((tx) =>
-        getIdempotentMovement(tx, input)
+        getIdempotentMovement(tx, { ...input, actorUserId })
       );
       if (prior) return prior;
     }
