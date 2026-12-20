@@ -1,0 +1,1 @@
+Trigger the temporary repository-pinned Prettier artifact workflow.
