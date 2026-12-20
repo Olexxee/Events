@@ -1097,7 +1097,10 @@ describe.skipIf(!enabled)(
 
     it("supports Provider Entity-owned fulfilment locations and sellable variants without Organization membership", async () => {
       const controller = await prisma.user.create({
-        data: { email: `vybe-entity-stock-${crypto.randomUUID()}@events.test` }
+        data: {
+          email: `vybe-entity-stock-${crypto.randomUUID()}@events.test`,
+          emailVerifiedAt: new Date()
+        }
       });
       const outsider = await prisma.user.create({
         data: {
