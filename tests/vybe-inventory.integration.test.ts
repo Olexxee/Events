@@ -1497,6 +1497,29 @@ describe.skipIf(!enabled)(
         id: pool.id,
         allocatedQuantity: 9
       });
+
+      const unauthorizedUser = await prisma.user.create({
+        data: { email: `unauthorized-quantity-${crypto.randomUUID()}@events.test` }
+      });
+      await expect(
+        listProviderInventoryPools({
+          providerProfileId: profile.id,
+          actorUserId: unauthorizedUser.id,
+          limit: 10
+        })
+      ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
+
+      await prisma.vybeProviderEntity.update({
+        where: { id: entity.id },
+        data: { status: "SUSPENDED" }
+      });
+      await expect(
+        listProviderInventoryPools({
+          providerProfileId: profile.id,
+          actorUserId: ownerId,
+          limit: 10
+        })
+      ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_STATUS_RESTRICTED" });
     });
 
     it("blocks a drinks offering when no active sellable stock exists", async () => {
