@@ -1,11 +1,7 @@
 import type { RequestHandler } from "express";
 import { AppError } from "../../../shared/errors/app-error.js";
-import {
-  uploadVerificationMaterials
-} from "../verification-materials.service.js";
-import {
-  verificationMaterialsUploadSchema
-} from "../verification-materials.validators.js";
+import { uploadVerificationMaterials } from "../verification-materials.service.js";
+import { verificationMaterialsUploadSchema } from "../verification-materials.validators.js";
 
 export const processInventoryEvidenceUploadMiddleware: RequestHandler = async (
   req,
