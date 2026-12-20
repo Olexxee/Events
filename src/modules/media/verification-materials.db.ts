@@ -294,6 +294,12 @@ export async function findAuthorizedVerificationMaterial(
     if (asset.resourceType !== "IMAGE" && asset.resourceType !== "DOCUMENT") {
       return null;
     }
+    if (
+      asset.purpose !== "VYBE_PROVIDER_EVIDENCE" &&
+      asset.purpose !== "VYBE_INVENTORY_EVIDENCE"
+    ) {
+      return null;
+    }
 
     const providerProfileId = await assertVerificationMaterialsAuthority(tx, {
       organizationId: asset.organizationId,
