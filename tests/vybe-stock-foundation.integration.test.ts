@@ -1230,6 +1230,19 @@ describe.skipIf(!enabled)(
         mediaAssetId: movementAsset.id
       });
       expect(movement.balance.onHandQuantity).toBe(6);
+      const retry = await recordVybeStockMovement({
+        principal,
+        variantId: variant.id,
+        locationId: location.id,
+        movementType: "RECEIPT",
+        quantity: 6,
+        idempotencyKey: movement.movement.idempotencyKey,
+        reason: "Initial verified receipt for Entity-owned stock",
+        mediaAssetId: movementAsset.id
+      });
+      expect(retry.movement.id).toBe(movement.movement.id);
+      expect(retry.balance.onHandQuantity).toBe(6);
+
       const stock = await listVybeProviderStock({
         providerProfileId: profile.id,
         principal
@@ -1262,6 +1275,17 @@ describe.skipIf(!enabled)(
           providerProfileId: profile.id,
           principal: { subjectId: outsider.id, subjectType: "user" },
           limit: 10
+        })
+      ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
+      await expect(
+        recordVybeStockMovement({
+          principal: { subjectId: outsider.id, subjectType: "user" },
+          variantId: variant.id,
+          locationId: location.id,
+          movementType: "RECEIPT",
+          quantity: 1,
+          idempotencyKey: `entity-stock-outsider-${crypto.randomUUID()}`,
+          reason: "Reject an unrelated provider stock receipt"
         })
       ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
 
@@ -1304,6 +1328,25 @@ describe.skipIf(!enabled)(
       });
       expect(pausedLocation.status).toBe("PAUSED");
       expect(pausedVariant.status).toBe("PAUSED");
+
+      await prisma.vybeProviderEntity.update({
+        where: { id: entity.id },
+        data: { status: "SUSPENDED" }
+      });
+      await expect(
+        listVybeProviderStock({ providerProfileId: profile.id, principal })
+      ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_STATUS_RESTRICTED" });
+      await expect(
+        recordVybeStockMovement({
+          principal,
+          variantId: variant.id,
+          locationId: location.id,
+          movementType: "RECEIPT",
+          quantity: 1,
+          idempotencyKey: `suspended-entity-stock-${crypto.randomUUID()}`,
+          reason: "Reject stock receipt for suspended provider"
+        })
+      ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_STATUS_RESTRICTED" });
     });
   }
 );
