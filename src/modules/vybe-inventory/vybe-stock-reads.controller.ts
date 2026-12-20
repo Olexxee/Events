@@ -81,9 +81,7 @@ export const listVybeStockMovementsController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const query = getValidatedRequest<{
-      query: WithoutProviderActor<
-        Parameters<typeof listVybeStockMovements>[0]
-      >;
+      query: WithoutProviderActor<Parameters<typeof listVybeStockMovements>[0]>;
     }>(res).query;
     const result = await listVybeStockMovements({
       ...query,
