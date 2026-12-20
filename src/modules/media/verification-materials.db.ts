@@ -12,6 +12,7 @@ async function assertVerificationMaterialsAuthority(
     organizationId: string | null;
     providerEntityId: string | null;
     userId: string;
+    purpose?: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE";
   }
 ) {
   if (Boolean(input.organizationId) === Boolean(input.providerEntityId)) {
@@ -40,7 +41,10 @@ async function assertVerificationMaterialsAuthority(
   await assertVybeProviderProfileAuthority(tx, {
     providerProfileId: profile.id,
     principal: { subjectId: input.userId, subjectType: "user" },
-    allowedEntityStatuses: ALLOWED_ENTITY_STATUSES
+    allowedEntityStatuses:
+      input.purpose === "VYBE_INVENTORY_EVIDENCE"
+        ? ["ACTIVE"]
+        : ALLOWED_ENTITY_STATUSES
   });
   return profile.id;
 }
@@ -108,7 +112,8 @@ export async function markVerificationMaterialScannedClean(
     await assertVerificationMaterialsAuthority(tx, {
       organizationId: current.organizationId,
       providerEntityId: current.providerEntityId,
-      userId: ownerUserId
+      userId: ownerUserId,
+      purpose
     });
     return tx.mediaAsset.updateMany({
       where: {
@@ -149,7 +154,8 @@ export async function activateVerificationMaterialAsset(input: {
         organizationId: true,
         providerEntityId: true,
         status: true,
-        scanStatus: true
+        scanStatus: true,
+        purpose: true
       }
     });
     if (!current) return null;
@@ -157,7 +163,8 @@ export async function activateVerificationMaterialAsset(input: {
     await assertVerificationMaterialsAuthority(tx, {
       organizationId: current.organizationId,
       providerEntityId: current.providerEntityId,
-      userId: input.ownerUserId
+      userId: input.ownerUserId,
+      purpose
     });
     if (current.status !== "PENDING_UPLOAD" || current.scanStatus !== "CLEAN") {
       return null;
@@ -282,7 +289,8 @@ export async function findAuthorizedVerificationMaterial(
     const providerProfileId = await assertVerificationMaterialsAuthority(tx, {
       organizationId: asset.organizationId,
       providerEntityId: asset.providerEntityId,
-      userId
+      userId,
+      purpose: asset.purpose
     });
     await tx.auditLog.create({
       data: {
