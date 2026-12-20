@@ -53,7 +53,8 @@ export const listVybeStockMovementsSchema = z.object({
   params: z.object({}).strict(),
   query: z
     .object({
-      organizationId: uuid,
+      organizationId: uuid.optional(),
+      providerProfileId: uuid.optional(),
       variantId: uuid.optional(),
       locationId: uuid.optional(),
       movementType: z
@@ -68,6 +69,13 @@ export const listVybeStockMovementsSchema = z.object({
         .optional(),
       ...pagination
     })
-    .strict(),
+    .strict()
+    .refine(
+      (value) => Boolean(value.providerProfileId) !== Boolean(value.organizationId),
+      {
+        message:
+          "Provide exactly one provider profile or legacy organization identifier"
+      }
+    ),
   body: z.object({}).strict()
 });
