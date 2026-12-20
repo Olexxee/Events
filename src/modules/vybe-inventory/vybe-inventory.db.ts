@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
-import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
+import { resolveVybeStockProviderProfile } from "./vybe-stock-authorization.js";
 import { createVybeInventoryEvidence } from "./vybe-inventory-evidence.db.js";
 
 function fail(code: string, message: string, status = 409): never {
@@ -201,7 +200,7 @@ async function expirePoolHolds(
 }
 
 export async function createInventoryPool(input: {
-  organizationId: string;
+  organizationId?: string;
   offeringId: string;
   actorUserId: string;
   allocatedQuantity: number;
@@ -210,16 +209,18 @@ export async function createInventoryPool(input: {
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    await assertOrganizationAuthority(tx, {
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-      allowedRoles: ["OWNER", "ADMIN"]
-    });
     const offering = await assertOfferingCanTrade(tx, input.offeringId);
-    if (offering.providerProfile.organizationId !== input.organizationId) {
+    const profile = await resolveVybeStockProviderProfile(tx, {
+      providerProfileId: offering.providerProfileId,
+      principal: { subjectId: input.actorUserId, subjectType: "user" }
+    });
+    if (
+      input.organizationId &&
+      profile.organizationId !== input.organizationId
+    ) {
       fail(
         "VYBE_INVENTORY_FORBIDDEN",
-        "Only the offering's provider organization may allocate its inventory",
+        "Only the offering's provider may allocate its inventory",
         403
       );
     }
@@ -238,7 +239,9 @@ export async function createInventoryPool(input: {
       }
     });
     await createVybeInventoryEvidence(tx, {
-      organizationId: input.organizationId,
+      ...(profile.organizationId
+        ? { organizationId: profile.organizationId }
+        : { providerProfileId: profile.id }),
       actorUserId: input.actorUserId,
       resourceType: "INVENTORY_ALLOCATION",
       resourceId: allocation.id,
@@ -281,12 +284,9 @@ export async function adjustInventoryAllocation(input: {
         "Inventory pool was not found",
         404
       );
-    await assertOrganizationAuthority(tx, {
-      organizationId: requireOrganizationScope(
-        initialPool.offering.providerProfile.organizationId
-      ),
-      userId: input.actorUserId,
-      allowedRoles: ["OWNER", "ADMIN"]
+    await resolveVybeStockProviderProfile(tx, {
+      providerProfileId: initialPool.offering.providerProfileId,
+      principal: { subjectId: input.actorUserId, subjectType: "user" }
     });
     await assertOfferingCanTrade(tx, initialPool.offeringId);
     await lockPool(tx, input.poolId);
@@ -322,9 +322,9 @@ export async function adjustInventoryAllocation(input: {
       }
     });
     await createVybeInventoryEvidence(tx, {
-      organizationId: requireOrganizationScope(
-        pool.offering.providerProfile.organizationId
-      ),
+      ...(pool.offering.providerProfile.organizationId
+        ? { organizationId: pool.offering.providerProfile.organizationId }
+        : { providerProfileId: pool.offering.providerProfileId }),
       actorUserId: input.actorUserId,
       resourceType: "INVENTORY_ALLOCATION",
       resourceId: allocation.id,
@@ -553,29 +553,30 @@ export async function releaseInventoryHold(input: {
 }
 
 export async function listProviderInventoryPools(input: {
-  organizationId: string;
+  organizationId?: string;
+  providerProfileId?: string;
   actorUserId: string;
   cursor?: string;
   limit: number;
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    await assertOrganizationAuthority(tx, {
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-      allowedRoles: ["OWNER", "ADMIN"]
-    });
-    const profile = await tx.vybeProviderProfile.findUnique({
-      where: { organizationId: input.organizationId },
-      select: { id: true }
-    });
-    if (!profile) {
+    if (Boolean(input.organizationId) === Boolean(input.providerProfileId)) {
       fail(
-        "VYBE_PROVIDER_PROFILE_REQUIRED",
-        "An active Vybe provider profile is required",
-        403
+        "VYBE_INVENTORY_OWNER_INVALID",
+        "Exactly one provider owner is required",
+        400
       );
     }
+    const profile = input.providerProfileId
+      ? await resolveVybeStockProviderProfile(tx, {
+          providerProfileId: input.providerProfileId,
+          principal: { subjectId: input.actorUserId, subjectType: "user" }
+        })
+      : await resolveVybeStockProviderProfile(tx, {
+          organizationId: input.organizationId!,
+          actorUserId: input.actorUserId
+        });
 
     const where = { offering: { providerProfileId: profile.id } };
     if (input.cursor) {
@@ -662,7 +663,8 @@ export async function listProviderInventoryPools(input: {
 }
 
 export async function listProviderInventoryPoolAllocations(input: {
-  organizationId: string;
+  organizationId?: string;
+  providerProfileId?: string;
   actorUserId: string;
   poolId: string;
   cursor?: string;
@@ -670,22 +672,22 @@ export async function listProviderInventoryPoolAllocations(input: {
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    await assertOrganizationAuthority(tx, {
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-      allowedRoles: ["OWNER", "ADMIN"]
-    });
-    const profile = await tx.vybeProviderProfile.findUnique({
-      where: { organizationId: input.organizationId },
-      select: { id: true }
-    });
-    if (!profile) {
+    if (Boolean(input.organizationId) === Boolean(input.providerProfileId)) {
       fail(
-        "VYBE_PROVIDER_PROFILE_REQUIRED",
-        "An active Vybe provider profile is required",
-        403
+        "VYBE_INVENTORY_OWNER_INVALID",
+        "Exactly one provider owner is required",
+        400
       );
     }
+    const profile = input.providerProfileId
+      ? await resolveVybeStockProviderProfile(tx, {
+          providerProfileId: input.providerProfileId,
+          principal: { subjectId: input.actorUserId, subjectType: "user" }
+        })
+      : await resolveVybeStockProviderProfile(tx, {
+          organizationId: input.organizationId!,
+          actorUserId: input.actorUserId
+        });
     const pool = await tx.vybeInventoryPool.findFirst({
       where: { id: input.poolId, offering: { providerProfileId: profile.id } },
       select: { id: true }
@@ -730,7 +732,9 @@ export async function listProviderInventoryPoolAllocations(input: {
     const evidence = items.length
       ? await tx.vybeInventoryEvidence.findMany({
           where: {
-            organizationId: input.organizationId,
+            ...(profile.organizationId
+              ? { organizationId: profile.organizationId }
+              : { providerProfileId: profile.id }),
             resourceType: "INVENTORY_ALLOCATION",
             resourceId: { in: items.map((item) => item.id) }
           },

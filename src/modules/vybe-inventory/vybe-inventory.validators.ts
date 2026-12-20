@@ -8,7 +8,7 @@ export const createVybeInventoryPoolSchema = z.object({
   query: z.object({}),
   body: z
     .object({
-      organizationId: uuid,
+      organizationId: uuid.optional(),
       offeringId: uuid,
       allocatedQuantity: positiveQuantity,
       reason: z.string().trim().min(15).max(1000),
