@@ -2,7 +2,9 @@ import type { Prisma } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
-import { assertVybeProviderProfileAuthority } from "../vybe-provider/vybe-provider-principal.authorization.js";
+import {
+  assertVybeProviderProfileAuthority
+} from "../vybe-provider/vybe-provider-principal.authorization.js";
 
 const ALLOWED_ENTITY_STATUSES = ["DRAFT", "SUBMITTED", "ACTIVE"] as const;
 
@@ -95,7 +97,9 @@ export async function createPendingVerificationMaterialAsset(input: {
 export async function markVerificationMaterialScannedClean(
   id: string,
   ownerUserId: string,
-  purpose: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
+  purpose:
+    | "VYBE_PROVIDER_EVIDENCE"
+    | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
 ) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
@@ -223,7 +227,9 @@ export async function activateVerificationMaterialAsset(input: {
 export async function rejectPendingVerificationMaterial(
   id: string,
   ownerUserId: string,
-  purpose: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
+  purpose:
+    | "VYBE_PROVIDER_EVIDENCE"
+    | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
 ) {
   return getPrismaClient().mediaAsset.updateMany({
     where: {
@@ -240,7 +246,9 @@ export async function rejectPendingVerificationMaterial(
 export async function markVerificationMaterialScanInfected(
   id: string,
   ownerUserId: string,
-  purpose: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
+  purpose:
+    | "VYBE_PROVIDER_EVIDENCE"
+    | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
 ) {
   return getPrismaClient().mediaAsset.updateMany({
     where: {
