@@ -3,6 +3,7 @@ import type { AuthPrincipal } from "../../shared/security/auth.types.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 import { assertVybeProviderProfileAuthority } from "../vybe-provider/vybe-provider-principal.authorization.js";
+import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
 
 export type VybeStockPrincipal = Pick<
   AuthPrincipal,
@@ -49,11 +50,14 @@ export async function resolveVybeStockProviderProfile(
     );
   }
 
-  await assertVybeProviderProfileAuthority(tx, {
+  const authority = await assertVybeProviderProfileAuthority(tx, {
     providerProfileId: profile.id,
     principal,
     allowedEntityStatuses: ["ACTIVE"]
   });
+  if (authority.kind === "PROVIDER_ENTITY") {
+    await assertActiveVerifiedAccount(tx, principal.subjectId);
+  }
 
   return tx.vybeProviderProfile.findUniqueOrThrow({
     where: { id: profile.id },
