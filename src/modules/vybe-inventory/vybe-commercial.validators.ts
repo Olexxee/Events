@@ -7,7 +7,8 @@ export const createVybeSellableVariantVersionSchema = z.object({
   query: z.object({}),
   body: z
     .object({
-      organizationId: uuid,
+      organizationId: uuid.optional(),
+      providerProfileId: uuid.optional(),
       name: z.string().trim().min(1).max(160),
       unitLabel: z.string().trim().min(1).max(40),
       unitsPerSellable: z.number().int().min(1).max(10000),
@@ -16,6 +17,14 @@ export const createVybeSellableVariantVersionSchema = z.object({
       idempotencyKey: z.string().trim().min(16).max(128)
     })
     .strict()
+    .refine(
+      (value) =>
+        Boolean(value.organizationId) !== Boolean(value.providerProfileId),
+      {
+        message:
+          "Provide exactly one provider profile or legacy organization identifier"
+      }
+    )
 });
 
 export const createVybeStockQuoteSchema = z.object({

@@ -1201,6 +1201,49 @@ describe.skipIf(!enabled)(
       expect(location.providerProfileId).toBe(profile.id);
       expect(variant.offeringId).toBe(offering.id);
 
+      const versionKey = `entity-variant-version-${crypto.randomUUID()}`;
+      const version = await createVybeSellableVariantVersion({
+        providerProfileId: profile.id,
+        principal,
+        variantId: variant.id,
+        name: "Fresh Juice 500ml",
+        unitLabel: "bottle",
+        unitsPerSellable: 1,
+        amountMinor: "3000",
+        currency: "NGN",
+        idempotencyKey: versionKey
+      });
+      expect(version).toMatchObject({
+        version: 2,
+        amountMinor: "3000",
+        currency: "NGN"
+      });
+      const versionRetry = await createVybeSellableVariantVersion({
+        providerProfileId: profile.id,
+        principal,
+        variantId: variant.id,
+        name: "Fresh Juice 500ml",
+        unitLabel: "bottle",
+        unitsPerSellable: 1,
+        amountMinor: "3000",
+        currency: "NGN",
+        idempotencyKey: versionKey
+      });
+      expect(versionRetry.id).toBe(version.id);
+      await expect(
+        createVybeSellableVariantVersion({
+          providerProfileId: profile.id,
+          principal: { subjectId: outsider.id, subjectType: "user" },
+          variantId: variant.id,
+          name: "Fresh Juice 500ml",
+          unitLabel: "bottle",
+          unitsPerSellable: 1,
+          amountMinor: "3100",
+          currency: "NGN",
+          idempotencyKey: `entity-variant-outsider-${crypto.randomUUID()}`
+        })
+      ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
+
       const now = new Date();
       const movementAsset = await prisma.mediaAsset.create({
         data: {
@@ -1242,6 +1285,19 @@ describe.skipIf(!enabled)(
       });
       expect(retry.movement.id).toBe(movement.movement.id);
       expect(retry.balance.onHandQuantity).toBe(6);
+
+      const entityQuote = await createVybeStockQuote({
+        customerUserId: controller.id,
+        variantId: variant.id,
+        locationId: location.id,
+        quantity: 2,
+        idempotencyKey: `entity-variant-quote-${crypto.randomUUID()}`
+      });
+      expect(entityQuote).toMatchObject({
+        unitAmountMinor: "3000",
+        lineAmountMinor: "6000",
+        variantVersion: 2
+      });
 
       const stock = await listVybeProviderStock({
         providerProfileId: profile.id,
