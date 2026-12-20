@@ -7,6 +7,10 @@ import {
   createVybeStockQuote
 } from "./vybe-inventory.service.js";
 
+type WithoutProviderActor<T> = T extends unknown
+  ? Omit<T, "actorUserId" | "principal" | "variantId">
+  : never;
+
 function requireAuth(req: Parameters<RequestHandler>[0]) {
   if (!req.auth) {
     throw new AppError("UNAUTHENTICATED", "Authentication is required", 401);
@@ -22,9 +26,8 @@ export const createVybeSellableVariantVersionController: RequestHandler =
         params: { variantId: string };
       }>(res).params;
       const body = getValidatedRequest<{
-        body: Omit<
-          Parameters<typeof createVybeSellableVariantVersion>[0],
-          "actorUserId" | "principal" | "variantId"
+        body: WithoutProviderActor<
+          Parameters<typeof createVybeSellableVariantVersion>[0]
         >;
       }>(res).body;
       const version = await createVybeSellableVariantVersion({
