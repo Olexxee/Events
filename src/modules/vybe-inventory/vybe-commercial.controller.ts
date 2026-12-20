@@ -34,8 +34,14 @@ export const createVybeSellableVariantVersionController: RequestHandler =
         ...body,
         variantId,
         ...("providerProfileId" in body
-          ? { providerProfileId: body.providerProfileId, principal: auth }
-          : { organizationId: body.organizationId!, actorUserId: auth.subjectId })
+          ? {
+              providerProfileId: body.providerProfileId,
+              principal: auth
+            }
+          : {
+              organizationId: body.organizationId!,
+              actorUserId: auth.subjectId
+            })
       });
       return successResponse(res, { version }, 201);
     } catch (error) {
