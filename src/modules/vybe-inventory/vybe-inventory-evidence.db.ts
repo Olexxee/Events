@@ -3,12 +3,91 @@ import type {
   VybeInventoryEvidencePurpose,
   VybeInventoryEvidenceResourceType
 } from "@prisma/client";
+import { AppError } from "../../shared/errors/app-error.js";
+import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
 import { assertPrivateEvidenceAssets } from "../media/media.db.js";
+import { assertVybeProviderProfileAuthority } from "../vybe-provider/vybe-provider-principal.authorization.js";
+
+const ALLOWED_ENTITY_STATUSES = ["DRAFT", "SUBMITTED", "ACTIVE"] as const;
+
+type InventoryEvidenceOwner =
+  | { organizationId: string; providerProfileId?: never }
+  | { providerProfileId: string; organizationId?: never };
+
+async function assertEntityInventoryEvidenceAsset(
+  tx: Prisma.TransactionClient,
+  input: {
+    providerProfileId: string;
+    actorUserId: string;
+    mediaAssetId: string;
+  }
+) {
+  const authority = await assertVybeProviderProfileAuthority(tx, {
+    providerProfileId: input.providerProfileId,
+    principal: { subjectId: input.actorUserId, subjectType: "user" },
+    allowedEntityStatuses: ALLOWED_ENTITY_STATUSES
+  });
+
+  if (authority.kind !== "PROVIDER_ENTITY") {
+    await assertPrivateEvidenceAssets(
+      tx,
+      authority.organizationId,
+      [{ mediaAssetId: input.mediaAssetId }],
+      "VYBE_INVENTORY_EVIDENCE"
+    );
+    return authority;
+  }
+
+  await assertActiveVerifiedAccount(tx, input.actorUserId);
+  const asset = await tx.mediaAsset.findFirst({
+    where: {
+      id: input.mediaAssetId,
+      organizationId: null,
+      providerEntityId: authority.providerEntityId,
+      ownerUserId: input.actorUserId,
+      purpose: "VYBE_INVENTORY_EVIDENCE",
+      accessScope: "PRIVATE_EVIDENCE",
+      status: "ACTIVE",
+      scanStatus: "CLEAN",
+      cloudinaryAssetId: { not: null },
+      uploadedAt: { not: null },
+      resourceType: { in: ["IMAGE", "DOCUMENT"] },
+      format: { in: ["jpg", "png", "pdf"] },
+      owner: { status: "ACTIVE" }
+    },
+    select: { id: true }
+  });
+  if (!asset) {
+    throw new AppError(
+      "VYBE_INVENTORY_EVIDENCE_ASSET_INVALID",
+      "The file must be an active, verified upload belonging to this provider",
+      422
+    );
+  }
+
+  const [providerAttachments, inventoryAttachments] = await Promise.all([
+    tx.vybeProviderEvidence.findMany({
+      where: { mediaAssetId: input.mediaAssetId },
+      select: { mediaAssetId: true }
+    }),
+    tx.vybeInventoryEvidence.findMany({
+      where: { mediaAssetId: input.mediaAssetId },
+      select: { mediaAssetId: true }
+    })
+  ]);
+  if (providerAttachments.length > 0 || inventoryAttachments.length > 0) {
+    throw new AppError(
+      "VYBE_INVENTORY_EVIDENCE_ASSET_ALREADY_ATTACHED",
+      "A file cannot be reused across evidence records",
+      409
+    );
+  }
+  return authority;
+}
 
 export async function createVybeInventoryEvidence(
   tx: Prisma.TransactionClient,
-  input: {
-    organizationId: string;
+  input: InventoryEvidenceOwner & {
     actorUserId: string;
     resourceType: VybeInventoryEvidenceResourceType;
     resourceId: string;
@@ -16,17 +95,30 @@ export async function createVybeInventoryEvidence(
     mediaAssetId: string;
   }
 ) {
-  await assertPrivateEvidenceAssets(
-    tx,
-    input.organizationId,
-    [{ mediaAssetId: input.mediaAssetId }],
-    "VYBE_INVENTORY_EVIDENCE"
-  );
+  let organizationId: string | null = null;
+  let providerProfileId: string | null = null;
+
+  if ("organizationId" in input && input.organizationId) {
+    organizationId = input.organizationId;
+    await assertPrivateEvidenceAssets(
+      tx,
+      organizationId,
+      [{ mediaAssetId: input.mediaAssetId }],
+      "VYBE_INVENTORY_EVIDENCE"
+    );
+  } else {
+    providerProfileId = input.providerProfileId;
+    await assertEntityInventoryEvidenceAsset(tx, {
+      providerProfileId,
+      actorUserId: input.actorUserId,
+      mediaAssetId: input.mediaAssetId
+    });
+  }
 
   const now = new Date();
   await tx.vybeInventoryEvidence.updateMany({
     where: {
-      organizationId: input.organizationId,
+      ...(organizationId ? { organizationId } : { providerProfileId }),
       resourceType: input.resourceType,
       resourceId: input.resourceId,
       evidencePurpose: input.evidencePurpose,
@@ -37,7 +129,8 @@ export async function createVybeInventoryEvidence(
 
   return tx.vybeInventoryEvidence.create({
     data: {
-      organizationId: input.organizationId,
+      organizationId,
+      providerProfileId,
       resourceType: input.resourceType,
       resourceId: input.resourceId,
       evidencePurpose: input.evidencePurpose,
