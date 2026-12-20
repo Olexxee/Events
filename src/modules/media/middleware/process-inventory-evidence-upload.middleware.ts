@@ -1,7 +1,11 @@
 import type { RequestHandler } from "express";
 import { AppError } from "../../../shared/errors/app-error.js";
-import { uploadVerificationMaterials } from "../verification-materials.service.js";
-import { verificationMaterialsUploadSchema } from "../verification-materials.validators.js";
+import {
+  uploadVerificationMaterials
+} from "../verification-materials.service.js";
+import {
+  verificationMaterialsUploadSchema
+} from "../verification-materials.validators.js";
 
 export const processInventoryEvidenceUploadMiddleware: RequestHandler = async (
   req,
@@ -10,7 +14,11 @@ export const processInventoryEvidenceUploadMiddleware: RequestHandler = async (
 ) => {
   try {
     if (!req.file) {
-      throw new AppError("INVENTORY_EVIDENCE_FILE_REQUIRED", "A file is required", 400);
+      throw new AppError(
+        "INVENTORY_EVIDENCE_FILE_REQUIRED",
+        "A file is required",
+        400
+      );
     }
     const parsed = verificationMaterialsUploadSchema.safeParse(req.body);
     if (!parsed.success) {
