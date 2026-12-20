@@ -8,7 +8,7 @@ import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
 import { assertPrivateEvidenceAssets } from "../media/media.db.js";
 import { assertVybeProviderProfileAuthority } from "../vybe-provider/vybe-provider-principal.authorization.js";
 
-const ALLOWED_ENTITY_STATUSES = ["DRAFT", "SUBMITTED", "ACTIVE"] as const;
+const ALLOWED_ENTITY_STATUSES = ["ACTIVE"] as const;
 
 type InventoryEvidenceOwner =
   | { organizationId: string; providerProfileId?: never }
