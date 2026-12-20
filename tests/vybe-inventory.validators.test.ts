@@ -30,6 +30,21 @@ describe("Vybe quantity allocation evidence request contracts", () => {
     ).toBe(true);
   });
 
+  it("accepts Provider Entity-owned initial allocation without an organization id", () => {
+    expect(
+      createVybeInventoryPoolSchema.safeParse({
+        params: {},
+        query: {},
+        body: {
+          offeringId,
+          allocatedQuantity: 4,
+          reason: "Initial Entity allocation backed by supplier record",
+          mediaAssetId
+        }
+      }).success
+    ).toBe(true);
+  });
+
   it("rejects caller-supplied evidence references for initial allocation", () => {
     expect(
       createVybeInventoryPoolSchema.safeParse({
@@ -81,6 +96,16 @@ describe("Vybe quantity pool provider read contracts", () => {
       listVybeProviderInventoryPoolsSchema.safeParse({
         params: {},
         query: { organizationId, limit: "25" },
+        body: {}
+      }).success
+    ).toBe(true);
+  });
+
+  it("accepts Provider Entity profile scope for pool reads", () => {
+    expect(
+      listVybeProviderInventoryPoolsSchema.safeParse({
+        params: {},
+        query: { providerProfileId: organizationId, limit: "25" },
         body: {}
       }).success
     ).toBe(true);
