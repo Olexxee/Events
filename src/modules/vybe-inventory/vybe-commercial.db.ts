@@ -3,8 +3,12 @@ import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
-import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 import { assertOfferingCanTrade } from "./vybe-inventory.db.js";
+import {
+  resolveVybeStockProviderProfile,
+  stockPrincipal,
+  type VybeStockOwnerInput
+} from "./vybe-stock-authorization.js";
 
 const QUOTE_TTL_SECONDS = 300;
 const MAX_LINE_AMOUNT_MINOR = 999999999999999999n;
@@ -129,22 +133,23 @@ function serializeQuote<
   };
 }
 
-export async function createVybeSellableVariantVersion(input: {
-  organizationId: string;
-  actorUserId: string;
-  variantId: string;
-  name: string;
-  unitLabel: string;
-  unitsPerSellable: number;
-  amountMinor: string;
-  currency: "NGN";
-  idempotencyKey: string;
-}) {
+export async function createVybeSellableVariantVersion(
+  input: VybeStockOwnerInput & {
+    variantId: string;
+    name: string;
+    unitLabel: string;
+    unitsPerSellable: number;
+    amountMinor: string;
+    currency: "NGN";
+    idempotencyKey: string;
+  }
+) {
   const prisma = getPrismaClient();
+  const actorUserId = stockPrincipal(input).subjectId;
   const requestHash = createHash("sha256")
     .update(
       JSON.stringify({
-        actorUserId: input.actorUserId,
+        actorUserId,
         variantId: input.variantId,
         name: normalized(input.name),
         unitLabel: normalized(input.unitLabel),
@@ -167,26 +172,14 @@ export async function createVybeSellableVariantVersion(input: {
       );
     }
 
-    await assertOrganizationAuthority(tx, {
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-      allowedRoles: ["OWNER", "ADMIN"]
-    });
+    const profile = await resolveVybeStockProviderProfile(tx, input);
     const offering = await assertOfferingCanTrade(tx, variant.offeringId);
     assertNonAgeRestrictedDrinks(offering);
-    if (
-      variant.offering.providerProfile.organizationId !== input.organizationId
-    ) {
+    if (variant.offering.providerProfileId !== profile.id) {
       fail(
         "VYBE_INVENTORY_FORBIDDEN",
-        "Only the offering's provider organization may version its variants",
+        "Only the offering's provider may version its variants",
         403
-      );
-    }
-    if (variant.status !== "ACTIVE") {
-      fail(
-        "VYBE_STOCK_VARIANT_UNAVAILABLE",
-        "Only active sellable variants can receive a new commercial version"
       );
     }
 
@@ -214,6 +207,16 @@ export async function createVybeSellableVariantVersion(input: {
         WHERE id = ${variant.id}::uuid
         FOR UPDATE`
     );
+    const lockedVariant = await tx.vybeSellableVariant.findUniqueOrThrow({
+      where: { id: variant.id }
+    });
+    if (lockedVariant.status !== "ACTIVE") {
+      fail(
+        "VYBE_STOCK_VARIANT_UNAVAILABLE",
+        "Only active sellable variants can receive a new commercial version"
+      );
+    }
+
     const retry = await tx.vybeSellableVariantVersion.findUnique({
       where: {
         variantId_idempotencyKey: {
@@ -232,9 +235,6 @@ export async function createVybeSellableVariantVersion(input: {
       return { ...retry, amountMinor: retry.amountMinor.toString() };
     }
 
-    const lockedVariant = await tx.vybeSellableVariant.findUniqueOrThrow({
-      where: { id: variant.id }
-    });
     const versionNumber = lockedVariant.currentVersion + 1;
     const version = await tx.vybeSellableVariantVersion.create({
       data: {
@@ -248,7 +248,7 @@ export async function createVybeSellableVariantVersion(input: {
         pricingUnit: "PER_ITEM",
         idempotencyKey: input.idempotencyKey,
         requestHash,
-        createdByUserId: input.actorUserId
+        createdByUserId: actorUserId
       }
     });
     await tx.vybeSellableVariant.update({
@@ -262,7 +262,7 @@ export async function createVybeSellableVariantVersion(input: {
     });
 
     await recordCommercialEvent(tx, {
-      actorUserId: input.actorUserId,
+      actorUserId,
       action: "vybe.stock.variant_version_created",
       resourceType: "vybe_sellable_variant_version",
       resourceId: version.id,
@@ -273,6 +273,7 @@ export async function createVybeSellableVariantVersion(input: {
       payload: {
         variantId: variant.id,
         offeringId: variant.offeringId,
+        providerProfileId: profile.id,
         version: version.version,
         amountMinor: version.amountMinor.toString(),
         currency: version.currency
