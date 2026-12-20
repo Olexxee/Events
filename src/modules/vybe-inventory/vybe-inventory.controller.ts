@@ -25,7 +25,7 @@ export const createVybeInventoryPoolController: RequestHandler = async (
     const auth = requireAuth(req);
     const body = getValidatedRequest<{
       body: {
-        organizationId: string;
+        organizationId?: string;
         offeringId: string;
         allocatedQuantity: number;
         reason: string;
