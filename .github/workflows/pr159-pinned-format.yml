@@ -1,0 +1,41 @@
+name: PR 159 pinned formatter
+
+on:
+  push:
+    branches:
+      - feat/vybe-provider-entity-quantity-inventory-main
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/vybe-provider-entity-quantity-inventory-main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
+      - name: Verify and apply repository-pinned Prettier
+        run: |
+          node -e "const v = require('./node_modules/prettier/package.json').version; if (v !== '3.10.1') process.exit(1)"
+          npx prettier --write src/modules/vybe-inventory/vybe-inventory-pool-reads.validators.ts src/modules/vybe-inventory/vybe-inventory.db.ts tests/vybe-inventory.integration.test.ts
+      - name: Commit formatting and dispatch full CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git add src/modules/vybe-inventory/vybe-inventory-pool-reads.validators.ts src/modules/vybe-inventory/vybe-inventory.db.ts tests/vybe-inventory.integration.test.ts
+            git commit -m "style(vybe): apply repository-pinned Prettier to inventory"
+            git push origin HEAD:feat/vybe-provider-entity-quantity-inventory-main
+          fi
+          gh workflow run ci.yml --ref feat/vybe-provider-entity-quantity-inventory-main
