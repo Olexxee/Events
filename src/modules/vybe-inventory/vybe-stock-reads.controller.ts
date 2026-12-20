@@ -5,7 +5,7 @@ import { successResponse } from "../../shared/responses/success-response.js";
 import {
   listVybeProviderLocations,
   listVybeProviderVariants,
-  listVybeStockMovements,
+  listVybeStockMovements
 } from "./vybe-inventory.service.js";
 
 type WithoutProviderActor<T> = T extends unknown
@@ -22,7 +22,7 @@ function requireAuth(req: Parameters<RequestHandler>[0]) {
 export const listVybeProviderLocationsController: RequestHandler = async (
   req,
   res,
-  next,
+  next
 ) => {
   try {
     const auth = requireAuth(req);
@@ -37,8 +37,8 @@ export const listVybeProviderLocationsController: RequestHandler = async (
         ? { providerProfileId: query.providerProfileId, principal: auth }
         : {
             organizationId: query.organizationId!,
-            actorUserId: auth.subjectId,
-          }),
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, result);
   } catch (error) {
@@ -49,7 +49,7 @@ export const listVybeProviderLocationsController: RequestHandler = async (
 export const listVybeProviderVariantsController: RequestHandler = async (
   req,
   res,
-  next,
+  next
 ) => {
   try {
     const auth = requireAuth(req);
@@ -64,8 +64,8 @@ export const listVybeProviderVariantsController: RequestHandler = async (
         ? { providerProfileId: query.providerProfileId, principal: auth }
         : {
             organizationId: query.organizationId!,
-            actorUserId: auth.subjectId,
-          }),
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, result);
   } catch (error) {
@@ -76,7 +76,7 @@ export const listVybeProviderVariantsController: RequestHandler = async (
 export const listVybeStockMovementsController: RequestHandler = async (
   req,
   res,
-  next,
+  next
 ) => {
   try {
     const auth = requireAuth(req);
@@ -91,8 +91,8 @@ export const listVybeStockMovementsController: RequestHandler = async (
         ? { providerProfileId: query.providerProfileId, principal: auth }
         : {
             organizationId: query.organizationId!,
-            actorUserId: auth.subjectId,
-          }),
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, result);
   } catch (error) {
