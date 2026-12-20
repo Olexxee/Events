@@ -3,7 +3,7 @@ import { z } from "zod";
 const uuid = z.string().uuid();
 const pagination = {
   cursor: uuid.optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50)
+  limit: z.coerce.number().int().min(1).max(100).default(50),
 };
 
 export const listVybeProviderLocationsSchema = z.object({
@@ -13,7 +13,7 @@ export const listVybeProviderLocationsSchema = z.object({
       providerProfileId: uuid.optional(),
       organizationId: uuid.optional(),
       status: z.enum(["ACTIVE", "PAUSED"]).optional(),
-      ...pagination
+      ...pagination,
     })
     .strict()
     .refine(
@@ -21,10 +21,10 @@ export const listVybeProviderLocationsSchema = z.object({
         Boolean(value.providerProfileId) !== Boolean(value.organizationId),
       {
         message:
-          "Provide exactly one provider profile or legacy organization identifier"
-      }
+          "Provide exactly one provider profile or legacy organization identifier",
+      },
     ),
-  body: z.object({}).strict()
+  body: z.object({}).strict(),
 });
 
 export const listVybeProviderVariantsSchema = z.object({
@@ -35,7 +35,7 @@ export const listVybeProviderVariantsSchema = z.object({
       organizationId: uuid.optional(),
       status: z.enum(["ACTIVE", "PAUSED", "ARCHIVED"]).optional(),
       offeringId: uuid.optional(),
-      ...pagination
+      ...pagination,
     })
     .strict()
     .refine(
@@ -43,10 +43,10 @@ export const listVybeProviderVariantsSchema = z.object({
         Boolean(value.providerProfileId) !== Boolean(value.organizationId),
       {
         message:
-          "Provide exactly one provider profile or legacy organization identifier"
-      }
+          "Provide exactly one provider profile or legacy organization identifier",
+      },
     ),
-  body: z.object({}).strict()
+  body: z.object({}).strict(),
 });
 
 export const listVybeStockMovementsSchema = z.object({
@@ -64,18 +64,19 @@ export const listVybeStockMovementsSchema = z.object({
           "ADJUSTMENT_OUT",
           "QUARANTINE",
           "RELEASE_QUARANTINE",
-          "WASTE"
+          "WASTE",
         ])
         .optional(),
-      ...pagination
+      ...pagination,
     })
     .strict()
     .refine(
-      (value) => Boolean(value.providerProfileId) !== Boolean(value.organizationId),
+      (value) =>
+        Boolean(value.providerProfileId) !== Boolean(value.organizationId),
       {
         message:
-          "Provide exactly one provider profile or legacy organization identifier"
-      }
+          "Provide exactly one provider profile or legacy organization identifier",
+      },
     ),
-  body: z.object({}).strict()
+  body: z.object({}).strict(),
 });
