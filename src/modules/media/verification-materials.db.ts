@@ -50,6 +50,7 @@ export async function createPendingVerificationMaterialAsset(input: {
   providerProfileId: string;
   ownerUserId: string;
   resourceType: "IMAGE" | "DOCUMENT";
+  purpose?: "VYBE_PROVIDER_EVIDENCE" | "VYBE_INVENTORY_EVIDENCE";
   publicId: string;
   expiresAt: Date;
 }) {
