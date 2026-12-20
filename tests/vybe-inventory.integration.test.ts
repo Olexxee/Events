@@ -1341,6 +1341,155 @@ describe.skipIf(!enabled)(
         })
       ).rejects.toMatchObject({ code: "VYBE_INVENTORY_POOL_NOT_FOUND" });
     });
+    it("supports Provider Entity quantity pool creation, adjustment, and scoped reads", async () => {
+      await prisma.user.update({
+        where: { id: ownerId },
+        data: { emailVerifiedAt: new Date() }
+      });
+      const entity = await prisma.vybeProviderEntity.create({
+        data: {
+          ownershipType: "INDIVIDUAL",
+          displayName: "Quantity inventory entity fixture",
+          status: "ACTIVE",
+          individualOwnerUserId: ownerId
+        }
+      });
+      const profile = await prisma.vybeProviderProfile.create({
+        data: { providerEntityId: entity.id }
+      });
+      const application = await prisma.vybeProviderApplication.create({
+        data: {
+          providerEntityId: entity.id,
+          applicantUserId: ownerId,
+          category: "DRINKS",
+          serviceDescription: "Provider Entity quantity inventory integration fixture",
+          supplyAuthorityStatement: "The provider controls the stock allocated to Vybe.",
+          supplyAuthorityAttested: true,
+          termsVersion: "vybe-provider-v1",
+          termsAcceptedAt: new Date(),
+          status: "APPROVED"
+        }
+      });
+      await prisma.vybeProviderApproval.create({
+        data: {
+          applicationId: application.id,
+          providerProfileId: profile.id,
+          category: "DRINKS",
+          status: "ACTIVE",
+          locations: [{ city: "Lagos", state: "Lagos", country: "Nigeria" }],
+          approvedByUserId: ownerId
+        }
+      });
+      const entityOffering = await prisma.vybeOffering.create({
+        data: {
+          providerProfileId: profile.id,
+          category: "DRINKS",
+          status: "PUBLISHED",
+          currentPublishedVersion: 1,
+          createdByUserId: ownerId,
+          versions: {
+            create: {
+              version: 1,
+              status: "PUBLISHED",
+              content: {
+                title: "Entity drinks package",
+                location: { city: "Lagos", state: "Lagos", country: "Nigeria" },
+                cancellationPolicy: {
+                  policyVersion: "provider-cancellation-v1",
+                  customerCancellation: {
+                    allowed: true,
+                    cutoffMinutesBeforeService: null,
+                    timezone: "Africa/Lagos",
+                    displayText: "Customers may cancel this booking at any time."
+                  }
+                },
+                attributes: { category: "DRINKS" }
+              },
+              createdByUserId: ownerId,
+              publishedAt: new Date()
+            }
+          }
+        }
+      });
+      const now = new Date();
+      const mediaAsset = await prisma.mediaAsset.create({
+        data: {
+          providerEntityId: entity.id,
+          ownerUserId: ownerId,
+          resourceType: "DOCUMENT",
+          purpose: "VYBE_INVENTORY_EVIDENCE",
+          accessScope: "PRIVATE_EVIDENCE",
+          scanStatus: "CLEAN",
+          status: "ACTIVE",
+          publicId: `events/provider-entities/${entity.id}/inventory/${crypto.randomUUID()}`,
+          cloudinaryAssetId: `test-${crypto.randomUUID()}`,
+          format: "pdf",
+          bytes: 1024,
+          expiresAt: new Date(now.getTime() + 60 * 60 * 1000),
+          uploadedAt: now
+        }
+      });
+
+      const pool = await createInventoryPool({
+        offeringId: entityOffering.id,
+        actorUserId: ownerId,
+        allocatedQuantity: 7,
+        reason: "Initial Entity-owned stock allocation",
+        mediaAssetId: mediaAsset.id
+      });
+      expect(pool.allocatedQuantity).toBe(7);
+      expect(
+        await prisma.vybeInventoryEvidence.findFirstOrThrow({
+          where: { resourceType: "INVENTORY_ALLOCATION", resourceId: expect.any(String) }
+        }).catch(() => null)
+      ).toBeNull();
+
+      const history = await listProviderInventoryPoolAllocations({
+        providerProfileId: profile.id,
+        actorUserId: ownerId,
+        poolId: pool.id,
+        limit: 10
+      });
+      expect(history.items).toHaveLength(1);
+      expect(history.items[0].evidence?.status).toBe("ACTIVE");
+
+      const updated = await adjustInventoryAllocation({
+        poolId: pool.id,
+        actorUserId: ownerId,
+        quantityDelta: 2,
+        reason: "Additional Entity-owned supplier stock",
+        mediaAssetId: (await prisma.mediaAsset.create({
+          data: {
+            providerEntityId: entity.id,
+            ownerUserId: ownerId,
+            resourceType: "DOCUMENT",
+            purpose: "VYBE_INVENTORY_EVIDENCE",
+            accessScope: "PRIVATE_EVIDENCE",
+            scanStatus: "CLEAN",
+            status: "ACTIVE",
+            publicId: `events/provider-entities/${entity.id}/inventory/${crypto.randomUUID()}`,
+            cloudinaryAssetId: `test-${crypto.randomUUID()}`,
+            format: "pdf",
+            bytes: 1024,
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+            uploadedAt: new Date()
+          }
+        })).id
+      });
+      expect(updated.allocatedQuantity).toBe(9);
+
+      const pools = await listProviderInventoryPools({
+        providerProfileId: profile.id,
+        actorUserId: ownerId,
+        limit: 10
+      });
+      expect(pools.items).toHaveLength(1);
+      expect(pools.items[0]).toMatchObject({
+        id: pool.id,
+        allocatedQuantity: 9
+      });
+    });
+
     it("blocks a drinks offering when no active sellable stock exists", async () => {
       const readiness = await prisma.$transaction((tx) =>
         getVybeOfferingSupplyReadiness(tx, offeringId)
