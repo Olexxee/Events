@@ -2,9 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
-import {
-  assertVybeProviderProfileAuthority
-} from "../vybe-provider/vybe-provider-principal.authorization.js";
+import { assertVybeProviderProfileAuthority } from "../vybe-provider/vybe-provider-principal.authorization.js";
 
 const ALLOWED_ENTITY_STATUSES = ["DRAFT", "SUBMITTED", "ACTIVE"] as const;
 
