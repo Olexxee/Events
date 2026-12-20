@@ -6,7 +6,7 @@ import {
   createVybeFulfilmentLocation,
   createVybeSellableVariant,
   listVybeProviderStock,
-  recordVybeStockMovement,
+  recordVybeStockMovement
 } from "./vybe-inventory.service.js";
 
 type WithoutProviderActor<T> = T extends unknown
@@ -23,7 +23,7 @@ function requireAuth(req: Parameters<RequestHandler>[0]) {
 export const createVybeFulfilmentLocationController: RequestHandler = async (
   req,
   res,
-  next,
+  next
 ) => {
   try {
     const auth = requireAuth(req);
@@ -38,8 +38,8 @@ export const createVybeFulfilmentLocationController: RequestHandler = async (
         ? { providerProfileId: body.providerProfileId, principal: auth }
         : {
             organizationId: body.organizationId!,
-            actorUserId: auth.subjectId,
-          }),
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, { location }, 201);
   } catch (error) {
@@ -50,7 +50,7 @@ export const createVybeFulfilmentLocationController: RequestHandler = async (
 export const createVybeSellableVariantController: RequestHandler = async (
   req,
   res,
-  next,
+  next
 ) => {
   try {
     const auth = requireAuth(req);
@@ -65,8 +65,8 @@ export const createVybeSellableVariantController: RequestHandler = async (
         ? { providerProfileId: body.providerProfileId, principal: auth }
         : {
             organizationId: body.organizationId!,
-            actorUserId: auth.subjectId,
-          }),
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, { variant }, 201);
   } catch (error) {
@@ -77,7 +77,7 @@ export const createVybeSellableVariantController: RequestHandler = async (
 export const recordVybeStockMovementController: RequestHandler = async (
   req,
   res,
-  next,
+  next
 ) => {
   try {
     const auth = requireAuth(req);
@@ -86,7 +86,7 @@ export const recordVybeStockMovementController: RequestHandler = async (
     }>(res).body;
     const result = await recordVybeStockMovement({
       ...body,
-      principal: auth,
+      principal: auth
     });
     return successResponse(res, result, 201);
   } catch (error) {
@@ -97,7 +97,7 @@ export const recordVybeStockMovementController: RequestHandler = async (
 export const listVybeProviderStockController: RequestHandler = async (
   req,
   res,
-  next,
+  next
 ) => {
   try {
     const auth = requireAuth(req);
@@ -112,8 +112,8 @@ export const listVybeProviderStockController: RequestHandler = async (
         ? { providerProfileId: query.providerProfileId, principal: auth }
         : {
             organizationId: query.organizationId!,
-            actorUserId: auth.subjectId,
-          }),
+            actorUserId: auth.subjectId
+          })
     });
     return successResponse(res, { stock });
   } catch (error) {
