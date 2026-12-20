@@ -17,7 +17,7 @@ export const createVybeFulfilmentLocationSchema = z.object({
       state: shortText(100),
       country: shortText(100),
       timezone: shortText(80),
-      fulfilmentMode: z.enum(["PICKUP", "ONSITE_SERVICE"]).default("PICKUP"),
+      fulfilmentMode: z.enum(["PICKUP", "ONSITE_SERVICE"]).default("PICKUP")
     })
     .strict()
     .refine(
@@ -25,9 +25,9 @@ export const createVybeFulfilmentLocationSchema = z.object({
         Boolean(value.providerProfileId) !== Boolean(value.organizationId),
       {
         message:
-          "Provide exactly one provider profile or legacy organization identifier",
-      },
-    ),
+          "Provide exactly one provider profile or legacy organization identifier"
+      }
+    )
 });
 
 export const createVybeSellableVariantSchema = z.object({
@@ -43,7 +43,7 @@ export const createVybeSellableVariantSchema = z.object({
       unitLabel: shortText(40),
       unitsPerSellable: z.number().int().min(1).max(10000).default(1),
       amountMinor: z.string().regex(/^[0-9]{1,18}$/),
-      currency: z.literal("NGN"),
+      currency: z.literal("NGN")
     })
     .strict()
     .refine(
@@ -51,9 +51,9 @@ export const createVybeSellableVariantSchema = z.object({
         Boolean(value.providerProfileId) !== Boolean(value.organizationId),
       {
         message:
-          "Provide exactly one provider profile or legacy organization identifier",
-      },
-    ),
+          "Provide exactly one provider profile or legacy organization identifier"
+      }
+    )
 });
 
 export const recordVybeStockMovementSchema = z.object({
@@ -69,14 +69,14 @@ export const recordVybeStockMovementSchema = z.object({
         "ADJUSTMENT_OUT",
         "QUARANTINE",
         "RELEASE_QUARANTINE",
-        "WASTE",
+        "WASTE"
       ]),
       quantity: z.number().int().min(1).max(100000),
       idempotencyKey: z.string().trim().min(16).max(128),
       reason: z.string().trim().min(15).max(1000),
-      mediaAssetId: uuid.optional(),
+      mediaAssetId: uuid.optional()
     })
-    .strict(),
+    .strict()
 });
 
 export const listVybeProviderStockSchema = z.object({
@@ -84,7 +84,7 @@ export const listVybeProviderStockSchema = z.object({
   query: z
     .object({
       organizationId: uuid.optional(),
-      providerProfileId: uuid.optional(),
+      providerProfileId: uuid.optional()
     })
     .strict()
     .refine(
@@ -92,8 +92,8 @@ export const listVybeProviderStockSchema = z.object({
         Boolean(value.organizationId) !== Boolean(value.providerProfileId),
       {
         message:
-          "Provide exactly one provider profile or legacy organization identifier",
-      },
+          "Provide exactly one provider profile or legacy organization identifier"
+      }
     ),
-  body: z.preprocess((value) => value ?? {}, z.object({})),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
 });
