@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { requireOrganizationScope } from "../vybe-provider/vybe-provider-ownership.js";
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -7,7 +6,8 @@ import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
 import { assertOrganizationAuthority } from "../organizations/organizations.contracts.js";
 import {
   resolveVybeStockProviderProfile,
-  type VybeStockOwnerInput
+  type VybeStockOwnerInput,
+  type VybeStockPrincipal
 } from "./vybe-stock-authorization.js";
 import { assertOfferingCanTrade } from "./vybe-inventory.db.js";
 import { createVybeInventoryEvidence } from "./vybe-inventory-evidence.db.js";
@@ -295,16 +295,20 @@ async function getIdempotentMovement(
   return { movement: existing, balance };
 }
 
-export async function recordVybeStockMovement(input: {
-  actorUserId: string;
-  variantId: string;
-  locationId: string;
-  movementType: StockMovementType;
-  quantity: number;
-  idempotencyKey: string;
-  reason: string;
-  mediaAssetId?: string;
-}) {
+export async function recordVybeStockMovement(
+  input: {
+    variantId: string;
+    locationId: string;
+    movementType: StockMovementType;
+    quantity: number;
+    idempotencyKey: string;
+    reason: string;
+    mediaAssetId?: string;
+  } & (
+    | { actorUserId: string; principal?: never }
+    | { principal: VybeStockPrincipal; actorUserId?: never }
+  )
+) {
   const prisma = getPrismaClient();
 
   try {
@@ -327,14 +331,28 @@ export async function recordVybeStockMovement(input: {
         );
       }
 
-      const organizationId = requireOrganizationScope(
-        variant.offering.providerProfile.organizationId
-      );
-      await assertOrganizationAuthority(tx, {
-        organizationId,
-        userId: input.actorUserId,
-        allowedRoles: ["OWNER", "ADMIN"]
-      });
+      const providerProfile = variant.offering.providerProfile;
+      const ownerInput =
+        "principal" in input && input.principal
+          ? {
+              providerProfileId: providerProfile.id,
+              principal: input.principal
+            }
+          : providerProfile.organizationId && "actorUserId" in input
+            ? {
+                organizationId: providerProfile.organizationId,
+                actorUserId: input.actorUserId
+              }
+            : fail(
+                "PROVIDER_ENTITY_PRINCIPAL_REQUIRED",
+                "A verified provider principal is required for this stock operation",
+                403
+              );
+      const profile = await resolveVybeStockProviderProfile(tx, ownerInput);
+      const actorUserId =
+        "principal" in input && input.principal
+          ? input.principal.subjectId
+          : input.actorUserId;
       await assertOfferingCanTrade(tx, variant.offeringId);
 
       if (location.providerProfileId !== variant.offering.providerProfileId) {
@@ -373,7 +391,7 @@ export async function recordVybeStockMovement(input: {
         );
       }
 
-      const prior = await getIdempotentMovement(tx, input);
+      const prior = await getIdempotentMovement(tx, { ...input, actorUserId });
       if (prior) return prior;
 
       await tx.$executeRaw(
@@ -397,7 +415,7 @@ export async function recordVybeStockMovement(input: {
         );
       }
 
-      const retry = await getIdempotentMovement(tx, input);
+      const retry = await getIdempotentMovement(tx, { ...input, actorUserId });
       if (retry) return retry;
 
       const balance = await tx.vybeStockBalance.findUniqueOrThrow({
@@ -468,7 +486,7 @@ export async function recordVybeStockMovement(input: {
           balanceId: balance.id,
           variantId: input.variantId,
           locationId: input.locationId,
-          actorUserId: input.actorUserId,
+          actorUserId,
           movementType: input.movementType,
           quantity: input.quantity,
           idempotencyKey: input.idempotencyKey,
@@ -478,8 +496,10 @@ export async function recordVybeStockMovement(input: {
 
       if (input.mediaAssetId) {
         await createVybeInventoryEvidence(tx, {
-          organizationId,
-          actorUserId: input.actorUserId,
+          ...(profile.organizationId
+            ? { organizationId: profile.organizationId }
+            : { providerProfileId: profile.id }),
+          actorUserId,
           resourceType: "STOCK_MOVEMENT",
           resourceId: movement.id,
           evidencePurpose: "STOCK_MOVEMENT",
@@ -488,7 +508,7 @@ export async function recordVybeStockMovement(input: {
       }
 
       await recordStockEvent(tx, {
-        actorUserId: input.actorUserId,
+        actorUserId,
         action: "vybe.stock.movement_recorded",
         resourceType: "vybe_stock_movement",
         resourceId: movement.id,
@@ -527,10 +547,7 @@ export async function recordVybeStockMovement(input: {
   }
 }
 
-export async function listVybeProviderStock(input: {
-  organizationId: string;
-  actorUserId: string;
-}) {
+export async function listVybeProviderStock(input: VybeStockOwnerInput) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
     const profile = await resolveVybeStockProviderProfile(tx, input);
@@ -738,15 +755,15 @@ export async function listVybeProviderVariants(
   });
 }
 
-export async function listVybeStockMovements(input: {
-  organizationId: string;
-  actorUserId: string;
-  variantId?: string;
-  locationId?: string;
-  movementType?: StockMovementType;
-  cursor?: string;
-  limit: number;
-}) {
+export async function listVybeStockMovements(
+  input: VybeStockOwnerInput & {
+    variantId?: string;
+    locationId?: string;
+    movementType?: StockMovementType;
+    cursor?: string;
+    limit: number;
+  }
+) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
     const profile = await getAuthorizedStockProviderProfile(tx, input);
@@ -786,10 +803,44 @@ export async function listVybeStockMovements(input: {
       }
     });
     const hasMore = records.length > input.limit;
-    const items = hasMore ? records.slice(0, input.limit) : records;
+    const page = hasMore ? records.slice(0, input.limit) : records;
+    const evidence = page.length
+      ? await tx.vybeInventoryEvidence.findMany({
+          where: {
+            ...(profile.organizationId
+              ? { organizationId: profile.organizationId }
+              : { providerProfileId: profile.id }),
+            resourceType: "STOCK_MOVEMENT",
+            resourceId: { in: page.map((item) => item.id) },
+            evidencePurpose: "STOCK_MOVEMENT",
+            status: "ACTIVE"
+          },
+          select: {
+            id: true,
+            resourceId: true,
+            evidencePurpose: true,
+            status: true,
+            createdAt: true
+          }
+        })
+      : [];
+    const evidenceByMovement = new Map(
+      evidence.map((item) => [item.resourceId, item])
+    );
+    const items = page.map((item) => ({
+      ...item,
+      evidence: evidenceByMovement.get(item.id)
+        ? {
+            id: evidenceByMovement.get(item.id)!.id,
+            purpose: evidenceByMovement.get(item.id)!.evidencePurpose,
+            status: evidenceByMovement.get(item.id)!.status,
+            createdAt: evidenceByMovement.get(item.id)!.createdAt
+          }
+        : null
+    }));
     return {
       items,
-      nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null,
+      nextCursor: hasMore ? (page.at(-1)?.id ?? null) : null,
       hasMore
     };
   });
