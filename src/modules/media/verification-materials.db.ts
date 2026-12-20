@@ -270,7 +270,8 @@ export async function findAuthorizedVerificationMaterial(
         publicId: true,
         resourceType: true,
         format: true,
-        bytes: true
+        bytes: true,
+        purpose: true
       }
     });
     if (!asset || !asset.format) return null;
@@ -287,7 +288,10 @@ export async function findAuthorizedVerificationMaterial(
       data: {
         actorId: userId,
         actorType: "user",
-        action: "vybe.verification_material.download_authorized",
+        action:
+          asset.purpose === "VYBE_INVENTORY_EVIDENCE"
+            ? "vybe.inventory_evidence.download_authorized"
+            : "vybe.verification_material.download_authorized",
         resourceType: "media_asset",
         resourceId: asset.id,
         metadata: { providerProfileId }
