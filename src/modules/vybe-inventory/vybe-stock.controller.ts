@@ -96,7 +96,7 @@ export const listVybeProviderStockController: RequestHandler = async (
   try {
     const auth = requireAuth(req);
     const query = getValidatedRequest<{
-      query: Omit<Parameters<typeof listVybeProviderStock>[0], "actorUserId" | "principal">;
+      query: WithoutProviderActor<Parameters<typeof listVybeProviderStock>[0]>;
     }>(res).query;
     const stock = await listVybeProviderStock({
       ...query,
