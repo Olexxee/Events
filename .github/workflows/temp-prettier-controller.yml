@@ -1,0 +1,23 @@
+name: Temporary controller formatting
+on:
+  push:
+    branches:
+      - feat/vybe-provider-entity-commercial-variant-versioning-b2-4
+    paths:
+      - .github/workflows/temp-prettier-controller.yml
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
+      - name: Format target and print diff
+        run: |
+          npx prettier --write src/modules/vybe-inventory/vybe-commercial.controller.ts
+          git diff -- src/modules/vybe-inventory/vybe-commercial.controller.ts
