@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -271,8 +271,18 @@ export async function adjustInventoryAllocation(input: {
   quantityDelta: number;
   reason: string;
   mediaAssetId: string;
+  idempotencyKey: string;
 }) {
   const prisma = getPrismaClient();
+  const requestHash = createHash("sha256")
+    .update(JSON.stringify({
+      poolId: input.poolId,
+      actorUserId: input.actorUserId,
+      quantityDelta: input.quantityDelta,
+      reason: input.reason,
+      mediaAssetId: input.mediaAssetId
+    }))
+    .digest("hex");
   return prisma.$transaction(async (tx) => {
     const initialPool = await tx.vybeInventoryPool.findUnique({
       where: { id: input.poolId },
@@ -294,6 +304,24 @@ export async function adjustInventoryAllocation(input: {
       where: { id: input.poolId },
       include: { offering: { include: { providerProfile: true } } }
     });
+    const existingAllocation = await tx.vybeInventoryAllocation.findUnique({
+      where: {
+        poolId_actorUserId_idempotencyKey: {
+          poolId: pool.id,
+          actorUserId: input.actorUserId,
+          idempotencyKey: input.idempotencyKey
+        }
+      }
+    });
+    if (existingAllocation) {
+      if (existingAllocation.requestHash !== requestHash) {
+        fail("IDEMPOTENCY_KEY_REUSED", "This idempotency key was already used for a different allocation adjustment");
+      }
+      return {
+        ...pool,
+        allocatedQuantity: existingAllocation.resultingAllocatedQuantity ?? pool.allocatedQuantity
+      };
+    }
     const now = new Date();
     await expirePoolHolds(tx, pool.id, now);
     const active = await tx.vybeInventoryHold.aggregate({
@@ -318,7 +346,10 @@ export async function adjustInventoryAllocation(input: {
         poolId: pool.id,
         actorUserId: input.actorUserId,
         quantityDelta: input.quantityDelta,
-        reason: input.reason
+        reason: input.reason,
+        idempotencyKey: input.idempotencyKey,
+        requestHash,
+        resultingAllocatedQuantity: nextAllocation
       }
     });
     await createVybeInventoryEvidence(tx, {
@@ -338,7 +369,7 @@ export async function adjustInventoryAllocation(input: {
       resourceId: pool.id,
       aggregateType: "vybe_inventory_pool",
       eventType: "vybe.inventory.allocation_adjusted.v1",
-      key: `vybe.inventory.pool:${pool.id}:allocation:${randomUUID()}`,
+      key: `vybe.inventory.allocation:${allocation.id}:adjusted`,
       payload: {
         quantityDelta: input.quantityDelta,
         allocatedQuantity: nextAllocation,
@@ -360,7 +391,7 @@ export async function getInventoryAvailability(offeringId: string) {
       return {
         offeringId,
         category: offering.category,
-        availableQuantity: 0,
+        available: false,
         inventoryEnabled: false
       };
     }
@@ -372,15 +403,11 @@ export async function getInventoryAvailability(offeringId: string) {
     return {
       offeringId,
       category: offering.category,
-      allocatedQuantity: pool.allocatedQuantity,
-      heldQuantity: active._sum.quantity ?? 0,
-      committedQuantity: pool.committedQuantity,
-      availableQuantity: Math.max(
-        0,
+      available:
         pool.allocatedQuantity -
           pool.committedQuantity -
-          (active._sum.quantity ?? 0)
-      ),
+          (active._sum.quantity ?? 0) >
+        0,
       inventoryEnabled: true
     };
   });
