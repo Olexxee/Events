@@ -259,7 +259,8 @@ describe.skipIf(!enabled)(
           actorUserId: ownerId,
           quantityDelta: 2,
           reason: "Adjustment with invalid evidence purpose",
-          mediaAssetId
+          mediaAssetId,
+          idempotencyKey: `inventory-adjust-0-${crypto.randomUUID()}`
         })
       ).rejects.toMatchObject({
         code: "VYBE_INVENTORY_EVIDENCE_ASSET_INVALID"
@@ -274,6 +275,42 @@ describe.skipIf(!enabled)(
           where: { poolId: pool.id }
         })
       ).toBe(1);
+    });
+
+    it("replays allocation adjustments idempotently and rejects changed payloads", async () => {
+      const pool = await createInventoryPool({
+        organizationId,
+        offeringId,
+        actorUserId: ownerId,
+        allocatedQuantity: 5,
+        reason: "Initial allocation for adjustment retry test",
+        mediaAssetId: await createInventoryEvidenceAsset()
+      });
+      const input = {
+        poolId: pool.id,
+        actorUserId: ownerId,
+        quantityDelta: 2,
+        reason: "Add stock with a retry-safe adjustment",
+        mediaAssetId: await createInventoryEvidenceAsset(),
+        idempotencyKey: `allocation-retry-${crypto.randomUUID()}`
+      };
+      const first = await adjustInventoryAllocation(input);
+      const retry = await adjustInventoryAllocation(input);
+      expect(first.allocatedQuantity).toBe(7);
+      expect(retry.allocatedQuantity).toBe(7);
+      expect(
+        await prisma.vybeInventoryAllocation.count({
+          where: { poolId: pool.id }
+        })
+      ).toBe(2);
+      await expect(
+        adjustInventoryAllocation({ ...input, quantityDelta: 3 })
+      ).rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_REUSED" });
+      expect(
+        await prisma.vybeInventoryPool.findUniqueOrThrow({
+          where: { id: pool.id }
+        })
+      ).toMatchObject({ allocatedQuantity: 7 });
     });
 
     it("prevents concurrent holds from overselling inventory", async () => {
@@ -303,7 +340,16 @@ describe.skipIf(!enabled)(
         results.filter((result) => result.status === "fulfilled")
       ).toHaveLength(1);
       const availability = await getInventoryAvailability(offeringId);
-      expect(availability.availableQuantity).toBe(0);
+      expect(availability).toMatchObject({
+        offeringId,
+        category: "DRINKS",
+        available: false,
+        inventoryEnabled: true
+      });
+      expect(availability).not.toHaveProperty("allocatedQuantity");
+      expect(availability).not.toHaveProperty("heldQuantity");
+      expect(availability).not.toHaveProperty("committedQuantity");
+      expect(availability).not.toHaveProperty("availableQuantity");
     });
 
     it("reuses idempotent holds and rejects changed payloads", async () => {
@@ -403,7 +449,8 @@ describe.skipIf(!enabled)(
           actorUserId: ownerId,
           quantityDelta: -1,
           reason: "Attempted reduction below protected stock",
-          mediaAssetId: await createInventoryEvidenceAsset()
+          mediaAssetId: await createInventoryEvidenceAsset(),
+          idempotencyKey: `inventory-adjust-1-${crypto.randomUUID()}`
         })
       ).rejects.toMatchObject({
         code: "VYBE_ALLOCATION_BELOW_COMMITMENTS"
@@ -1266,7 +1313,8 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         quantityDelta: 2,
         reason: "Provider read contract adjustment",
-        mediaAssetId: await createInventoryEvidenceAsset()
+        mediaAssetId: await createInventoryEvidenceAsset(),
+        idempotencyKey: `inventory-adjustment-2-${crypto.randomUUID()}`
       });
       await createInventoryHold({
         offeringId,
@@ -1489,7 +1537,8 @@ describe.skipIf(!enabled)(
               uploadedAt: new Date()
             }
           })
-        ).id
+        ).id,
+        idempotencyKey: `inventory-adjustment-3-${crypto.randomUUID()}`
       });
       expect(updated.allocatedQuantity).toBe(9);
 

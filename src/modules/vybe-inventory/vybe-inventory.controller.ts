@@ -57,6 +57,7 @@ export const adjustVybeInventoryAllocationController: RequestHandler = async (
         quantityDelta: number;
         reason: string;
         mediaAssetId: string;
+        idempotencyKey: string;
       };
     }>(res).body;
     const pool = await adjustVybeInventoryAllocation({
