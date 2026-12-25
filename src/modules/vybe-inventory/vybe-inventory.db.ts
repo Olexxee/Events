@@ -325,7 +325,8 @@ export async function adjustInventoryAllocation(input: {
       return {
         ...pool,
         allocatedQuantity:
-          existingAllocation.resultingAllocatedQuantity ?? pool.allocatedQuantity
+          existingAllocation.resultingAllocatedQuantity ??
+          pool.allocatedQuantity
       };
     }
     const now = new Date();
