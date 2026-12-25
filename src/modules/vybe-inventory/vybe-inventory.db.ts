@@ -275,13 +275,15 @@ export async function adjustInventoryAllocation(input: {
 }) {
   const prisma = getPrismaClient();
   const requestHash = createHash("sha256")
-    .update(JSON.stringify({
-      poolId: input.poolId,
-      actorUserId: input.actorUserId,
-      quantityDelta: input.quantityDelta,
-      reason: input.reason,
-      mediaAssetId: input.mediaAssetId
-    }))
+    .update(
+      JSON.stringify({
+        poolId: input.poolId,
+        actorUserId: input.actorUserId,
+        quantityDelta: input.quantityDelta,
+        reason: input.reason,
+        mediaAssetId: input.mediaAssetId
+      })
+    )
     .digest("hex");
   return prisma.$transaction(async (tx) => {
     const initialPool = await tx.vybeInventoryPool.findUnique({
@@ -315,11 +317,15 @@ export async function adjustInventoryAllocation(input: {
     });
     if (existingAllocation) {
       if (existingAllocation.requestHash !== requestHash) {
-        fail("IDEMPOTENCY_KEY_REUSED", "This idempotency key was already used for a different allocation adjustment");
+        fail(
+          "IDEMPOTENCY_KEY_REUSED",
+          "This idempotency key was already used for a different allocation adjustment"
+        );
       }
       return {
         ...pool,
-        allocatedQuantity: existingAllocation.resultingAllocatedQuantity ?? pool.allocatedQuantity
+        allocatedQuantity:
+          existingAllocation.resultingAllocatedQuantity ?? pool.allocatedQuantity
       };
     }
     const now = new Date();
