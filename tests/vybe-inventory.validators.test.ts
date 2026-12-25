@@ -69,7 +69,8 @@ describe("Vybe quantity allocation evidence request contracts", () => {
         body: {
           quantityDelta: -1,
           reason: "Adjustment backed by updated supplier record",
-          mediaAssetId
+          mediaAssetId,
+          idempotencyKey: "allocation-adjustment-test-key"
         }
       }).success
     ).toBe(true);
