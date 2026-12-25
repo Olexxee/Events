@@ -1746,15 +1746,19 @@ model VybeInventoryPool {
 }
 
 model VybeInventoryAllocation {
-  id                String            @id @default(uuid()) @db.Uuid
-  poolId            String            @map("pool_id") @db.Uuid
-  actorUserId       String            @map("actor_user_id") @db.Uuid
-  quantityDelta     Int               @map("quantity_delta")
-  reason            String            @db.VarChar(1000)
-  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  pool              VybeInventoryPool @relation(fields: [poolId], references: [id], onDelete: Restrict)
-  actor             User              @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  id                        String            @id @default(uuid()) @db.Uuid
+  poolId                    String            @map("pool_id") @db.Uuid
+  actorUserId               String            @map("actor_user_id") @db.Uuid
+  quantityDelta             Int               @map("quantity_delta")
+  reason                    String            @db.VarChar(1000)
+  idempotencyKey            String?           @map("idempotency_key") @db.VarChar(128)
+  requestHash               String?           @map("request_hash") @db.Char(64)
+  resultingAllocatedQuantity Int?             @map("resulting_allocated_quantity")
+  createdAt                 DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  pool                      VybeInventoryPool @relation(fields: [poolId], references: [id], onDelete: Restrict)
+  actor                     User              @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
 
+  @@unique([poolId, actorUserId, idempotencyKey], map: "vybe_inventory_allocations_pool_actor_idempotency_key")
   @@index([poolId, createdAt])
   @@index([actorUserId, createdAt])
   @@map("vybe_inventory_allocations")
