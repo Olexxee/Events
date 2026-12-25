@@ -297,7 +297,8 @@ describe.skipIf(!enabled)(
       await expect(adjustInventoryAllocation({ ...input, quantityDelta: 3 }))
         .rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_REUSED" });
       expect(await prisma.vybeInventoryPool.findUniqueOrThrow({ where: { id: pool.id } }))
-        .toMatchObject({ allocatedQuantity: 7 });
+        .toMatchObject({ allocatedQuantity: 7 });,
+      idempotencyKey: `inventory-adjustment-1-${crypto.randomUUID()}`
     });
 
     it("prevents concurrent holds from overselling inventory", async () => {
@@ -1295,7 +1296,8 @@ describe.skipIf(!enabled)(
         actorUserId: ownerId,
         quantityDelta: 2,
         reason: "Provider read contract adjustment",
-        mediaAssetId: await createInventoryEvidenceAsset()
+        mediaAssetId: await createInventoryEvidenceAsset(),
+        idempotencyKey: `inventory-adjustment-2-${crypto.randomUUID()}`
       });
       await createInventoryHold({
         offeringId,
@@ -1338,7 +1340,6 @@ describe.skipIf(!enabled)(
           actorUserId: ownerId,
           cursor: crypto.randomUUID(),
           limit: 10
-          idempotencyKey: `inventory-adjust-2-${crypto.randomUUID()}`,
         })
       ).rejects.toMatchObject({ code: "INVALID_CURSOR" });
 
@@ -1517,7 +1518,8 @@ describe.skipIf(!enabled)(
               bytes: 1024,
               expiresAt: new Date(Date.now() + 60 * 60 * 1000),
               uploadedAt: new Date()
-            }
+            },
+            idempotencyKey: `inventory-adjustment-3-${crypto.randomUUID()}`
           })
         ).id
       });
@@ -1544,7 +1546,6 @@ describe.skipIf(!enabled)(
           providerProfileId: profile.id,
           actorUserId: unauthorizedUser.id,
           limit: 10
-          idempotencyKey: `inventory-adjust-3-${crypto.randomUUID()}`,
         })
       ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
 
