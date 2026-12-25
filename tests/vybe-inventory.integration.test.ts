@@ -259,8 +259,8 @@ describe.skipIf(!enabled)(
           actorUserId: ownerId,
           quantityDelta: 2,
           reason: "Adjustment with invalid evidence purpose",
-          mediaAssetId
-          idempotencyKey: `inventory-adjust-0-${crypto.randomUUID()}`,
+          mediaAssetId,
+          idempotencyKey: `inventory-adjust-0-${crypto.randomUUID()}`
         })
       ).rejects.toMatchObject({
         code: "VYBE_INVENTORY_EVIDENCE_ASSET_INVALID"
@@ -297,8 +297,7 @@ describe.skipIf(!enabled)(
       await expect(adjustInventoryAllocation({ ...input, quantityDelta: 3 }))
         .rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_REUSED" });
       expect(await prisma.vybeInventoryPool.findUniqueOrThrow({ where: { id: pool.id } }))
-        .toMatchObject({ allocatedQuantity: 7 });,
-      idempotencyKey: `inventory-adjustment-1-${crypto.randomUUID()}`
+        .toMatchObject({ allocatedQuantity: 7 });
     });
 
     it("prevents concurrent holds from overselling inventory", async () => {
@@ -432,8 +431,8 @@ describe.skipIf(!enabled)(
           actorUserId: ownerId,
           quantityDelta: -1,
           reason: "Attempted reduction below protected stock",
-          mediaAssetId: await createInventoryEvidenceAsset()
-          idempotencyKey: `inventory-adjust-1-${crypto.randomUUID()}`,
+          mediaAssetId: await createInventoryEvidenceAsset(),
+          idempotencyKey: `inventory-adjust-1-${crypto.randomUUID()}`
         })
       ).rejects.toMatchObject({
         code: "VYBE_ALLOCATION_BELOW_COMMITMENTS"
@@ -1518,10 +1517,10 @@ describe.skipIf(!enabled)(
               bytes: 1024,
               expiresAt: new Date(Date.now() + 60 * 60 * 1000),
               uploadedAt: new Date()
-            },
-            idempotencyKey: `inventory-adjustment-3-${crypto.randomUUID()}`
+            }
           })
-        ).id
+        ).id,
+        idempotencyKey: `inventory-adjustment-3-${crypto.randomUUID()}`
       });
       expect(updated.allocatedQuantity).toBe(9);
 
