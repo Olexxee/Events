@@ -406,14 +406,14 @@ export async function getInventoryAvailability(offeringId: string) {
       where: { poolId: pool.id, status: "ACTIVE", expiresAt: { gt: now } },
       _sum: { quantity: true }
     });
+    const availableQuantity =
+      pool.allocatedQuantity -
+      pool.committedQuantity -
+      (active._sum.quantity ?? 0);
     return {
       offeringId,
       category: offering.category,
-      available:
-        pool.allocatedQuantity -
-          pool.committedQuantity -
-          (active._sum.quantity ?? 0) >
-        0,
+      available: availableQuantity > 0,
       inventoryEnabled: true
     };
   });
