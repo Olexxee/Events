@@ -1,7 +1,7 @@
-import type {
+import {
   Prisma,
-  VybeInventoryEvidencePurpose,
-  VybeInventoryEvidenceResourceType
+  type VybeInventoryEvidencePurpose,
+  type VybeInventoryEvidenceResourceType
 } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
