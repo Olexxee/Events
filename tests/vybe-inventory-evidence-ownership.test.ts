@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Prisma, VybeInventoryEvidenceResourceType } from "@prisma/client";
-import {
-  resolveVybeInventoryEvidenceProviderProfile
-} from "../src/modules/vybe-inventory/vybe-inventory-evidence-ownership.db.js";
+import { resolveVybeInventoryEvidenceProviderProfile } from "../src/modules/vybe-inventory/vybe-inventory-evidence-ownership.db.js";
 
 const RESOURCE_TYPES = [
   "INVENTORY_ALLOCATION",
@@ -21,9 +19,9 @@ const PROVIDER_PROFILE_ID = "11111111-1111-4111-8111-111111111111";
 
 describe("Vybe inventory evidence resource ownership", () => {
   it("resolves every supported resource type", async () => {
-    const queryRaw = vi.fn().mockResolvedValue([
-      { providerProfileId: PROVIDER_PROFILE_ID }
-    ]);
+    const queryRaw = vi
+      .fn()
+      .mockResolvedValue([{ providerProfileId: PROVIDER_PROFILE_ID }]);
     const tx = { $queryRaw: queryRaw } as unknown as Prisma.TransactionClient;
 
     for (const resourceType of RESOURCE_TYPES) {
@@ -56,10 +54,12 @@ describe("Vybe inventory evidence resource ownership", () => {
 
   it("rejects ambiguous ownership results", async () => {
     const tx = {
-      $queryRaw: vi.fn().mockResolvedValue([
-        { providerProfileId: PROVIDER_PROFILE_ID },
-        { providerProfileId: "33333333-3333-4333-8333-333333333333" }
-      ])
+      $queryRaw: vi
+        .fn()
+        .mockResolvedValue([
+          { providerProfileId: PROVIDER_PROFILE_ID },
+          { providerProfileId: "33333333-3333-4333-8333-333333333333" }
+        ])
     } as unknown as Prisma.TransactionClient;
 
     await expect(
