@@ -1,4 +1,4 @@
-import type { Prisma, VybeInventoryEvidenceResourceType } from "@prisma/client";
+import { Prisma, type VybeInventoryEvidenceResourceType } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 
 type ResourceOwnerRow = { providerProfileId: string };
