@@ -21,9 +21,9 @@ const PROVIDER_PROFILE_ID = "11111111-1111-4111-8111-111111111111";
 
 describe("Vybe inventory evidence resource ownership", () => {
   it("resolves every supported resource type", async () => {
-    const queryRaw = vi
-      .fn()
-      .mockResolvedValue([{ providerProfileId: PROVIDER_PROFILE_ID }]);
+    const queryRaw = vi.fn().mockResolvedValue([
+      { providerProfileId: PROVIDER_PROFILE_ID }
+    ]);
     const tx = { $queryRaw: queryRaw } as unknown as Prisma.TransactionClient;
 
     for (const resourceType of RESOURCE_TYPES) {
