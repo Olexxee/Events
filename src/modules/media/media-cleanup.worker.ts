@@ -89,12 +89,43 @@ async function processCleanupMessage(
       return "skipped";
     }
 
-    if (asset.status === "PENDING_UPLOAD" && asset.expiresAt > new Date()) {
-      await prisma.outboxMessage.update({
-        where: { id: message.id },
-        data: { availableAt: asset.expiresAt, lastError: null }
+    if (asset.status === "PENDING_UPLOAD") {
+      if (asset.expiresAt > new Date()) {
+        await prisma.outboxMessage.update({
+          where: { id: message.id },
+          data: { availableAt: asset.expiresAt, lastError: null }
+        });
+        return "skipped";
+      }
+
+      const expired = await prisma.mediaAsset.updateMany({
+        where: {
+          id: asset.id,
+          status: "PENDING_UPLOAD",
+          expiresAt: { lte: new Date() }
+        },
+        data: { status: "EXPIRED" }
       });
-      return "skipped";
+      if (expired.count !== 1) {
+        const current = await prisma.mediaAsset.findUnique({
+          where: { id: asset.id },
+          select: { status: true }
+        });
+        if (!current || current.status === "ACTIVE") {
+          await prisma.outboxMessage.update({
+            where: { id: message.id },
+            data: { processedAt: new Date(), lastError: null }
+          });
+          return "skipped";
+        }
+        if (current.status === "PENDING_UPLOAD") {
+          await prisma.outboxMessage.update({
+            where: { id: message.id },
+            data: { availableAt: new Date(Date.now() + 60_000) }
+          });
+          return "skipped";
+        }
+      }
     }
 
     const resourceType: CloudinaryResourceType =
