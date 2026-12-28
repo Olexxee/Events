@@ -252,8 +252,8 @@ describe.skipIf(!enabled)("Vybe inventory evidence ledger", () => {
           organizationId,
           actorUserId: ownerUserId,
           resourceType: "INVENTORY_ALLOCATION",
-          resourceId: crypto.randomUUID(),
-          evidencePurpose: "STOCK_MOVEMENT",
+          resourceId,
+          evidencePurpose: "INVENTORY_ALLOCATION",
           mediaAssetId: firstAsset.id
         })
       )
