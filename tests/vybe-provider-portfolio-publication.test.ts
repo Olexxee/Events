@@ -7,6 +7,7 @@ const { prisma } = vi.hoisted(() => ({
     vybeProviderEntity: { findFirst: vi.fn() },
     vybeProviderPortfolioMedia: {
       findFirst: vi.fn(),
+      update: vi.fn(),
       updateMany: vi.fn(),
       findUniqueOrThrow: vi.fn()
     },
@@ -19,7 +20,10 @@ vi.mock("../src/infrastructure/database/prisma.js", () => ({
   getPrismaClient: () => prisma
 }));
 
-import { setMyProviderPortfolioPublication } from "../src/modules/vybe-provider/vybe-provider-portfolio.db.js";
+import {
+  setMyProviderPortfolioPublication,
+  withdrawMyProviderPortfolioMedia
+} from "../src/modules/vybe-provider/vybe-provider-portfolio.db.js";
 
 const ownerUserId = "00000000-0000-4000-8000-000000000001";
 const providerEntityId = "00000000-0000-4000-8000-000000000002";
@@ -70,6 +74,9 @@ describe("provider portfolio publication concurrency", () => {
     });
     prisma.vybeProviderPortfolioMedia.findUniqueOrThrow.mockResolvedValue(
       portfolioItem("PUBLISHED")
+    );
+    prisma.vybeProviderPortfolioMedia.update.mockResolvedValue(
+      portfolioItem("UNPUBLISHED_BY_PROVIDER")
     );
     prisma.auditLog.create.mockResolvedValue({});
   });
@@ -142,4 +149,55 @@ describe("provider portfolio publication concurrency", () => {
     );
     expect(prisma.auditLog.create).toHaveBeenCalledOnce();
   });
+  it("uses compare-and-set when withdrawing so a concurrent takedown or publication change wins", async () => {
+    prisma.vybeProviderPortfolioMedia.updateMany.mockResolvedValueOnce({
+      count: 0
+    });
+
+    await expect(
+      withdrawMyProviderPortfolioMedia({
+        providerEntityId,
+        portfolioMediaId,
+        actorUserId: ownerUserId
+      })
+    ).rejects.toMatchObject({
+      code: "PROVIDER_PORTFOLIO_WITHDRAWAL_CONFLICT"
+    });
+
+    expect(prisma.vybeProviderPortfolioMedia.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: portfolioMediaId,
+          moderationStatus: "APPROVED",
+          publicationStatus: "UNPUBLISHED"
+        },
+        data: expect.objectContaining({
+          moderationStatus: "WITHDRAWN",
+          publicationStatus: "UNPUBLISHED_BY_PROVIDER"
+        })
+      })
+    );
+    expect(prisma.auditLog.create).not.toHaveBeenCalled();
+  });
+
+  it("records withdrawal only after the expected state is atomically changed", async () => {
+    await withdrawMyProviderPortfolioMedia({
+      providerEntityId,
+      portfolioMediaId,
+      actorUserId: ownerUserId
+    });
+
+    expect(prisma.vybeProviderPortfolioMedia.updateMany).toHaveBeenCalledOnce();
+    expect(prisma.vybeProviderPortfolioMedia.findUniqueOrThrow).toHaveBeenCalledWith({
+      where: { id: portfolioMediaId }
+    });
+    expect(prisma.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: "vybe.provider_portfolio_media.withdrawn"
+        })
+      })
+    );
+  });
+
 });
