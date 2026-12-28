@@ -123,7 +123,7 @@ export async function createPendingMediaAsset(input: {
       userId: input.ownerUserId,
       allowedRoles: ["OWNER", "ADMIN"]
     });
-    return tx.mediaAsset.create({
+    const asset = await tx.mediaAsset.create({
       data: {
         id: input.id,
         organizationId: input.organizationId,
@@ -136,6 +136,17 @@ export async function createPendingMediaAsset(input: {
         expiresAt: input.expiresAt
       }
     });
+    await tx.outboxMessage.create({
+      data: {
+        aggregateType: "media_asset",
+        aggregateId: input.id,
+        eventType: "MediaAssetCleanupRequested",
+        deduplicationKey: `media-asset-cleanup:${input.id}`,
+        payload: { mediaAssetId: input.id },
+        availableAt: input.expiresAt
+      }
+    });
+    return asset;
   });
 }
 
@@ -204,6 +215,16 @@ export async function activateMediaAsset(input: {
     if (updated.count !== 1) {
       return tx.mediaAsset.findUnique({ where: { id: input.id } });
     }
+    await tx.outboxMessage.updateMany({
+      where: {
+        aggregateType: "media_asset",
+        aggregateId: input.id,
+        eventType: "MediaAssetCleanupRequested",
+        processedAt: null,
+        failedAt: null
+      },
+      data: { processedAt: new Date(), lastError: null }
+    });
     await tx.auditLog.create({
       data: {
         actorId: input.ownerUserId,
@@ -231,9 +252,25 @@ export async function expirePendingMediaAsset(id: string, ownerUserId: string) {
 }
 
 export async function rejectPendingMediaAsset(id: string, ownerUserId: string) {
-  return getPrismaClient().mediaAsset.updateMany({
-    where: { id, ownerUserId, status: "PENDING_UPLOAD" },
-    data: { status: "REJECTED" }
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.mediaAsset.updateMany({
+      where: { id, ownerUserId, status: "PENDING_UPLOAD" },
+      data: { status: "REJECTED" }
+    });
+    if (updated.count === 1) {
+      await tx.outboxMessage.updateMany({
+        where: {
+          aggregateType: "media_asset",
+          aggregateId: id,
+          eventType: "MediaAssetCleanupRequested",
+          processedAt: null,
+          failedAt: null
+        },
+        data: { availableAt: new Date() }
+      });
+    }
+    return updated;
   });
 }
 
@@ -257,14 +294,30 @@ export async function markMediaAssetScanInfected(
   id: string,
   ownerUserId: string
 ) {
-  return getPrismaClient().mediaAsset.updateMany({
-    where: {
-      id,
-      ownerUserId,
-      accessScope: "PRIVATE_EVIDENCE",
-      status: "PENDING_UPLOAD"
-    },
-    data: { scanStatus: "INFECTED", status: "REJECTED" }
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.mediaAsset.updateMany({
+      where: {
+        id,
+        ownerUserId,
+        accessScope: "PRIVATE_EVIDENCE",
+        status: "PENDING_UPLOAD"
+      },
+      data: { scanStatus: "INFECTED", status: "REJECTED" }
+    });
+    if (updated.count === 1) {
+      await tx.outboxMessage.updateMany({
+        where: {
+          aggregateType: "media_asset",
+          aggregateId: id,
+          eventType: "MediaAssetCleanupRequested",
+          processedAt: null,
+          failedAt: null
+        },
+        data: { availableAt: new Date() }
+      });
+    }
+    return updated;
   });
 }
 
@@ -283,7 +336,7 @@ export async function createPendingProviderPortfolioAsset(input: {
       principal: { subjectId: input.ownerUserId, subjectType: "user" },
       allowedStatuses: ["DRAFT", "SUBMITTED", "ACTIVE"]
     });
-    return tx.mediaAsset.create({
+    const asset = await tx.mediaAsset.create({
       data: {
         id: input.id,
         organizationId: null,
@@ -298,6 +351,17 @@ export async function createPendingProviderPortfolioAsset(input: {
         expiresAt: input.expiresAt
       }
     });
+    await tx.outboxMessage.create({
+      data: {
+        aggregateType: "media_asset",
+        aggregateId: input.id,
+        eventType: "MediaAssetCleanupRequested",
+        deduplicationKey: `media-asset-cleanup:${input.id}`,
+        payload: { mediaAssetId: input.id },
+        availableAt: input.expiresAt
+      }
+    });
+    return asset;
   });
 }
 
@@ -356,6 +420,17 @@ export async function activateProviderPortfolioMediaAsset(input: {
         409
       );
     }
+
+    await tx.outboxMessage.updateMany({
+      where: {
+        aggregateType: "media_asset",
+        aggregateId: input.id,
+        eventType: "MediaAssetCleanupRequested",
+        processedAt: null,
+        failedAt: null
+      },
+      data: { processedAt: new Date(), lastError: null }
+    });
 
     const portfolioMedia = await tx.vybeProviderPortfolioMedia.create({
       data: {
