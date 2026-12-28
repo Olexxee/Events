@@ -3,9 +3,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { getValidatedRequest } from "../../shared/middleware/validate-request.js";
 import { successResponse } from "../../shared/responses/success-response.js";
 import { streamPrivateMediaAsset } from "../media/media.service.js";
-import {
-  getProviderEntityEvidenceForReviewerDownload
-} from "./vybe-provider-entity-evidence.db.js";
+import { getProviderEntityEvidenceForReviewerDownload } from "./vybe-provider-entity-evidence.db.js";
 import {
   applyToBecomeVybeProvider,
   applyToBecomeVybeProviders,
@@ -420,11 +418,8 @@ export const listProviderEntityApplicationsController: RequestHandler = async (
   }
 };
 
-export const downloadVybeProviderEntityEvidenceForReviewerController: RequestHandler = async (
-  req,
-  res,
-  next
-) => {
+export const downloadVybeProviderEntityEvidenceForReviewerController: RequestHandler =
+  async (req, res, next) => {
   try {
     const auth = requireAuth(req);
     const params =
