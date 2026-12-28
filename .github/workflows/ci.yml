@@ -1,38 +1,53 @@
 name: CI
 
-concurrency:
-  group: events-api-ci-${{ github.ref }}
-  cancel-in-progress: true
-
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
-    branches: [main]
+    branches:
+      - main
+
+concurrency:
+  group: events-api-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   format:
     name: Format check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
+
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
-      - name: Verify Prettier version
-        run: node -e "const v = require('./node_modules/prettier/package.json').version; if (v !== '3.10.1') { console.error('Expected Prettier 3.10.1, received ' + v); process.exit(1); }"
-      - name: Check formatting
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify locked Prettier version
+        run: node -e "const version = require('./node_modules/prettier/package.json').version; if (version !== '3.10.1') { console.error('Expected Prettier 3.10.1, received ' + version); process.exit(1); }"
+
+      - name: Check repository formatting
         run: npm run format:check
 
   verify:
-    name: Tests, typecheck and build
+    name: Typecheck, lint, database, tests and build
     needs: format
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       DATABASE_URL: postgresql://events_test:events_test@localhost:5432/events_ci
       TEST_DATABASE_URL: postgresql://events_test:events_test@localhost:5432/events_ci
@@ -50,22 +65,40 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
+
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund --legacy-peer-deps --ignore-scripts
-      - run: npm rebuild esbuild @prisma/client prisma @prisma/engines
+        run: npm ci --no-audit --no-fund
+
       - name: Validate Prisma schema
         run: npm run prisma:validate
-      - run: npm run prisma:generate
-      - name: Apply migrations to PostgreSQL
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate
+
+      - name: Apply migrations to isolated PostgreSQL
         run: npm run prisma:migrate:deploy
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Run test suite
+        run: npm test
