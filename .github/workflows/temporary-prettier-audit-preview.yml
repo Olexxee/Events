@@ -1,0 +1,26 @@
+name: Temporary Prettier audit preview
+
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+
+permissions:
+  contents: read
+
+jobs:
+  prettier-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Format audit test with repository Prettier
+        run: npx prettier --write tests/vybe-provider-entity-application.integration.test.ts
+      - name: Print formatter diff
+        run: git diff -- tests/vybe-provider-entity-application.integration.test.ts
