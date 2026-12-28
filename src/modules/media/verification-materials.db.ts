@@ -70,7 +70,7 @@ export async function createPendingVerificationMaterialAsset(input: {
     });
     await assertActiveVerifiedAccount(tx, input.ownerUserId);
 
-    return tx.mediaAsset.create({
+    const asset = await tx.mediaAsset.create({
       data: {
         id: input.id,
         organizationId:
@@ -89,6 +89,17 @@ export async function createPendingVerificationMaterialAsset(input: {
         expiresAt: input.expiresAt
       }
     });
+    await tx.outboxMessage.create({
+      data: {
+        aggregateType: "media_asset",
+        aggregateId: input.id,
+        eventType: "MediaAssetCleanupRequested",
+        deduplicationKey: `media-asset-cleanup:${input.id}`,
+        payload: { mediaAssetId: input.id },
+        availableAt: input.expiresAt
+      }
+    });
+    return asset;
   });
 }
 
@@ -199,6 +210,16 @@ export async function activateVerificationMaterialAsset(input: {
     });
     if (updated.count !== 1) return null;
 
+    await tx.outboxMessage.updateMany({
+      where: {
+        aggregateType: "media_asset",
+        aggregateId: input.id,
+        eventType: "MediaAssetCleanupRequested",
+        processedAt: null,
+        failedAt: null
+      },
+      data: { processedAt: new Date(), lastError: null }
+    });
     await tx.auditLog.create({
       data: {
         actorId: input.ownerUserId,
