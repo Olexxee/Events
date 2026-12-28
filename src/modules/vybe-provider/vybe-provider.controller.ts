@@ -3,7 +3,10 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { getValidatedRequest } from "../../shared/middleware/validate-request.js";
 import { successResponse } from "../../shared/responses/success-response.js";
 import { streamPrivateMediaAsset } from "../media/media.service.js";
-import { getProviderEntityEvidenceForReviewerDownload } from "./vybe-provider-entity-evidence.db.js";
+import {
+  getProviderEntityEvidenceForReviewerDownload,
+  recordProviderEntityEvidenceAccessDenied
+} from "./vybe-provider-entity-evidence.db.js";
 import {
   applyToBecomeVybeProvider,
   applyToBecomeVybeProviders,
@@ -424,6 +427,19 @@ export const downloadVybeProviderEntityEvidenceForReviewerController: RequestHan
       const auth = requireAuth(req);
       const params =
         getValidatedRequest<ProviderEvidenceDownloadParams>(res).params;
+      if (!auth.permissions.includes("platform:vybe:providers:review")) {
+        await recordProviderEntityEvidenceAccessDenied({
+          applicationId: params.applicationId,
+          evidenceId: params.evidenceId,
+          actorUserId: auth.subjectId,
+          reason: "missing_review_permission"
+        });
+        throw new AppError(
+          "FORBIDDEN",
+          "You do not have permission to review provider Verification Materials",
+          403
+        );
+      }
       const asset = await getProviderEntityEvidenceForReviewerDownload({
         applicationId: params.applicationId,
         evidenceId: params.evidenceId,
