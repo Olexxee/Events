@@ -290,4 +290,57 @@ describe.skipIf(!enabled)("Vybe inventory evidence ledger", () => {
     expect(superseded.status).toBe("SUPERSEDED");
     expect(superseded.supersededAt).not.toBeNull();
   });
+
+  it("serializes concurrent evidence replacement for one resource", async () => {
+    const { organizationId, ownerUserId, resourceId } =
+      await createOrganizationFixture();
+    const firstAsset = await createPrivateAsset({ organizationId, ownerUserId });
+    const secondAsset = await createPrivateAsset({ organizationId, ownerUserId });
+
+    const created = await Promise.all([
+      prisma.$transaction((tx) =>
+        createVybeInventoryEvidence(tx, {
+          organizationId,
+          actorUserId: ownerUserId,
+          resourceType: "INVENTORY_ALLOCATION",
+          resourceId,
+          evidencePurpose: "INVENTORY_ALLOCATION",
+          mediaAssetId: firstAsset.id
+        })
+      ),
+      prisma.$transaction((tx) =>
+        createVybeInventoryEvidence(tx, {
+          organizationId,
+          actorUserId: ownerUserId,
+          resourceType: "INVENTORY_ALLOCATION",
+          resourceId,
+          evidencePurpose: "INVENTORY_ALLOCATION",
+          mediaAssetId: secondAsset.id
+        })
+      )
+    ]);
+
+    const current = await prisma.vybeInventoryEvidence.findMany({
+      where: {
+        organizationId,
+        resourceType: "INVENTORY_ALLOCATION",
+        resourceId,
+        evidencePurpose: "INVENTORY_ALLOCATION",
+        status: "ACTIVE"
+      }
+    });
+    const superseded = await prisma.vybeInventoryEvidence.findMany({
+      where: {
+        organizationId,
+        resourceType: "INVENTORY_ALLOCATION",
+        resourceId,
+        evidencePurpose: "INVENTORY_ALLOCATION",
+        status: "SUPERSEDED"
+      }
+    });
+
+    expect(created).toHaveLength(2);
+    expect(current).toHaveLength(1);
+    expect(superseded).toHaveLength(1);
+  });
 });
