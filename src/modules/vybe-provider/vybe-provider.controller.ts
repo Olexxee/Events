@@ -392,7 +392,7 @@ export const respondToProviderEntityApplicationController: RequestHandler =
           subjectType: auth.subjectType
         },
         message,
-        evidence
+        ...(evidence ? { evidence } : {})
       });
       return successResponse(res, { response }, 201);
     } catch (error) {
