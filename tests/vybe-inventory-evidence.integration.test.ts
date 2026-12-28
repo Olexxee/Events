@@ -294,8 +294,14 @@ describe.skipIf(!enabled)("Vybe inventory evidence ledger", () => {
   it("serializes concurrent evidence replacement for one resource", async () => {
     const { organizationId, ownerUserId, resourceId } =
       await createOrganizationFixture();
-    const firstAsset = await createPrivateAsset({ organizationId, ownerUserId });
-    const secondAsset = await createPrivateAsset({ organizationId, ownerUserId });
+    const firstAsset = await createPrivateAsset({
+      organizationId,
+      ownerUserId
+    });
+    const secondAsset = await createPrivateAsset({
+      organizationId,
+      ownerUserId
+    });
 
     const created = await Promise.all([
       prisma.$transaction((tx) =>
