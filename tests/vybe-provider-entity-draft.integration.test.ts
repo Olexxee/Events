@@ -43,6 +43,17 @@ describe.skipIf(!enabled)(
 
       expect(entity.status).toBe("DRAFT");
       expect(entity.individualOwnerUserId).toBe(owner.id);
+      expect(entity.profile?.id).toEqual(expect.any(String));
+      await expect(
+        prisma.vybeProviderProfile.findUnique({
+          where: { providerEntityId: entity.id },
+          select: { id: true, providerEntityId: true, organizationId: true }
+        })
+      ).resolves.toMatchObject({
+        id: entity.profile?.id,
+        providerEntityId: entity.id,
+        organizationId: null
+      });
 
       await expect(
         getMyProviderEntity({
