@@ -420,8 +420,11 @@ export const listProviderEntityApplicationsController: RequestHandler = async (
   }
 };
 
-export const downloadVybeProviderEntityEvidenceForReviewerController: RequestHandler =
-  async (req, res, next) => {
+export const downloadVybeProviderEntityEvidenceForReviewerController: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
   try {
     const auth = requireAuth(req);
     const params =
