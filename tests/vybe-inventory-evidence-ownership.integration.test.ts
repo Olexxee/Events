@@ -36,7 +36,7 @@ describe.skipIf(!enabled)(
               const profile = await tx.vybeProviderProfile.create({
                 data: { organizationId: organization.id }
               });
-    
+
               const inventoryOffering = await tx.vybeOffering.create({
                 data: {
                   providerProfileId: profile.id,
@@ -55,7 +55,7 @@ describe.skipIf(!enabled)(
                   reason: "Ownership join integration"
                 }
               });
-    
+
               const variant = await tx.vybeSellableVariant.create({
                 data: {
                   offeringId: inventoryOffering.id,
@@ -92,7 +92,7 @@ describe.skipIf(!enabled)(
                   reason: "Ownership join integration"
                 }
               });
-    
+
               const accommodationOffering = await tx.vybeOffering.create({
                 data: {
                   providerProfileId: profile.id,
@@ -157,7 +157,7 @@ describe.skipIf(!enabled)(
                     reason: "Ownership join integration"
                   }
                 });
-    
+
               const timeOffering = await tx.vybeOffering.create({
                 data: {
                   providerProfileId: profile.id,
@@ -201,7 +201,7 @@ describe.skipIf(!enabled)(
                   resourceGroupId: resourceGroup.id
                 }
               });
-    
+
               const resourceIds = [
                 ["INVENTORY_ALLOCATION", allocation.id],
                 ["STOCK_MOVEMENT", movement.id],
@@ -213,7 +213,7 @@ describe.skipIf(!enabled)(
                 ["TIME_SLOT_RESOURCE", resource.id],
                 ["TIME_SLOT_RESOURCE_GROUP_MEMBER", groupMember.id]
               ] as const;
-    
+
               for (const [resourceType, resourceId] of resourceIds) {
                 await expect(
                   resolveVybeInventoryEvidenceProviderProfile(tx, {
@@ -222,7 +222,7 @@ describe.skipIf(!enabled)(
                   })
                 ).resolves.toBe(profile.id);
               }
-    
+
               throw new Error("ROLLBACK_VYBE_OWNERSHIP_FIXTURES");
             })
           ).rejects.toThrow("ROLLBACK_VYBE_OWNERSHIP_FIXTURES");
