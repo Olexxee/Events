@@ -21,7 +21,7 @@ export async function getProviderEntityEvidenceForReviewerDownload(input: { appl
     const asset = !deniedReason && evidence?.mediaAssetId ? await tx.mediaAsset.findFirst({ where: { id: evidence.mediaAssetId, organizationId: null, providerEntityId: evidence.application.providerEntityId, ownerUserId: evidence.application.applicantUserId, purpose: "VYBE_PROVIDER_EVIDENCE", accessScope: "PRIVATE_EVIDENCE", status: "ACTIVE", scanStatus: "CLEAN", secureUrl: null, cloudinaryAssetId: { not: null }, uploadedAt: { not: null }, resourceType: { in: ["IMAGE", "DOCUMENT"] }, format: { in: ["jpg", "png", "pdf"] } }, select: { id: true, publicId: true, cloudinaryAssetId: true, uploadedAt: true, resourceType: true, format: true, bytes: true } }) : null;
     if (!deniedReason && (!asset?.cloudinaryAssetId || !asset.uploadedAt)) deniedReason = "verified_entity_material_missing";
     await tx.auditLog.create({ data: { actorId: input.actorUserId, actorType: "user", action: "vybe.provider_entity_evidence.download", resourceType: "vybe_provider_evidence", resourceId: input.evidenceId, outcome: deniedReason ? "denied" : "success", metadata: { applicationId: input.applicationId, accessMode: "REVIEWER", ...(deniedReason ? { reason: deniedReason } : {}) } } });
-    if (deniedReason || !asset?.format || !asset.cloudinaryAssetId || !asset.uploadedAt) return null;
+    if (deniedReason || !asset || !asset.format || !asset.cloudinaryAssetId || !asset.uploadedAt || (asset.resourceType !== "IMAGE" && asset.resourceType !== "DOCUMENT")) return null;
     return { id: asset.id, publicId: asset.publicId, cloudinaryAssetId: asset.cloudinaryAssetId, uploadedAt: asset.uploadedAt, resourceType: asset.resourceType, format: asset.format, bytes: asset.bytes };
   });
 }
