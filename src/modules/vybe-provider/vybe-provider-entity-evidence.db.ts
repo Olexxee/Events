@@ -186,3 +186,26 @@ export async function getProviderEntityEvidenceForReviewerDownload(input: {
     };
   });
 }
+
+export async function recordProviderEntityEvidenceAccessDenied(input: {
+  applicationId: string;
+  evidenceId: string;
+  actorUserId: string;
+  reason: string;
+}) {
+  await getPrismaClient().auditLog.create({
+    data: {
+      actorId: input.actorUserId,
+      actorType: "user",
+      action: "vybe.provider_entity_evidence.download",
+      resourceType: "vybe_provider_evidence",
+      resourceId: input.evidenceId,
+      outcome: "denied",
+      metadata: {
+        applicationId: input.applicationId,
+        accessMode: "REVIEWER",
+        reason: input.reason
+      }
+    }
+  });
+}
