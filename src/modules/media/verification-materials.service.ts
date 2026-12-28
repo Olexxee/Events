@@ -13,6 +13,7 @@ import {
 import { scanBufferWithClamAv } from "./malware-scanner.js";
 import { detectMediaFormat } from "./media.utils.js";
 import * as db from "./verification-materials.db.js";
+import { rejectAndScheduleMediaCleanup } from "./media-cleanup.db.js";
 
 const MAX_VERIFICATION_MATERIAL_BYTES = 10 * 1024 * 1024;
 const VERIFICATION_MATERIAL_FORMATS = new Set(["jpg", "png", "pdf"]);
@@ -143,16 +144,14 @@ export async function uploadVerificationMaterials(input: {
     }
     return asset;
   } catch (error) {
-    await destroyCloudinaryAsset(publicId, resourceType).catch(() => undefined);
-    if (error instanceof AppError && error.code === "MALWARE_DETECTED") {
-      await db
-        .markVerificationMaterialScanInfected(id, input.ownerUserId, purpose)
-        .catch(() => undefined);
-    } else {
-      await db
-        .rejectPendingVerificationMaterial(id, input.ownerUserId, purpose)
-        .catch(() => undefined);
-    }
+    await rejectAndScheduleMediaCleanup({
+      mediaAssetId: id,
+      ownerUserId: input.ownerUserId,
+      status: "REJECTED",
+      ...(error instanceof AppError && error.code === "MALWARE_DETECTED"
+        ? { scanStatus: "INFECTED" as const }
+        : {})
+    });
     throw error;
   }
 }
