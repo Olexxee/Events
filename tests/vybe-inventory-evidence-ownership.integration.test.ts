@@ -216,7 +216,7 @@ describe.skipIf(!enabled)("Vybe inventory evidence ownership joins", () => {
             data: {
               offeringId: timeOffering.id,
               offeringVersion: 1,
-              inventoryMode: "CAPACITY",
+              inventoryMode: "EXCLUSIVE",
               timezone: "Africa/Lagos",
               serviceStartsAt,
               serviceEndsAt,
