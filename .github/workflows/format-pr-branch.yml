@@ -1,0 +1,57 @@
+name: Format PR branch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: format-pr-branch-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  format:
+    name: Apply locked Prettier formatting
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out selected branch
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify locked Prettier version
+        run: node -e "const version = require('./node_modules/prettier/package.json').version; if (version !== '3.10.1') { console.error('Expected Prettier 3.10.1, received ' + version); process.exit(1); }"
+
+      - name: Format the same files checked by CI
+        run: >-
+          npx prettier --write
+          "src/**/*.{ts,js}"
+          "tests/**/*.{ts,js}"
+          "scripts/**/*.{js,mjs,cjs}"
+          "*.{js,mjs,cjs,ts,json}"
+          ".prettierrc.json"
+          ".github/**/*.{yml,yaml}"
+
+      - name: Commit formatting changes
+        run: |
+          if git diff --quiet; then
+            echo "No formatting changes required."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git commit -m "chore: apply locked Prettier formatting"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
