@@ -93,7 +93,6 @@ vybeProviderRouter.get(
   "/vybe/provider-entity-applications/:applicationId/evidence/:evidenceId/content",
   authenticateRequest,
   requireAuthenticated,
-  requirePermission("platform:vybe:providers:review"),
   privateEvidenceDownloadRateLimit,
   validateRequest(providerEvidenceDownloadSchema),
   downloadVybeProviderEntityEvidenceForReviewerController
