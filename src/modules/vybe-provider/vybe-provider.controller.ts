@@ -4,6 +4,10 @@ import { getValidatedRequest } from "../../shared/middleware/validate-request.js
 import { successResponse } from "../../shared/responses/success-response.js";
 import { streamPrivateMediaAsset } from "../media/media.service.js";
 import {
+  getProviderEntityEvidenceForReviewerDownload,
+  recordProviderEntityEvidenceAccessDenied
+} from "./vybe-provider-entity-evidence.db.js";
+import {
   applyToBecomeVybeProvider,
   applyToBecomeVybeProviders,
   applyToBecomeVybeProviderEntity,
@@ -377,8 +381,8 @@ export const respondToProviderEntityApplicationController: RequestHandler =
     try {
       const auth = requireAuth(req);
       const { id } = getValidatedRequest<ApplicationIdParams>(res).params;
-      const { message } = getValidatedRequest<{
-        body: { message: string };
+      const { message, evidence } = getValidatedRequest<{
+        body: { message: string; evidence?: ProviderEvidenceInput[] };
       }>(res).body;
       const response = await respondToVybeProviderEntityApplication({
         applicationId: id,
@@ -387,7 +391,8 @@ export const respondToProviderEntityApplicationController: RequestHandler =
           subjectId: auth.subjectId,
           subjectType: auth.subjectType
         },
-        message
+        message,
+        ...(evidence ? { evidence } : {})
       });
       return successResponse(res, { response }, 201);
     } catch (error) {
@@ -415,3 +420,40 @@ export const listProviderEntityApplicationsController: RequestHandler = async (
     return next(error);
   }
 };
+
+export const downloadVybeProviderEntityEvidenceForReviewerController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const params =
+        getValidatedRequest<ProviderEvidenceDownloadParams>(res).params;
+      if (!auth.permissions.includes("platform:vybe:providers:review")) {
+        await recordProviderEntityEvidenceAccessDenied({
+          applicationId: params.applicationId,
+          evidenceId: params.evidenceId,
+          actorUserId: auth.subjectId,
+          reason: "missing_review_permission"
+        });
+        throw new AppError(
+          "FORBIDDEN",
+          "You do not have permission to review provider Verification Materials",
+          403
+        );
+      }
+      const asset = await getProviderEntityEvidenceForReviewerDownload({
+        applicationId: params.applicationId,
+        evidenceId: params.evidenceId,
+        actorUserId: auth.subjectId
+      });
+      if (!asset) {
+        throw new AppError(
+          "VYBE_PROVIDER_EVIDENCE_NOT_FOUND",
+          "Provider Verification Materials were not found",
+          404
+        );
+      }
+      await streamPrivateMediaAsset(asset, res);
+    } catch (error) {
+      return next(error);
+    }
+  };

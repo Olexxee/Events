@@ -19,7 +19,8 @@ import {
   listProviderEntityApplicationsController,
   vybeProviderApplicationQueueController,
   downloadVybeProviderEvidenceForOrganizationController,
-  downloadVybeProviderEvidenceForReviewerController
+  downloadVybeProviderEvidenceForReviewerController,
+  downloadVybeProviderEntityEvidenceForReviewerController
 } from "./vybe-provider.controller.js";
 import {
   addVybeProviderEvidenceSchema,
@@ -86,6 +87,15 @@ vybeProviderRouter.patch(
   requirePermission("platform:vybe:providers:review"),
   validateRequest(reviewProviderEntityApplicationSchema),
   reviewProviderEntityApplicationController
+);
+
+vybeProviderRouter.get(
+  "/vybe/provider-entity-applications/:applicationId/evidence/:evidenceId/content",
+  authenticateRequest,
+  requireAuthenticated,
+  privateEvidenceDownloadRateLimit,
+  validateRequest(providerEvidenceDownloadSchema),
+  downloadVybeProviderEntityEvidenceForReviewerController
 );
 
 vybeProviderRouter.post(
