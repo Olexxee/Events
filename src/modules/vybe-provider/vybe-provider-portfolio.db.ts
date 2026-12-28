@@ -300,7 +300,6 @@ export async function moderateProviderPortfolioMedia(input: {
           409
         );
       }
-      moderationStatus = "APPROVED";
       publicationStatus = "TAKEN_DOWN";
     } else {
       if (item.moderationStatus !== "PENDING_REVIEW") {
