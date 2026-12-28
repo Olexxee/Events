@@ -301,7 +301,6 @@ describe.skipIf(!enabled)(
       const owner = await createUser();
       const reviewer = await createUser();
       const entity = await createEntity(owner.id);
-      const material = await createMaterial(owner.id, entity.id);
       const { applications } = await submit(owner.id, entity.id);
       const application = applications[0];
       if (!application) throw new Error("Expected an application");
@@ -350,6 +349,7 @@ describe.skipIf(!enabled)(
       const owner = await createUser();
       const reviewer = await createUser();
       const entity = await createEntity(owner.id);
+      const material = await createMaterial(owner.id, entity.id);
       const { applications } = await submit(owner.id, entity.id);
       const application = applications[0];
       if (!application) throw new Error("Expected an application");
