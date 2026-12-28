@@ -143,7 +143,8 @@ export const submitProviderEntityApplicationSchema = z.object({
           category: categorySchema,
           serviceDescription: z.string().trim().min(20).max(1500),
           supplyAuthorityStatement: z.string().trim().min(20).max(2000),
-          locations: z.array(locationSchema).min(1).max(10)
+          locations: z.array(locationSchema).min(1).max(10),
+          evidence: z.array(evidenceSchema).max(10).optional()
         })
       )
       .min(1)
@@ -170,7 +171,8 @@ export const reviewProviderEntityApplicationSchema = z.object({
     ]),
     reason: z.string().trim().min(10).max(1000),
     conditions: z.array(z.string().trim().min(2).max(500)).max(20).optional(),
-    expiresAt: z.string().datetime().optional()
+    expiresAt: z.string().datetime().optional(),
+    evidenceDecisions: z.array(z.object({ evidenceId: uuidSchema, status: z.enum(["ACCEPTED", "REJECTED"]), reason: z.string().trim().min(10).max(1000) })).max(10).optional()
   })
 });
 

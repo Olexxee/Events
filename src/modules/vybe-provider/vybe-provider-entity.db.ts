@@ -48,8 +48,10 @@ export async function createProviderEntityDraft(input: {
               businessRegistrationIdentifier:
                 input.businessRegistrationIdentifier ?? null,
               representativeUserId: input.principal.subjectId
-            })
-      }
+            }),
+        profile: { create: {} }
+      },
+      include: { profile: { select: { id: true } } }
     });
   } catch (error) {
     if (
@@ -78,6 +80,7 @@ export async function listMyProviderEntities(principal: Principal) {
         { representativeUserId: principal.subjectId }
       ]
     },
+    include: { profile: { select: { id: true } } },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }]
   });
 }
@@ -87,13 +90,10 @@ export async function getMyProviderEntity(input: {
   providerEntityId: string;
 }) {
   const prisma = getPrismaClient();
-  return prisma.$transaction((tx) =>
-    assertProviderEntityAuthority(tx, {
-      providerEntityId: input.providerEntityId,
-      principal: input.principal,
-      allowedStatuses: READABLE_STATUSES
-    })
-  );
+  return prisma.$transaction(async (tx) => {
+    const entity = await assertProviderEntityAuthority(tx, { providerEntityId: input.providerEntityId, principal: input.principal, allowedStatuses: READABLE_STATUSES });
+    return tx.vybeProviderEntity.findUniqueOrThrow({ where: { id: entity.id }, include: { profile: { select: { id: true } } } });
+  });
 }
 
 export async function updateMyProviderEntityDraft(input: {
