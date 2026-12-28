@@ -420,24 +420,24 @@ export const listProviderEntityApplicationsController: RequestHandler = async (
 
 export const downloadVybeProviderEntityEvidenceForReviewerController: RequestHandler =
   async (req, res, next) => {
-  try {
-    const auth = requireAuth(req);
-    const params =
-      getValidatedRequest<ProviderEvidenceDownloadParams>(res).params;
-    const asset = await getProviderEntityEvidenceForReviewerDownload({
-      applicationId: params.applicationId,
-      evidenceId: params.evidenceId,
-      actorUserId: auth.subjectId
-    });
-    if (!asset) {
-      throw new AppError(
-        "VYBE_PROVIDER_EVIDENCE_NOT_FOUND",
-        "Provider Verification Materials were not found",
-        404
-      );
+    try {
+      const auth = requireAuth(req);
+      const params =
+        getValidatedRequest<ProviderEvidenceDownloadParams>(res).params;
+      const asset = await getProviderEntityEvidenceForReviewerDownload({
+        applicationId: params.applicationId,
+        evidenceId: params.evidenceId,
+        actorUserId: auth.subjectId
+      });
+      if (!asset) {
+        throw new AppError(
+          "VYBE_PROVIDER_EVIDENCE_NOT_FOUND",
+          "Provider Verification Materials were not found",
+          404
+        );
+      }
+      await streamPrivateMediaAsset(asset, res);
+    } catch (error) {
+      return next(error);
     }
-    await streamPrivateMediaAsset(asset, res);
-  } catch (error) {
-    return next(error);
-  }
-};
+  };
