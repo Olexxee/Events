@@ -8,6 +8,7 @@ import { createLogger } from "./infrastructure/logging/logger.js";
 import { parseCorsOrigins } from "./shared/middleware/cors.js";
 import { closeEmailTransport } from "./shared/email/email.service.js";
 import { startOutboxWorker } from "./shared/outbox/outbox.worker.js";
+import { startMediaCleanupWorker } from "./modules/media/media-cleanup.worker.js";
 import { startVybeStockReservationExpiryWorker } from "./modules/vybe-inventory/vybe-reservations.worker.js";
 import { startCommerceReservationWorker } from "./modules/commerce/commerce.reservations.worker.js";
 import { startTicketHoldExpiryWorker } from "./modules/ticketing/ticketing.holds.worker.js";
@@ -29,6 +30,13 @@ const stopTicketHoldExpiryWorker = startTicketHoldExpiryWorker({ logger });
 
 const stopOutboxWorker = environment.OUTBOX_WORKER_ENABLED
   ? startOutboxWorker({
+      logger,
+      pollIntervalMs: environment.OUTBOX_POLL_INTERVAL_MS
+    })
+  : async () => {};
+
+const stopMediaCleanupWorker = environment.OUTBOX_WORKER_ENABLED
+  ? startMediaCleanupWorker({
       logger,
       pollIntervalMs: environment.OUTBOX_POLL_INTERVAL_MS
     })
@@ -69,6 +77,7 @@ async function shutdown(signal: string): Promise<void> {
 
   await stopTicketHoldExpiryReconciliationWorker();
   await stopCommerceReservationWorker();
+  await stopMediaCleanupWorker();
   await stopOutboxWorker();
   await stopTicketHoldExpiryWorker();
   await stopVybeStockReservationExpiryWorker();
