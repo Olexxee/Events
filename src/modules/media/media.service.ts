@@ -6,6 +6,7 @@ import { pipeline } from "node:stream/promises";
 import type { Express, Response } from "express";
 import { AppError } from "../../shared/errors/app-error.js";
 import * as db from "./media.db.js";
+import { rejectAndScheduleMediaCleanup } from "./media-cleanup.db.js";
 import {
   buildAuthenticatedDeliveryUrl,
   buildPrivateDownloadUrl,
@@ -144,10 +145,11 @@ export async function uploadMedia(input: {
     }
     return asset;
   } catch (error) {
-    await destroyCloudinaryAsset(publicId, resourceType).catch(() => undefined);
-    await db
-      .rejectPendingMediaAsset(id, input.ownerUserId)
-      .catch(() => undefined);
+    await rejectAndScheduleMediaCleanup({
+      mediaAssetId: id,
+      ownerUserId: input.ownerUserId,
+      status: "REJECTED"
+    });
     throw error;
   }
 }
@@ -260,16 +262,14 @@ export async function uploadPrivateEvidence(input: {
     }
     return asset;
   } catch (error) {
-    await destroyCloudinaryAsset(publicId, resourceType).catch(() => undefined);
-    if (error instanceof AppError && error.code === "MALWARE_DETECTED") {
-      await db
-        .markMediaAssetScanInfected(id, input.ownerUserId)
-        .catch(() => undefined);
-    } else {
-      await db
-        .rejectPendingMediaAsset(id, input.ownerUserId)
-        .catch(() => undefined);
-    }
+    await rejectAndScheduleMediaCleanup({
+      mediaAssetId: id,
+      ownerUserId: input.ownerUserId,
+      status: "REJECTED",
+      ...(error instanceof AppError && error.code === "MALWARE_DETECTED"
+        ? { scanStatus: "INFECTED" as const }
+        : {})
+    });
     throw error;
   }
 }
@@ -448,10 +448,11 @@ export async function uploadProviderPortfolioMedia(input: {
       rightsAttestationVersion: PROVIDER_PORTFOLIO_RIGHTS_ATTESTATION_VERSION
     });
   } catch (error) {
-    await destroyCloudinaryAsset(publicId, resourceType).catch(() => undefined);
-    await db
-      .rejectPendingMediaAsset(id, input.ownerUserId)
-      .catch(() => undefined);
+    await rejectAndScheduleMediaCleanup({
+      mediaAssetId: id,
+      ownerUserId: input.ownerUserId,
+      status: "REJECTED"
+    });
     throw error;
   }
 }
