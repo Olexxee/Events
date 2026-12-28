@@ -105,6 +105,25 @@ describe.skipIf(!enabled)("Vybe inventory evidence ownership joins", () => {
               timezone: "Africa/Lagos"
             }
           });
+          const capacityEvidenceId = crypto.randomUUID();
+          const capacityEvidenceAsset = await tx.mediaAsset.create({
+            data: {
+              id: capacityEvidenceId,
+              organizationId: organization.id,
+              ownerUserId: user.id,
+              resourceType: "DOCUMENT",
+              purpose: "VYBE_INVENTORY_EVIDENCE",
+              accessScope: "PRIVATE_EVIDENCE",
+              scanStatus: "CLEAN",
+              status: "ACTIVE",
+              publicId: `vybe-evidence/${capacityEvidenceId}`,
+              cloudinaryAssetId: `asset-${capacityEvidenceId}`,
+              format: "pdf",
+              bytes: 1024,
+              expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+              uploadedAt: new Date()
+            }
+          });
           const category = await tx.vybeAccommodationRoomCategory.create({
             data: {
               providerProfileId: profile.id,
@@ -112,7 +131,20 @@ describe.skipIf(!enabled)("Vybe inventory evidence ownership joins", () => {
               providerCategoryKey: crypto.randomUUID(),
               name: "Standard room",
               maxOccupancy: 2,
+              physicalUnitCount: 2,
               offeringId: accommodationOffering.id
+            }
+          });
+          await tx.vybeInventoryEvidence.create({
+            data: {
+              organizationId: organization.id,
+              providerProfileId: profile.id,
+              resourceType: "ACCOMMODATION_ROOM_CATEGORY",
+              resourceId: category.id,
+              evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY",
+              mediaAssetId: capacityEvidenceAsset.id,
+              status: "ACTIVE",
+              createdByUserId: user.id
             }
           });
           const stayDate = new Date("2030-01-15T00:00:00.000Z");
