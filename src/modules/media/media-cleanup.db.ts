@@ -1,5 +1,8 @@
 import type { MediaAssetStatus, MediaScanStatus, Prisma } from "@prisma/client";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
+import { createLogger } from "../../infrastructure/logging/logger.js";
+
+const logger = createLogger("error");
 
 const CLEANUP_EVENT = "MediaAssetCleanupRequested";
 
@@ -15,7 +18,8 @@ export async function rejectAndScheduleMediaCleanup(input: {
   scanStatus?: Extract<MediaScanStatus, "INFECTED">;
 }): Promise<void> {
   const prisma = getPrismaClient();
-  await prisma.$transaction(async (tx) => {
+  try {
+    await prisma.$transaction(async (tx) => {
     const changed = await tx.mediaAsset.updateMany({
       where: {
         id: input.mediaAssetId,
@@ -49,5 +53,10 @@ export async function rejectAndScheduleMediaCleanup(input: {
       update: {}
     });
     void changed;
-  });
+    });
+  } catch {
+    // The pending asset remains the recovery anchor; the expiry reconciler
+    // will enqueue cleanup when the database is available again.
+    logger.error({ mediaAssetId: input.mediaAssetId, errorCode: "MEDIA_CLEANUP_SCHEDULING_FAILED" }, "Media cleanup scheduling failed");
+  }
 }
