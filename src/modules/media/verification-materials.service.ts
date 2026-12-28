@@ -6,7 +6,6 @@ import type { Express, Response } from "express";
 import { AppError } from "../../shared/errors/app-error.js";
 import {
   buildPrivateDownloadUrl,
-  destroyCloudinaryAsset,
   getCloudinaryAsset,
   uploadCloudinaryBuffer
 } from "./media.cloudinary.js";
