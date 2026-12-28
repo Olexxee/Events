@@ -250,15 +250,19 @@ export async function rejectPendingVerificationMaterial(
     | "VYBE_PROVIDER_EVIDENCE"
     | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
 ) {
-  return getPrismaClient().mediaAsset.updateMany({
-    where: {
-      id,
-      ownerUserId,
-      purpose,
-      accessScope: "PRIVATE_EVIDENCE",
-      status: "PENDING_UPLOAD"
-    },
-    data: { status: "REJECTED" }
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.mediaAsset.updateMany({
+      where: { id, ownerUserId, purpose, accessScope: "PRIVATE_EVIDENCE", status: "PENDING_UPLOAD" },
+      data: { status: "REJECTED" }
+    });
+    if (updated.count === 1) {
+      await tx.outboxMessage.updateMany({
+        where: { aggregateType: "media_asset", aggregateId: id, eventType: "MediaAssetCleanupRequested", processedAt: null, failedAt: null },
+        data: { availableAt: new Date() }
+      });
+    }
+    return updated;
   });
 }
 
@@ -269,15 +273,19 @@ export async function markVerificationMaterialScanInfected(
     | "VYBE_PROVIDER_EVIDENCE"
     | "VYBE_INVENTORY_EVIDENCE" = "VYBE_PROVIDER_EVIDENCE"
 ) {
-  return getPrismaClient().mediaAsset.updateMany({
-    where: {
-      id,
-      ownerUserId,
-      purpose,
-      accessScope: "PRIVATE_EVIDENCE",
-      status: "PENDING_UPLOAD"
-    },
-    data: { scanStatus: "INFECTED", status: "REJECTED" }
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.mediaAsset.updateMany({
+      where: { id, ownerUserId, purpose, accessScope: "PRIVATE_EVIDENCE", status: "PENDING_UPLOAD" },
+      data: { scanStatus: "INFECTED", status: "REJECTED" }
+    });
+    if (updated.count === 1) {
+      await tx.outboxMessage.updateMany({
+        where: { aggregateType: "media_asset", aggregateId: id, eventType: "MediaAssetCleanupRequested", processedAt: null, failedAt: null },
+        data: { availableAt: new Date() }
+      });
+    }
+    return updated;
   });
 }
 
