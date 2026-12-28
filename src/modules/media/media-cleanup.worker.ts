@@ -69,6 +69,35 @@ async function processCleanupMessage(message: ClaimedCleanup, destroy: DestroyAs
   }
 }
 
+async function reconcileExpiredPendingAssets(batchSize = 100): Promise<number> {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const expired = await tx.$queryRaw<Array<{ id: string }>>`
+      WITH candidates AS (
+        SELECT id FROM media_assets
+        WHERE status = 'PENDING_UPLOAD' AND expires_at <= CURRENT_TIMESTAMP
+        ORDER BY expires_at ASC, id ASC
+        LIMIT ${batchSize}
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE media_assets AS asset SET status = 'EXPIRED', updated_at = CURRENT_TIMESTAMP
+      FROM candidates WHERE asset.id = candidates.id
+      RETURNING asset.id
+    `;
+    if (expired.length === 0) return 0;
+    await tx.outboxMessage.createMany({
+      data: expired.map(({ id }) => ({
+        aggregateType: 'MediaAsset',
+        aggregateId: id,
+        eventType: EVENT_TYPE,
+        deduplicationKey: `media-cleanup:${id}`,
+        payload: { mediaAssetId: id }
+      })),
+      skipDuplicates: true
+    });
+    return expired.length;
+  });
+}
 export async function processMediaCleanupBatch(options: { batchSize?: number; destroy?: DestroyAsset } = {}): Promise<{ claimed: number; deleted: number; skipped: number; retried: number; failed: number }> {
   const batchSize = Math.min(Math.max(options.batchSize ?? 10, 1), 100);
   const messages = await claimCleanupMessages(batchSize);
@@ -89,7 +118,10 @@ export function startMediaCleanupWorker(options: { logger?: ReturnType<typeof cr
   let activeRun: Promise<void> | undefined;
   const run = () => {
     if (activeRun) return activeRun;
-    activeRun = processMediaCleanupBatch().then((result) => {
+    activeRun = reconcileExpiredPendingAssets().then(async (reconciled) => {
+      if (reconciled > 0) logger.info({ reconciled }, 'Expired media uploads queued for cleanup');
+      return processMediaCleanupBatch();
+    }).then((result) => {
       if (result.claimed > 0) logger.info(result, "Media cleanup batch completed");
     }).catch(() => { logger.error({ errorCode: "MEDIA_CLEANUP_BATCH_FAILED" }, "Media cleanup batch failed"); }).finally(() => { activeRun = undefined; });
     return activeRun;
