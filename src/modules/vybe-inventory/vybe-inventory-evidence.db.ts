@@ -167,7 +167,7 @@ export async function createVybeInventoryEvidence(
     input.resourceId,
     input.evidencePurpose
   ].join(":");
-  await tx.$queryRaw(
+  await tx.$executeRaw(
     Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`
   );
 
