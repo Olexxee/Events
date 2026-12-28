@@ -34,9 +34,9 @@ export async function rejectAndScheduleMediaCleanup(input: {
 
     const asset = await tx.mediaAsset.findUnique({
       where: { id: input.mediaAssetId },
-      select: { id: true, publicId: true, resourceType: true, status: true }
+      select: { id: true, ownerUserId: true, status: true }
     });
-    if (!asset || asset.status === "ACTIVE") return;
+    if (!asset || asset.ownerUserId !== input.ownerUserId || !["REJECTED", "EXPIRED"].includes(asset.status)) return;
 
     // An update count of zero is acceptable when a previous attempt already
     // transitioned the row. The unique key makes scheduling idempotent.
