@@ -126,7 +126,10 @@ describe.skipIf(!enabled)(
       const evidence = await prisma.vybeProviderEvidence.findFirstOrThrow({
         where: { applicationId: application.id }
       });
-      expect(evidence).toMatchObject({ mediaAssetId: material.id, status: "PENDING" });
+      expect(evidence).toMatchObject({
+        mediaAssetId: material.id,
+        status: "PENDING"
+      });
       await expect(
         reviewProviderEntityApplication({
           applicationId: application.id,
@@ -158,7 +161,11 @@ describe.skipIf(!enabled)(
         evidenceId: evidence.id,
         actorUserId: reviewer.id
       });
-      expect(retrieved).toMatchObject({ id: material.id, resourceType: "DOCUMENT", format: "pdf" });
+      expect(retrieved).toMatchObject({
+        id: material.id,
+        resourceType: "DOCUMENT",
+        format: "pdf"
+      });
       await expect(
         getProviderEntityEvidenceForReviewerDownload({
           applicationId: application.id,

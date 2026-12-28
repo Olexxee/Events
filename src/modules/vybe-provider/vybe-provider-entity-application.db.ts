@@ -137,7 +137,9 @@ export async function submitProviderEntityApplications(input: {
             termsVersion: TERMS_VERSION,
             termsAcceptedAt: new Date(),
             locations: { create: item.locations },
-            ...(item.evidence?.length ? { evidence: { create: item.evidence } } : {})
+            ...(item.evidence?.length
+              ? { evidence: { create: item.evidence } }
+              : {})
           },
           include: {
             locations: true,
