@@ -5,7 +5,8 @@ import { successResponse } from "../../shared/responses/success-response.js";
 import { streamPrivateMediaAsset } from "../media/media.service.js";
 import {
   getProviderEntityEvidenceForReviewerDownload,
-  recordProviderEntityEvidenceAccessDenied
+  recordProviderEntityEvidenceAccessDenied,
+  recordProviderEntityEvidenceDownloadOutcome
 } from "./vybe-provider-entity-evidence.db.js";
 import {
   applyToBecomeVybeProvider,
@@ -452,7 +453,23 @@ export const downloadVybeProviderEntityEvidenceForReviewerController: RequestHan
           404
         );
       }
-      await streamPrivateMediaAsset(asset, res);
+      try {
+        await streamPrivateMediaAsset(asset, res);
+      } catch (error) {
+        await recordProviderEntityEvidenceDownloadOutcome({
+          applicationId: params.applicationId,
+          evidenceId: params.evidenceId,
+          actorUserId: auth.subjectId,
+          outcome: "failed"
+        });
+        throw error;
+      }
+      await recordProviderEntityEvidenceDownloadOutcome({
+        applicationId: params.applicationId,
+        evidenceId: params.evidenceId,
+        actorUserId: auth.subjectId,
+        outcome: "success"
+      });
     } catch (error) {
       return next(error);
     }
