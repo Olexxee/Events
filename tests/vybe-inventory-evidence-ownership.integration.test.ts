@@ -138,7 +138,6 @@ describe.skipIf(!enabled)("Vybe inventory evidence ownership joins", () => {
           await tx.vybeInventoryEvidence.create({
             data: {
               organizationId: organization.id,
-              providerProfileId: profile.id,
               resourceType: "ACCOMMODATION_ROOM_CATEGORY",
               resourceId: category.id,
               evidencePurpose: "ACCOMMODATION_ROOM_CAPACITY",
