@@ -40,6 +40,9 @@ jobs:
       - name: Verify locked Prettier version
         run: node -e "const version = require('./node_modules/prettier/package.json').version; if (version !== '3.10.1') { console.error('Expected Prettier 3.10.1, received ' + version); process.exit(1); }"
 
+      - name: Print canonical Prettier output for ownership integration test
+        run: npx prettier tests/vybe-inventory-evidence-ownership.integration.test.ts
+
       - name: Check repository formatting
         run: npm run format:check
 
