@@ -189,7 +189,8 @@ export const respondToProviderEntityApplicationSchema = z.object({
   params: z.object({ id: uuidSchema }),
   query: z.object({}),
   body: z.object({
-    message: z.string().trim().min(20).max(3000)
+    message: z.string().trim().min(20).max(3000),
+    evidence: z.array(evidenceSchema).max(10).optional()
   })
 });
 

@@ -486,6 +486,7 @@ export async function respondToProviderEntityApplication(input: {
   applicantUserId: string;
   principal: Pick<AuthPrincipal, "subjectId" | "subjectType">;
   message: string;
+  evidence?: ProviderEntityApplicationEvidenceInput[];
 }) {
   const message = input.message.trim();
   if (message.length < 20 || message.length > 3000) {
@@ -536,6 +537,32 @@ export async function respondToProviderEntityApplication(input: {
       allowedStatuses: ["SUBMITTED", "ACTIVE"]
     });
 
+    await assertProviderEntityApplicationEvidenceAssets(tx, {
+      providerEntityId: application.providerEntityId,
+      applicantUserId: input.applicantUserId,
+      evidence: input.evidence ?? []
+    });
+    for (const item of input.evidence ?? []) {
+      await tx.vybeProviderEvidence.updateMany({
+        where: {
+          applicationId: application.id,
+          evidenceType: item.evidenceType,
+          status: {
+            in: ["PENDING", "ACCEPTED", "REJECTED", "REUPLOAD_REQUIRED"]
+          }
+        },
+        data: { status: "SUPERSEDED" }
+      });
+    }
+    if (input.evidence?.length) {
+      await tx.vybeProviderEvidence.createMany({
+        data: input.evidence.map((item) => ({
+          applicationId: application.id,
+          ...item
+        }))
+      });
+    }
+
     const changed = await tx.vybeProviderApplication.updateMany({
       where: {
         id: application.id,
@@ -574,7 +601,10 @@ export async function respondToProviderEntityApplication(input: {
         action: "vybe.provider_entity_application.response_submitted",
         resourceType: "vybe_provider_application",
         resourceId: application.id,
-        metadata: { providerEntityId: application.providerEntityId }
+        metadata: {
+          providerEntityId: application.providerEntityId,
+          evidenceCount: input.evidence?.length ?? 0
+        }
       }
     });
     await enqueueOutboxMessage(tx, {
@@ -585,7 +615,8 @@ export async function respondToProviderEntityApplication(input: {
       payload: {
         applicationId: application.id,
         providerEntityId: application.providerEntityId,
-        responseId: response.id
+        responseId: response.id,
+        evidenceCount: input.evidence?.length ?? 0
       }
     });
     return response;

@@ -301,6 +301,7 @@ describe.skipIf(!enabled)(
       const owner = await createUser();
       const reviewer = await createUser();
       const entity = await createEntity(owner.id);
+      const material = await createMaterial(owner.id, entity.id);
       const { applications } = await submit(owner.id, entity.id);
       const application = applications[0];
       if (!application) throw new Error("Expected an application");
@@ -378,12 +379,25 @@ describe.skipIf(!enabled)(
         applicantUserId: owner.id,
         principal: { subjectId: owner.id, subjectType: "user" },
         message:
-          "We can serve up to 120 guests and provide dedicated event-day operations."
+          "We can serve up to 120 guests and provide dedicated event-day operations.",
+        evidence: [
+          {
+            evidenceType: "OPERATING_PERMIT",
+            requirementReason:
+              "This category requires an applicable operating permit for the stated jurisdiction.",
+            mediaAssetId: material.id
+          }
+        ]
       });
       expect(response).toMatchObject({
         applicationId: application.id,
         authorUserId: owner.id
       });
+      expect(
+        await prisma.vybeProviderEvidence.findMany({
+          where: { applicationId: application.id, status: "PENDING" }
+        })
+      ).toHaveLength(1);
       expect(
         await prisma.vybeProviderApplication.findUniqueOrThrow({
           where: { id: application.id },

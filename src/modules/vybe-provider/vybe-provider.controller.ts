@@ -380,8 +380,8 @@ export const respondToProviderEntityApplicationController: RequestHandler =
     try {
       const auth = requireAuth(req);
       const { id } = getValidatedRequest<ApplicationIdParams>(res).params;
-      const { message } = getValidatedRequest<{
-        body: { message: string };
+      const { message, evidence } = getValidatedRequest<{
+        body: { message: string; evidence?: ProviderEvidenceInput[] };
       }>(res).body;
       const response = await respondToVybeProviderEntityApplication({
         applicationId: id,
@@ -390,7 +390,8 @@ export const respondToProviderEntityApplicationController: RequestHandler =
           subjectId: auth.subjectId,
           subjectType: auth.subjectType
         },
-        message
+        message,
+        evidence
       });
       return successResponse(res, { response }, 201);
     } catch (error) {
