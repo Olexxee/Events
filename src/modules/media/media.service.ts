@@ -10,7 +10,6 @@ import { rejectAndScheduleMediaCleanup } from "./media-cleanup.db.js";
 import {
   buildAuthenticatedDeliveryUrl,
   buildPrivateDownloadUrl,
-  destroyCloudinaryAsset,
   getCloudinaryAsset,
   uploadCloudinaryBuffer,
   type CloudinaryResourceType
