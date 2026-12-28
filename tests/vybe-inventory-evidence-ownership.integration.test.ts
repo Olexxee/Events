@@ -4,19 +4,13 @@ import {
   disconnectDatabase,
   getPrismaClient
 } from "../src/infrastructure/database/prisma.js";
-import {
-  resolveVybeInventoryEvidenceProviderProfile
-} from "../src/modules/vybe-inventory/vybe-inventory-evidence-ownership.db.js";
+import { resolveVybeInventoryEvidenceProviderProfile } from "../src/modules/vybe-inventory/vybe-inventory-evidence-ownership.db.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const prisma = getPrismaClient();
 
-describe.skipIf(!enabled)(
-  "Vybe inventory evidence ownership joins",
-  () => {
-    it(
-      "resolves all nine resource types from real PostgreSQL relationships",
-      async () => {
+describe.skipIf(!enabled)("Vybe inventory evidence ownership joins", () => {
+  it("resolves all nine resource types from real PostgreSQL relationships", async () => {
         await connectDatabase();
         try {
           await expect(
@@ -229,7 +223,5 @@ describe.skipIf(!enabled)(
         } finally {
           await disconnectDatabase();
         }
-      }
-    );
-  }
-);
+  });
+});
