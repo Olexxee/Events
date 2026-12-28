@@ -10,7 +10,10 @@ import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { enqueueOutboxMessage } from "../../shared/outbox/outbox.repository.js";
 import { assertProviderEntityAuthority } from "./vybe-provider-entity.authorization.js";
-import { assertProviderEntityApplicationEvidenceAssets, type ProviderEntityApplicationEvidenceInput } from "./vybe-provider-entity-evidence.db.js";
+import {
+  assertProviderEntityApplicationEvidenceAssets,
+  type ProviderEntityApplicationEvidenceInput
+} from "./vybe-provider-entity-evidence.db.js";
 
 const TERMS_VERSION = "vybe-provider-v1";
 const OPEN_STATUSES: VybeProviderApplicationStatus[] = [
@@ -73,10 +76,22 @@ export async function submitProviderEntityApplications(input: {
       });
       const created = [];
 
-      const submittedAssetIds = input.categories.flatMap((item) => (item.evidence ?? []).map((entry) => entry.mediaAssetId));
-      if (new Set(submittedAssetIds).size !== submittedAssetIds.length) throw new AppError("VYBE_PROVIDER_EVIDENCE_ASSET_REUSED", "Each Verification Material can only be attached once", 409);
+      const submittedAssetIds = input.categories.flatMap((item) =>
+        (item.evidence ?? []).map((entry) => entry.mediaAssetId)
+      );
+      if (new Set(submittedAssetIds).size !== submittedAssetIds.length) {
+        throw new AppError(
+          "VYBE_PROVIDER_EVIDENCE_ASSET_REUSED",
+          "Each Verification Material can only be attached once",
+          409
+        );
+      }
       for (const item of input.categories) {
-        await assertProviderEntityApplicationEvidenceAssets(tx, { providerEntityId: entity.id, applicantUserId: input.applicantUserId, evidence: item.evidence ?? [] });
+        await assertProviderEntityApplicationEvidenceAssets(tx, {
+          providerEntityId: entity.id,
+          applicantUserId: input.applicantUserId,
+          evidence: item.evidence ?? []
+        });
         if (profile) {
           await tx.vybeProviderApproval.updateMany({
             where: {
@@ -218,7 +233,11 @@ export async function reviewProviderEntityApplication(input: {
   reason: string;
   conditions?: string[];
   expiresAt?: string;
-  evidenceDecisions?: { evidenceId: string; status: "ACCEPTED" | "REJECTED"; reason: string }[];
+  evidenceDecisions?: {
+    evidenceId: string;
+    status: "ACCEPTED" | "REJECTED";
+    reason: string;
+  }[];
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
@@ -278,8 +297,26 @@ export async function reviewProviderEntityApplication(input: {
       );
     }
     for (const decision of input.evidenceDecisions ?? []) {
-      const changedEvidence = await tx.vybeProviderEvidence.updateMany({ where: { id: decision.evidenceId, applicationId: application.id, status: "PENDING" }, data: { status: decision.status, reviewedByUserId: input.reviewerUserId, reviewedAt: new Date(), reviewReason: decision.reason } });
-      if (changedEvidence.count !== 1) throw new AppError("VYBE_PROVIDER_EVIDENCE_NOT_REVIEWABLE", "One or more Verification Materials are missing, already reviewed, or do not belong to this application", 409);
+      const changedEvidence = await tx.vybeProviderEvidence.updateMany({
+        where: {
+          id: decision.evidenceId,
+          applicationId: application.id,
+          status: "PENDING"
+        },
+        data: {
+          status: decision.status,
+          reviewedByUserId: input.reviewerUserId,
+          reviewedAt: new Date(),
+          reviewReason: decision.reason
+        }
+      });
+      if (changedEvidence.count !== 1) {
+        throw new AppError(
+          "VYBE_PROVIDER_EVIDENCE_NOT_REVIEWABLE",
+          "One or more Verification Materials are missing, already reviewed, or do not belong to this application",
+          409
+        );
+      }
     }
     if (
       input.decision === "APPROVED" &&
@@ -315,8 +352,20 @@ export async function reviewProviderEntityApplication(input: {
 
     let approvalId: string | undefined;
     if (input.decision === "APPROVED") {
-      const evidenceRows = await tx.vybeProviderEvidence.findMany({ where: { applicationId: application.id, status: { not: "SUPERSEDED" } }, select: { status: true } });
-      if (evidenceRows.some((item) => item.status !== "ACCEPTED")) throw new AppError("VYBE_PROVIDER_EVIDENCE_REVIEW_REQUIRED", "All submitted Verification Materials must be accepted before approval", 409);
+      const evidenceRows = await tx.vybeProviderEvidence.findMany({
+        where: {
+          applicationId: application.id,
+          status: { not: "SUPERSEDED" }
+        },
+        select: { status: true }
+      });
+      if (evidenceRows.some((item) => item.status !== "ACCEPTED")) {
+        throw new AppError(
+          "VYBE_PROVIDER_EVIDENCE_REVIEW_REQUIRED",
+          "All submitted Verification Materials must be accepted before approval",
+          409
+        );
+      }
       const profile = await tx.vybeProviderProfile.upsert({
         where: { providerEntityId: entity.id },
         create: { providerEntityId: entity.id },
@@ -556,7 +605,19 @@ export async function listProviderEntityApplications(input: {
       where: { providerEntityId: entity.id },
       include: {
         locations: true,
-        evidence: { select: { id: true, evidenceType: true, requirementReason: true, mediaAssetId: true, status: true, reviewedAt: true, reviewReason: true, createdAt: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+        evidence: {
+          select: {
+            id: true,
+            evidenceType: true,
+            requirementReason: true,
+            mediaAssetId: true,
+            status: true,
+            reviewedAt: true,
+            reviewReason: true,
+            createdAt: true
+          },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }]
+        },
         reviews: {
           select: {
             reviewerUserId: true,

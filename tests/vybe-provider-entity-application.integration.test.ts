@@ -57,9 +57,32 @@ describe.skipIf(!enabled)(
     }
 
     async function createMaterial(userId: string, entityId: string) {
-      await prisma.vybeProviderProfile.upsert({ where: { providerEntityId: entityId }, create: { providerEntityId: entityId }, update: {}, select: { id: true } });
+      await prisma.vybeProviderProfile.upsert({
+        where: { providerEntityId: entityId },
+        create: { providerEntityId: entityId },
+        update: {},
+        select: { id: true }
+      });
       const suffix = crypto.randomUUID();
-      return prisma.mediaAsset.create({ data: { providerEntityId: entityId, organizationId: null, ownerUserId: userId, resourceType: "DOCUMENT", purpose: "VYBE_PROVIDER_EVIDENCE", accessScope: "PRIVATE_EVIDENCE", scanStatus: "CLEAN", status: "ACTIVE", publicId: `provider-verification/${suffix}`, cloudinaryAssetId: `asset-${suffix}`, secureUrl: null, format: "pdf", bytes: 1024, expiresAt: new Date(Date.now() + 60 * 60 * 1000), uploadedAt: new Date() } });
+      return prisma.mediaAsset.create({
+        data: {
+          providerEntityId: entityId,
+          organizationId: null,
+          ownerUserId: userId,
+          resourceType: "DOCUMENT",
+          purpose: "VYBE_PROVIDER_EVIDENCE",
+          accessScope: "PRIVATE_EVIDENCE",
+          scanStatus: "CLEAN",
+          status: "ACTIVE",
+          publicId: `provider-verification/${suffix}`,
+          cloudinaryAssetId: `asset-${suffix}`,
+          secureUrl: null,
+          format: "pdf",
+          bytes: 1024,
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          uploadedAt: new Date()
+        }
+      });
     }
 
     async function submit(userId: string, entityId: string) {
@@ -82,19 +105,67 @@ describe.skipIf(!enabled)(
         providerEntityId: entity.id,
         applicantUserId: owner.id,
         principal: { subjectId: owner.id, subjectType: "user" },
-        categories: [{ ...category(), evidence: [{ evidenceType: "OPERATING_PERMIT", requirementReason: "This category requires an applicable operating permit for the stated jurisdiction.", mediaAssetId: material.id }] }],
+        categories: [
+          {
+            ...category(),
+            evidence: [
+              {
+                evidenceType: "OPERATING_PERMIT",
+                requirementReason:
+                  "This category requires an applicable operating permit for the stated jurisdiction.",
+                mediaAssetId: material.id
+              }
+            ]
+          }
+        ],
         supplyAuthorityAttested: true,
         termsAccepted: true
       });
       const application = submitted.applications[0];
       if (!application) throw new Error("Expected an application");
-      const evidence = await prisma.vybeProviderEvidence.findFirstOrThrow({ where: { applicationId: application.id } });
+      const evidence = await prisma.vybeProviderEvidence.findFirstOrThrow({
+        where: { applicationId: application.id }
+      });
       expect(evidence).toMatchObject({ mediaAssetId: material.id, status: "PENDING" });
-      await expect(reviewProviderEntityApplication({ applicationId: application.id, reviewerUserId: reviewer.id, decision: "APPROVED", reason: "Approval must wait until the submitted Verification Materials have been reviewed." })).rejects.toMatchObject({ code: "VYBE_PROVIDER_EVIDENCE_REVIEW_REQUIRED" });
-      await reviewProviderEntityApplication({ applicationId: application.id, reviewerUserId: reviewer.id, decision: "APPROVED", reason: "The category and its submitted Verification Materials meet the review requirements.", evidenceDecisions: [{ evidenceId: evidence.id, status: "ACCEPTED", reason: "The submitted permit is valid for the declared service category and jurisdiction." }] });
-      const retrieved = await getProviderEntityEvidenceForReviewerDownload({ applicationId: application.id, evidenceId: evidence.id, actorUserId: reviewer.id });
+      await expect(
+        reviewProviderEntityApplication({
+          applicationId: application.id,
+          reviewerUserId: reviewer.id,
+          decision: "APPROVED",
+          reason:
+            "Approval must wait until the submitted Verification Materials have been reviewed."
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_PROVIDER_EVIDENCE_REVIEW_REQUIRED"
+      });
+      await reviewProviderEntityApplication({
+        applicationId: application.id,
+        reviewerUserId: reviewer.id,
+        decision: "APPROVED",
+        reason:
+          "The category and its submitted Verification Materials meet the review requirements.",
+        evidenceDecisions: [
+          {
+            evidenceId: evidence.id,
+            status: "ACCEPTED",
+            reason:
+              "The submitted permit is valid for the declared service category and jurisdiction."
+          }
+        ]
+      });
+      const retrieved = await getProviderEntityEvidenceForReviewerDownload({
+        applicationId: application.id,
+        evidenceId: evidence.id,
+        actorUserId: reviewer.id
+      });
       expect(retrieved).toMatchObject({ id: material.id, resourceType: "DOCUMENT", format: "pdf" });
-      await expect(getProviderEntityEvidenceForReviewerDownload({ applicationId: application.id, evidenceId: evidence.id, actorUserId: owner.id })).resolves.toBeNull();
+      await expect(
+        getProviderEntityEvidenceForReviewerDownload({
+          applicationId: application.id,
+          evidenceId: evidence.id,
+          actorUserId: owner.id
+        })
+      ).resolves.toBeNull();
     });
 
     it("rejects a Verification Material owned by a different Provider Entity", async () => {
@@ -103,7 +174,30 @@ describe.skipIf(!enabled)(
       const entity = await createEntity(owner.id);
       const otherEntity = await createEntity(otherOwner.id);
       const material = await createMaterial(otherOwner.id, otherEntity.id);
-      await expect(submitProviderEntityApplications({ providerEntityId: entity.id, applicantUserId: owner.id, principal: { subjectId: owner.id, subjectType: "user" }, categories: [{ ...category(), evidence: [{ evidenceType: "OPERATING_PERMIT", requirementReason: "This category requires an applicable operating permit for the stated jurisdiction.", mediaAssetId: material.id }] }], supplyAuthorityAttested: true, termsAccepted: true })).rejects.toMatchObject({ code: "VYBE_PROVIDER_EVIDENCE_ASSET_INVALID" });
+      await expect(
+        submitProviderEntityApplications({
+          providerEntityId: entity.id,
+          applicantUserId: owner.id,
+          principal: { subjectId: owner.id, subjectType: "user" },
+          categories: [
+            {
+              ...category(),
+              evidence: [
+                {
+                  evidenceType: "OPERATING_PERMIT",
+                  requirementReason:
+                    "This category requires an applicable operating permit for the stated jurisdiction.",
+                  mediaAssetId: material.id
+                }
+              ]
+            }
+          ],
+          supplyAuthorityAttested: true,
+          termsAccepted: true
+        })
+      ).rejects.toMatchObject({
+        code: "VYBE_PROVIDER_EVIDENCE_ASSET_INVALID"
+      });
     });
 
     it("submits multiple categories under one entity and transitions DRAFT to SUBMITTED", async () => {

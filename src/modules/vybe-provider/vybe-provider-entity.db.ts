@@ -91,8 +91,15 @@ export async function getMyProviderEntity(input: {
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    const entity = await assertProviderEntityAuthority(tx, { providerEntityId: input.providerEntityId, principal: input.principal, allowedStatuses: READABLE_STATUSES });
-    return tx.vybeProviderEntity.findUniqueOrThrow({ where: { id: entity.id }, include: { profile: { select: { id: true } } } });
+    const entity = await assertProviderEntityAuthority(tx, {
+      providerEntityId: input.providerEntityId,
+      principal: input.principal,
+      allowedStatuses: READABLE_STATUSES
+    });
+    return tx.vybeProviderEntity.findUniqueOrThrow({
+      where: { id: entity.id },
+      include: { profile: { select: { id: true } } }
+    });
   });
 }
 
