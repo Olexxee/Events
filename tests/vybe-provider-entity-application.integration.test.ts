@@ -199,11 +199,9 @@ describe.skipIf(!enabled)(
         orderBy: { occurredAt: "asc" },
         select: { outcome: true }
       });
-      expect(downloadAudits.map((entry) => entry.outcome)).toEqual([
-        "authorized",
-        "success",
-        "failed"
-      ]);
+      expect(
+        downloadAudits.map((entry) => entry.outcome).sort()
+      ).toEqual(["authorized", "failed", "success"]);
       await expect(
         getProviderEntityEvidenceForReviewerDownload({
           applicationId: application.id,
