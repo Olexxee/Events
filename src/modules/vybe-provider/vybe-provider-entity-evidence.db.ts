@@ -144,10 +144,7 @@ export async function getProviderEntityEvidenceForReviewerDownload(input: {
           })
         : null;
 
-    if (
-      !deniedReason &&
-      (!asset?.cloudinaryAssetId || !asset.uploadedAt)
-    ) {
+    if (!deniedReason && (!asset?.cloudinaryAssetId || !asset.uploadedAt)) {
       deniedReason = "verified_entity_material_missing";
     }
 
