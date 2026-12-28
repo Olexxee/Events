@@ -1,12 +1,13 @@
-import type {
+import {
   Prisma,
-  VybeInventoryEvidencePurpose,
-  VybeInventoryEvidenceResourceType
+  type VybeInventoryEvidencePurpose,
+  type VybeInventoryEvidenceResourceType
 } from "@prisma/client";
 import { AppError } from "../../shared/errors/app-error.js";
 import { assertActiveVerifiedAccount } from "../identity/identity.contracts.js";
 import { assertPrivateEvidenceAssets } from "../media/media.db.js";
 import { assertVybeProviderProfileAuthority } from "../vybe-provider/vybe-provider-principal.authorization.js";
+import { resolveVybeInventoryEvidenceProviderProfile } from "./vybe-inventory-evidence-ownership.db.js";
 
 const ALLOWED_ENTITY_STATUSES = ["ACTIVE"] as const;
 
@@ -132,6 +133,43 @@ export async function createVybeInventoryEvidence(
       providerProfileId = authority.providerProfileId;
     }
   }
+
+  const ownerProfile = providerProfileId
+    ? { id: providerProfileId }
+    : await tx.vybeProviderProfile.findUnique({
+        where: { organizationId: organizationId! },
+        select: { id: true }
+      });
+  if (!ownerProfile) {
+    throw new AppError(
+      "VYBE_INVENTORY_EVIDENCE_OWNER_INVALID",
+      "The provider profile for this owner was not found",
+      422
+    );
+  }
+
+  const resourceProviderProfileId =
+    await resolveVybeInventoryEvidenceProviderProfile(tx, {
+      resourceType: input.resourceType,
+      resourceId: input.resourceId
+    });
+  if (resourceProviderProfileId !== ownerProfile.id) {
+    throw new AppError(
+      "VYBE_INVENTORY_EVIDENCE_PROVIDER_MISMATCH",
+      "The inventory resource does not belong to this provider",
+      403
+    );
+  }
+
+  const lockKey = [
+    ownerProfile.id,
+    input.resourceType,
+    input.resourceId,
+    input.evidencePurpose
+  ].join(":");
+  await tx.$executeRaw(
+    Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`
+  );
 
   const now = new Date();
   await tx.vybeInventoryEvidence.updateMany({
