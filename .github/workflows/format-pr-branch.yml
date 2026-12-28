@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: format-pr-branch-${{ github.ref }}
@@ -48,10 +49,15 @@ jobs:
         run: |
           if git diff --quiet; then
             echo "No formatting changes required."
-            exit 0
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -u
+            git commit -m "chore: apply locked Prettier formatting"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -u
-          git commit -m "chore: apply locked Prettier formatting"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Trigger full CI on the formatted branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "${GITHUB_REF_NAME}"
