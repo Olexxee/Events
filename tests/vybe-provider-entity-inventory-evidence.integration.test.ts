@@ -14,6 +14,9 @@ const userIds: string[] = [];
 const entityIds: string[] = [];
 const profileIds: string[] = [];
 const mediaAssetIds: string[] = [];
+const offeringIds: string[] = [];
+const inventoryPoolIds: string[] = [];
+const inventoryAllocationIds: string[] = [];
 
 async function createEntityFixture() {
   const user = await prisma.user.create({
@@ -36,7 +39,33 @@ async function createEntityFixture() {
     data: { providerEntityId: entity.id }
   });
   profileIds.push(profile.id);
-  return { userId: user.id, entityId: entity.id, profileId: profile.id };
+  const offering = await prisma.vybeOffering.create({
+    data: {
+      providerProfileId: profile.id,
+      category: "OTHER_SERVICES",
+      createdByUserId: user.id
+    }
+  });
+  offeringIds.push(offering.id);
+  const pool = await prisma.vybeInventoryPool.create({
+    data: { offeringId: offering.id }
+  });
+  inventoryPoolIds.push(pool.id);
+  const allocation = await prisma.vybeInventoryAllocation.create({
+    data: {
+      poolId: pool.id,
+      actorUserId: user.id,
+      quantityDelta: 1,
+      reason: "Provider Entity evidence ownership fixture"
+    }
+  });
+  inventoryAllocationIds.push(allocation.id);
+  return {
+    userId: user.id,
+    entityId: entity.id,
+    profileId: profile.id,
+    resourceId: allocation.id
+  };
 }
 
 async function createEntityInventoryAsset(input: {
@@ -86,6 +115,21 @@ describe.skipIf(!enabled)(
           where: { id: { in: mediaAssetIds } }
         });
       }
+      if (inventoryAllocationIds.length > 0) {
+        await prisma.vybeInventoryAllocation.deleteMany({
+          where: { id: { in: inventoryAllocationIds } }
+        });
+      }
+      if (inventoryPoolIds.length > 0) {
+        await prisma.vybeInventoryPool.deleteMany({
+          where: { id: { in: inventoryPoolIds } }
+        });
+      }
+      if (offeringIds.length > 0) {
+        await prisma.vybeOffering.deleteMany({
+          where: { id: { in: offeringIds } }
+        });
+      }
       if (profileIds.length > 0) {
         await prisma.vybeProviderProfile.deleteMany({
           where: { id: { in: profileIds } }
@@ -99,6 +143,9 @@ describe.skipIf(!enabled)(
       if (userIds.length > 0) {
         await prisma.user.deleteMany({ where: { id: { in: userIds } } });
       }
+      inventoryAllocationIds.length = 0;
+      inventoryPoolIds.length = 0;
+      offeringIds.length = 0;
       profileIds.length = 0;
       mediaAssetIds.length = 0;
       entityIds.length = 0;
@@ -144,7 +191,7 @@ describe.skipIf(!enabled)(
           providerProfileId: fixture.profileId,
           actorUserId: fixture.userId,
           resourceType: "INVENTORY_ALLOCATION",
-          resourceId: randomUUID(),
+          resourceId: fixture.resourceId,
           evidencePurpose: "INVENTORY_ALLOCATION",
           mediaAssetId: asset.id
         })
@@ -172,7 +219,7 @@ describe.skipIf(!enabled)(
             providerProfileId: fixture.profileId,
             actorUserId: fixture.userId,
             resourceType: "INVENTORY_ALLOCATION",
-            resourceId: randomUUID(),
+            resourceId: fixture.resourceId,
             evidencePurpose: "INVENTORY_ALLOCATION",
             mediaAssetId: asset.id
           })
@@ -196,7 +243,7 @@ describe.skipIf(!enabled)(
             providerProfileId: fixture.profileId,
             actorUserId: fixture.userId,
             resourceType: "INVENTORY_ALLOCATION",
-            resourceId: randomUUID(),
+            resourceId: fixture.resourceId,
             evidencePurpose: "INVENTORY_ALLOCATION",
             mediaAssetId: asset.id
           })
