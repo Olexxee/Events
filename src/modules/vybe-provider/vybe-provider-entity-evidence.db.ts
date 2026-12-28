@@ -155,7 +155,7 @@ export async function getProviderEntityEvidenceForReviewerDownload(input: {
         action: "vybe.provider_entity_evidence.download",
         resourceType: "vybe_provider_evidence",
         resourceId: input.evidenceId,
-        outcome: deniedReason ? "denied" : "success",
+        outcome: deniedReason ? "denied" : "authorized",
         metadata: {
           applicationId: input.applicationId,
           accessMode: "REVIEWER",
@@ -205,6 +205,29 @@ export async function recordProviderEntityEvidenceAccessDenied(input: {
         applicationId: input.applicationId,
         accessMode: "REVIEWER",
         reason: input.reason
+      }
+    }
+  });
+}
+
+export async function recordProviderEntityEvidenceDownloadOutcome(input: {
+  applicationId: string;
+  evidenceId: string;
+  actorUserId: string;
+  outcome: "success" | "failed";
+}) {
+  await getPrismaClient().auditLog.create({
+    data: {
+      actorId: input.actorUserId,
+      actorType: "user",
+      action: "vybe.provider_entity_evidence.download",
+      resourceType: "vybe_provider_evidence",
+      resourceId: input.evidenceId,
+      outcome: input.outcome,
+      metadata: {
+        applicationId: input.applicationId,
+        accessMode: "REVIEWER",
+        phase: "private_media_stream"
       }
     }
   });

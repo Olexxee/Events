@@ -4,7 +4,10 @@ import {
   disconnectDatabase,
   getPrismaClient
 } from "../src/infrastructure/database/prisma.js";
-import { getProviderEntityEvidenceForReviewerDownload } from "../src/modules/vybe-provider/vybe-provider-entity-evidence.db.js";
+import {
+  getProviderEntityEvidenceForReviewerDownload,
+  recordProviderEntityEvidenceDownloadOutcome
+} from "../src/modules/vybe-provider/vybe-provider-entity-evidence.db.js";
 import {
   reviewProviderEntityApplication,
   listProviderEntityApplications,
@@ -166,6 +169,41 @@ describe.skipIf(!enabled)(
         resourceType: "DOCUMENT",
         format: "pdf"
       });
+      const authorizedAudit = await prisma.auditLog.findFirst({
+        where: {
+          actorId: reviewer.id,
+          resourceId: evidence.id,
+          action: "vybe.provider_entity_evidence.download"
+        },
+        orderBy: { occurredAt: "desc" }
+      });
+      expect(authorizedAudit?.outcome).toBe("authorized");
+      await recordProviderEntityEvidenceDownloadOutcome({
+        applicationId: application.id,
+        evidenceId: evidence.id,
+        actorUserId: reviewer.id,
+        outcome: "success"
+      });
+      await recordProviderEntityEvidenceDownloadOutcome({
+        applicationId: application.id,
+        evidenceId: evidence.id,
+        actorUserId: reviewer.id,
+        outcome: "failed"
+      });
+      const downloadAudits = await prisma.auditLog.findMany({
+        where: {
+          actorId: reviewer.id,
+          resourceId: evidence.id,
+          action: "vybe.provider_entity_evidence.download"
+        },
+        orderBy: { occurredAt: "asc" },
+        select: { outcome: true }
+      });
+      expect(downloadAudits.map((entry) => entry.outcome).sort()).toEqual([
+        "authorized",
+        "failed",
+        "success"
+      ]);
       await expect(
         getProviderEntityEvidenceForReviewerDownload({
           applicationId: application.id,
