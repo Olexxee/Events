@@ -32,8 +32,9 @@ type WorkerLogger = ReturnType<typeof createLogger>;
 async function claimCleanupMessages(
   batchSize: number
 ): Promise<ClaimedCleanup[]> {
-  return prisma.$transaction((tx) =>
-    tx.$queryRaw<ClaimedCleanup[]>`
+  return prisma.$transaction(
+    (tx) =>
+      tx.$queryRaw<ClaimedCleanup[]>`
       WITH candidates AS (
         SELECT id
         FROM outbox_messages
@@ -194,10 +195,12 @@ async function processCleanupMessage(
   }
 }
 
-export async function processMediaCleanupBatch(options: {
-  batchSize?: number;
-  logger?: WorkerLogger;
-} = {}) {
+export async function processMediaCleanupBatch(
+  options: {
+    batchSize?: number;
+    logger?: WorkerLogger;
+  } = {}
+) {
   const batchSize = Math.min(Math.max(options.batchSize ?? 10, 1), 100);
   const logger = options.logger ?? createLogger("info");
   const messages = await claimCleanupMessages(batchSize);
