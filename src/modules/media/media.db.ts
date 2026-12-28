@@ -252,9 +252,19 @@ export async function expirePendingMediaAsset(id: string, ownerUserId: string) {
 }
 
 export async function rejectPendingMediaAsset(id: string, ownerUserId: string) {
-  return getPrismaClient().mediaAsset.updateMany({
-    where: { id, ownerUserId, status: "PENDING_UPLOAD" },
-    data: { status: "REJECTED" }
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.mediaAsset.updateMany({
+      where: { id, ownerUserId, status: "PENDING_UPLOAD" },
+      data: { status: "REJECTED" }
+    });
+    if (updated.count === 1) {
+      await tx.outboxMessage.updateMany({
+        where: { aggregateType: "media_asset", aggregateId: id, eventType: "MediaAssetCleanupRequested", processedAt: null, failedAt: null },
+        data: { availableAt: new Date() }
+      });
+    }
+    return updated;
   });
 }
 
@@ -278,14 +288,19 @@ export async function markMediaAssetScanInfected(
   id: string,
   ownerUserId: string
 ) {
-  return getPrismaClient().mediaAsset.updateMany({
-    where: {
-      id,
-      ownerUserId,
-      accessScope: "PRIVATE_EVIDENCE",
-      status: "PENDING_UPLOAD"
-    },
-    data: { scanStatus: "INFECTED", status: "REJECTED" }
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.mediaAsset.updateMany({
+      where: { id, ownerUserId, accessScope: "PRIVATE_EVIDENCE", status: "PENDING_UPLOAD" },
+      data: { scanStatus: "INFECTED", status: "REJECTED" }
+    });
+    if (updated.count === 1) {
+      await tx.outboxMessage.updateMany({
+        where: { aggregateType: "media_asset", aggregateId: id, eventType: "MediaAssetCleanupRequested", processedAt: null, failedAt: null },
+        data: { availableAt: new Date() }
+      });
+    }
+    return updated;
   });
 }
 
