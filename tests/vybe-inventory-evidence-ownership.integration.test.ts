@@ -123,7 +123,7 @@ describe.skipIf(!enabled)("Vybe inventory evidence ownership joins", () => {
                 startDate: stayDate,
                 endDate: new Date("2030-01-16T00:00:00.000Z"),
                 releaseCutoffAt: new Date("2030-01-14T12:00:00.000Z"),
-                releaseCutoffLocal: "13:00",
+                releaseCutoffLocal: "2030-01-14T13:00:00+01:00",
                 releaseCutoffTimezone: "Africa/Lagos",
                 agreementReference: "TEST-AGREEMENT",
                 termsVersion: "v1",
