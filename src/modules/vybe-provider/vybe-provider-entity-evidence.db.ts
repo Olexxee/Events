@@ -8,7 +8,6 @@ export type ProviderEntityApplicationEvidenceInput = {
   mediaAssetId: string;
 };
 
-// Bind uploaded materials to the exact Entity and applicant before any application write.
 export async function assertProviderEntityApplicationEvidenceAssets(
   tx: Prisma.TransactionClient,
   input: {
