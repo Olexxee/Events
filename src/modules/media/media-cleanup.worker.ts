@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { getPrismaClient } from "../../infrastructure/database/prisma.js";
 import { createLogger } from "../../infrastructure/logging/logger.js";
-import { destroyCloudinaryAsset, type CloudinaryResourceType } from "./media.cloudinary.js";
+import {
+  destroyCloudinaryAsset,
+  type CloudinaryResourceType
+} from "./media.cloudinary.js";
 
 const prisma = getPrismaClient();
 const EVENT_TYPE = "MediaAssetCleanupRequested";
@@ -26,28 +29,34 @@ type ClaimedCleanup = {
 
 type WorkerLogger = ReturnType<typeof createLogger>;
 
-async function claimCleanupMessages(batchSize: number): Promise<ClaimedCleanup[]> {
+async function claimCleanupMessages(
+  batchSize: number
+): Promise<ClaimedCleanup[]> {
   return prisma.$transaction((tx) =>
-    tx.$queryRaw<ClaimedCleanup[]>`
+    tx.$queryRaw<ClaimedCleanup[]>\`
       WITH candidates AS (
         SELECT id
         FROM outbox_messages
-        WHERE event_type = ${EVENT_TYPE}
+        WHERE event_type = \${EVENT_TYPE}
           AND processed_at IS NULL
           AND failed_at IS NULL
           AND available_at <= CURRENT_TIMESTAMP
         ORDER BY occurred_at ASC, id ASC
-        LIMIT ${batchSize}
+        LIMIT \${batchSize}
         FOR UPDATE SKIP LOCKED
       )
       UPDATE outbox_messages AS message
-      SET attempts = message.attempts + 1,
-          available_at = CURRENT_TIMESTAMP + INTERVAL '5 minutes'
+      SET
+        attempts = message.attempts + 1,
+        available_at = CURRENT_TIMESTAMP + INTERVAL '5 minutes'
       FROM candidates
       WHERE message.id = candidates.id
-      RETURNING message.id, message.aggregate_id AS "aggregateId",
-                message.payload, message.attempts
-    `
+      RETURNING
+        message.id,
+        message.aggregate_id AS "aggregateId",
+        message.payload,
+        message.attempts
+    \`
   );
 }
 
@@ -63,22 +72,23 @@ async function processCleanupMessage(
 
     const asset = await prisma.mediaAsset.findUnique({
       where: { id: payload.mediaAssetId },
-      select: { id: true, ownerUserId: true, publicId: true, resourceType: true, status: true, expiresAt: true }
+      select: {
+        id: true,
+        publicId: true,
+        resourceType: true,
+        status: true,
+        expiresAt: true
+      }
     });
-    if (!asset) {
+
+    if (!asset || asset.status === "ACTIVE") {
       await prisma.outboxMessage.update({
         where: { id: message.id },
         data: { processedAt: new Date(), lastError: null }
       });
       return "skipped";
     }
-    if (asset.status === "ACTIVE") {
-      await prisma.outboxMessage.update({
-        where: { id: message.id },
-        data: { processedAt: new Date(), lastError: null }
-      });
-      return "skipped";
-    }
+
     if (asset.status === "PENDING_UPLOAD" && asset.expiresAt > new Date()) {
       await prisma.outboxMessage.update({
         where: { id: message.id },
@@ -88,8 +98,11 @@ async function processCleanupMessage(
     }
 
     const resourceType: CloudinaryResourceType =
-      asset.resourceType === "DOCUMENT" ? "raw" :
-      asset.resourceType === "VIDEO" ? "video" : "image";
+      asset.resourceType === "DOCUMENT"
+        ? "raw"
+        : asset.resourceType === "VIDEO"
+          ? "video"
+          : "image";
     const result = await destroyCloudinaryAsset(asset.publicId, resourceType);
     if (result.result !== "ok" && result.result !== "not found") {
       throw new Error("CLOUDINARY_CLEANUP_NOT_CONFIRMED");
@@ -107,24 +120,45 @@ async function processCleanupMessage(
     });
     return "cleaned";
   } catch (error) {
-    const errorCode =
-      error instanceof Error && error.message === "INVALID_MEDIA_CLEANUP_PAYLOAD"
-        ? "INVALID_MEDIA_CLEANUP_PAYLOAD"
-        : "MEDIA_CLEANUP_FAILED";
-    if (message.attempts >= MAX_ATTEMPTS || errorCode === "INVALID_MEDIA_CLEANUP_PAYLOAD") {
+    const invalidPayload =
+      error instanceof Error &&
+      error.message === "INVALID_MEDIA_CLEANUP_PAYLOAD";
+    const errorCode = invalidPayload
+      ? "INVALID_MEDIA_CLEANUP_PAYLOAD"
+      : "MEDIA_CLEANUP_FAILED";
+
+    if (message.attempts >= MAX_ATTEMPTS || invalidPayload) {
       await prisma.outboxMessage.update({
         where: { id: message.id },
         data: { failedAt: new Date(), lastError: errorCode }
       });
-      logger.error({ outboxMessageId: message.id, attempts: message.attempts, errorCode }, "Media cleanup permanently failed");
+      logger.error(
+        {
+          outboxMessageId: message.id,
+          attempts: message.attempts,
+          errorCode
+        },
+        "Media cleanup permanently failed"
+      );
       return "failed";
     }
-    const delay = RETRY_DELAYS_MS[Math.min(message.attempts - 1, RETRY_DELAYS_MS.length - 1)] ?? RETRY_DELAYS_MS[RETRY_DELAYS_MS.length - 1]!;
+
+    const delay =
+      RETRY_DELAYS_MS[
+        Math.min(message.attempts - 1, RETRY_DELAYS_MS.length - 1)
+      ] ?? RETRY_DELAYS_MS[RETRY_DELAYS_MS.length - 1]!;
     await prisma.outboxMessage.update({
       where: { id: message.id },
       data: { availableAt: new Date(Date.now() + delay), lastError: errorCode }
     });
-    logger.error({ outboxMessageId: message.id, attempts: message.attempts, errorCode }, "Media cleanup will be retried");
+    logger.error(
+      {
+        outboxMessageId: message.id,
+        attempts: message.attempts,
+        errorCode
+      },
+      "Media cleanup will be retried"
+    );
     return "retried";
   }
 }
@@ -136,7 +170,14 @@ export async function processMediaCleanupBatch(options: {
   const batchSize = Math.min(Math.max(options.batchSize ?? 10, 1), 100);
   const logger = options.logger ?? createLogger("info");
   const messages = await claimCleanupMessages(batchSize);
-  const result = { claimed: messages.length, cleaned: 0, skipped: 0, retried: 0, failed: 0 };
+  const result = {
+    claimed: messages.length,
+    cleaned: 0,
+    skipped: 0,
+    retried: 0,
+    failed: 0
+  };
+
   for (const message of messages) {
     const outcome = await processCleanupMessage(message, logger);
     if (outcome === "cleaned") result.cleaned += 1;
@@ -152,21 +193,31 @@ export function startMediaCleanupWorker(options: {
   pollIntervalMs: number;
 }): () => Promise<void> {
   let activeRun: Promise<void> | undefined;
+
   const run = () => {
     if (activeRun) return activeRun;
     activeRun = processMediaCleanupBatch({ logger: options.logger })
       .then((result) => {
-        if (result.claimed > 0) options.logger.info(result, "Media cleanup batch completed");
+        if (result.claimed > 0) {
+          options.logger.info(result, "Media cleanup batch completed");
+        }
       })
       .catch(() => {
-        options.logger.error({ errorCode: "MEDIA_CLEANUP_BATCH_FAILED" }, "Media cleanup batch could not be processed");
+        options.logger.error(
+          { errorCode: "MEDIA_CLEANUP_BATCH_FAILED" },
+          "Media cleanup batch could not be processed"
+        );
       })
-      .finally(() => { activeRun = undefined; });
+      .finally(() => {
+        activeRun = undefined;
+      });
     return activeRun;
   };
+
   void run();
   const timer = setInterval(() => void run(), options.pollIntervalMs);
   timer.unref();
+
   return async () => {
     clearInterval(timer);
     if (activeRun) await activeRun;
