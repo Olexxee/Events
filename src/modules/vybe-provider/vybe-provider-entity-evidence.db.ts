@@ -210,7 +210,6 @@ export async function recordProviderEntityEvidenceAccessDenied(input: {
   });
 }
 
-
 export async function recordProviderEntityEvidenceDownloadOutcome(input: {
   applicationId: string;
   evidenceId: string;
