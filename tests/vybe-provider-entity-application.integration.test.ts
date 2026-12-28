@@ -57,7 +57,7 @@ describe.skipIf(!enabled)(
     }
 
     async function createMaterial(userId: string, entityId: string) {
-      const profile = await prisma.vybeProviderProfile.upsert({ where: { providerEntityId: entityId }, create: { providerEntityId: entityId }, update: {}, select: { id: true } });
+      await prisma.vybeProviderProfile.upsert({ where: { providerEntityId: entityId }, create: { providerEntityId: entityId }, update: {}, select: { id: true } });
       const suffix = crypto.randomUUID();
       return prisma.mediaAsset.create({ data: { providerEntityId: entityId, organizationId: null, ownerUserId: userId, resourceType: "DOCUMENT", purpose: "VYBE_PROVIDER_EVIDENCE", accessScope: "PRIVATE_EVIDENCE", scanStatus: "CLEAN", status: "ACTIVE", publicId: `provider-verification/${suffix}`, cloudinaryAssetId: `asset-${suffix}`, secureUrl: null, format: "pdf", bytes: 1024, expiresAt: new Date(Date.now() + 60 * 60 * 1000), uploadedAt: new Date() } });
     }
