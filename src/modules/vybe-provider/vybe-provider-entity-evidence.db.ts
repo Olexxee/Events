@@ -40,7 +40,6 @@ export async function assertProviderEntityApplicationEvidenceAssets(
       secureUrl: null,
       cloudinaryAssetId: { not: null },
       uploadedAt: { not: null },
-      expiresAt: { gt: new Date() },
       resourceType: { in: ["IMAGE", "DOCUMENT"] },
       format: { in: ["jpg", "png", "pdf"] }
     },
@@ -130,7 +129,6 @@ export async function getProviderEntityEvidenceForReviewerDownload(input: {
               secureUrl: null,
               cloudinaryAssetId: { not: null },
               uploadedAt: { not: null },
-              expiresAt: { gt: new Date() },
               resourceType: { in: ["IMAGE", "DOCUMENT"] },
               format: { in: ["jpg", "png", "pdf"] }
             },
