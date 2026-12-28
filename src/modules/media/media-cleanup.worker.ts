@@ -33,16 +33,16 @@ async function claimCleanupMessages(
   batchSize: number
 ): Promise<ClaimedCleanup[]> {
   return prisma.$transaction((tx) =>
-    tx.$queryRaw<ClaimedCleanup[]>\`
+    tx.$queryRaw<ClaimedCleanup[]>`
       WITH candidates AS (
         SELECT id
         FROM outbox_messages
-        WHERE event_type = \${EVENT_TYPE}
+        WHERE event_type = ${EVENT_TYPE}
           AND processed_at IS NULL
           AND failed_at IS NULL
           AND available_at <= CURRENT_TIMESTAMP
         ORDER BY occurred_at ASC, id ASC
-        LIMIT \${batchSize}
+        LIMIT ${batchSize}
         FOR UPDATE SKIP LOCKED
       )
       UPDATE outbox_messages AS message
@@ -56,7 +56,7 @@ async function claimCleanupMessages(
         message.aggregate_id AS "aggregateId",
         message.payload,
         message.attempts
-    \`
+    `
   );
 }
 
