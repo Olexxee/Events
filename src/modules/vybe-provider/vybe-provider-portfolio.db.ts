@@ -134,6 +134,7 @@ export async function setMyProviderPortfolioPublication(input: {
     if (input.action === "PUBLISH") {
       if (
         item.moderationStatus !== "APPROVED" ||
+        item.publicationStatus === "TAKEN_DOWN" ||
         item.mediaAsset.status !== "ACTIVE" ||
         item.mediaAsset.scanStatus !== "CLEAN" ||
         item.mediaAsset.purpose !== "VYBE_PROVIDER_PORTFOLIO" ||
@@ -141,7 +142,7 @@ export async function setMyProviderPortfolioPublication(input: {
       ) {
         throw new AppError(
           "PROVIDER_PORTFOLIO_MEDIA_NOT_PUBLISHABLE",
-          "Only approved, active portfolio images can be published",
+          "Only approved, active portfolio images that have not been taken down can be published",
           409
         );
       }
@@ -175,13 +176,27 @@ export async function setMyProviderPortfolioPublication(input: {
       publicationStatus = "UNPUBLISHED_BY_PROVIDER";
     }
 
-    const updated = await tx.vybeProviderPortfolioMedia.update({
-      where: { id: item.id },
+    const updatedCount = await tx.vybeProviderPortfolioMedia.updateMany({
+      where: {
+        id: item.id,
+        moderationStatus: item.moderationStatus,
+        publicationStatus: item.publicationStatus
+      },
       data: {
         publicationStatus,
         publishedAt: input.action === "PUBLISH" ? new Date() : item.publishedAt,
         unpublishedAt: input.action === "UNPUBLISH" ? new Date() : null
       }
+    });
+    if (updatedCount.count !== 1) {
+      throw new AppError(
+        "PROVIDER_PORTFOLIO_PUBLICATION_CONFLICT",
+        "This portfolio image changed while its publication state was being updated",
+        409
+      );
+    }
+    const updated = await tx.vybeProviderPortfolioMedia.findUniqueOrThrow({
+      where: { id: item.id }
     });
     await tx.auditLog.create({
       data: {
