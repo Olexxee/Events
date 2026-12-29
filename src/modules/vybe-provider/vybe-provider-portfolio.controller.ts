@@ -165,3 +165,47 @@ export const publishedProviderPortfolioContentController: RequestHandler =
       return next(error);
     }
   };
+
+
+export const reorderMyProviderPortfolioController: RequestHandler = async (
+  req, res, next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const { id } = getValidatedRequest<{ params: { id: string } }>(res).params;
+    const body = getValidatedRequest<{
+      body: { orderedPortfolioMediaIds: string[] };
+    }>(res).body;
+    const portfolio = await db.reorderMyProviderPortfolio({
+      providerEntityId: id,
+      actorUserId: auth.subjectId,
+      orderedPortfolioMediaIds: body.orderedPortfolioMediaIds
+    });
+    return successResponse(res, { portfolio });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const setMyProviderPortfolioCoverController: RequestHandler = async (
+  req, res, next
+) => {
+  try {
+    const auth = requireAuth(req);
+    const params = getValidatedRequest<{
+      params: { id: string; portfolioMediaId: string };
+    }>(res).params;
+    const body = getValidatedRequest<{
+      body: { action: "SET" | "CLEAR" };
+    }>(res).body;
+    const portfolioMedia = await db.setMyProviderPortfolioCover({
+      providerEntityId: params.id,
+      portfolioMediaId: params.portfolioMediaId,
+      actorUserId: auth.subjectId,
+      action: body.action
+    });
+    return successResponse(res, { portfolioMedia });
+  } catch (error) {
+    return next(error);
+  }
+};
