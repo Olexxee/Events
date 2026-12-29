@@ -317,6 +317,7 @@ type SubmitProviderEntityApplicationBody = {
     serviceDescription: string;
     supplyAuthorityStatement: string;
     locations: { city: string; state: string; country: string }[];
+    evidence?: ProviderEvidenceInput[];
   }[];
   supplyAuthorityAttested: true;
   termsAccepted: true;
