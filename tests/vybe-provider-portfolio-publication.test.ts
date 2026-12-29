@@ -81,7 +81,9 @@ describe("provider portfolio publication concurrency", () => {
     prisma.auditLog.create.mockResolvedValue({});
   });
 
-  it("does not allow a reviewer-taken-down image to be republished", async () => {
+  it(
+    "does not allow a reviewer-taken-down image to be republished",
+    async () => {
     prisma.vybeProviderPortfolioMedia.findFirst.mockResolvedValueOnce(
       portfolioItem("TAKEN_DOWN"),
     );
@@ -101,7 +103,9 @@ describe("provider portfolio publication concurrency", () => {
     expect(prisma.auditLog.create).not.toHaveBeenCalled();
   });
 
-  it("uses a compare-and-set update so a concurrent takedown or withdrawal wins", async () => {
+  it(
+    "uses a compare-and-set update so a concurrent takedown or withdrawal wins",
+    async () => {
     prisma.vybeProviderPortfolioMedia.updateMany.mockResolvedValueOnce({
       count: 0,
     });
@@ -129,7 +133,9 @@ describe("provider portfolio publication concurrency", () => {
     expect(prisma.auditLog.create).not.toHaveBeenCalled();
   });
 
-  it("publishes only when the expected moderation and publication states still match", async () => {
+  it(
+    "publishes only when the expected moderation and publication states still match",
+    async () => {
     await setMyProviderPortfolioPublication({
       providerEntityId,
       portfolioMediaId,
@@ -150,7 +156,9 @@ describe("provider portfolio publication concurrency", () => {
     expect(prisma.auditLog.create).toHaveBeenCalledOnce();
   });
 
-  it("uses compare-and-set when withdrawing so a concurrent takedown or publication change wins", async () => {
+  it(
+    "uses compare-and-set when withdrawing so a concurrent takedown or publication change wins",
+    async () => {
     prisma.vybeProviderPortfolioMedia.updateMany.mockResolvedValueOnce({
       count: 0,
     });
@@ -181,7 +189,9 @@ describe("provider portfolio publication concurrency", () => {
     expect(prisma.auditLog.create).not.toHaveBeenCalled();
   });
 
-  it("records withdrawal only after the expected state is atomically changed", async () => {
+  it(
+    "records withdrawal only after the expected state is atomically changed",
+    async () => {
     await withdrawMyProviderPortfolioMedia({
       providerEntityId,
       portfolioMediaId,
