@@ -258,6 +258,13 @@ describe.skipIf(!enabled)(
       });
 
       expect(result.applications).toHaveLength(2);
+      expect(
+        result.applications.every(
+          (item) =>
+            item.termsVersion === "vybe-provider-v1" &&
+            item.termsAcceptedAt instanceof Date
+        )
+      ).toBe(true);
       expect(result.applications.map((item) => item.providerEntityId)).toEqual([
         entity.id,
         entity.id
