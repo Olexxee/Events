@@ -39,7 +39,7 @@ export async function listMyProviderPortfolio(input: {
           }
         }
       },
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }]
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }]
     });
   });
 }
@@ -78,6 +78,7 @@ export async function withdrawMyProviderPortfolioMedia(input: {
       },
       data: {
         moderationStatus: "WITHDRAWN",
+        isCover: false,
         publicationStatus:
           item.publicationStatus === "TAKEN_DOWN"
             ? "TAKEN_DOWN"
@@ -198,6 +199,7 @@ export async function setMyProviderPortfolioPublication(input: {
       },
       data: {
         publicationStatus,
+        ...(input.action === "UNPUBLISH" ? { isCover: false } : {}),
         publishedAt: input.action === "PUBLISH" ? new Date() : item.publishedAt,
         unpublishedAt: input.action === "UNPUBLISH" ? new Date() : null
       }
@@ -371,6 +373,9 @@ export async function moderateProviderPortfolioMedia(input: {
       data: {
         moderationStatus,
         publicationStatus,
+        ...(input.decision === "REJECT" || input.decision === "TAKE_DOWN"
+          ? { isCover: false }
+          : {}),
         moderatedByUserId: input.reviewerUserId,
         moderatedAt: now,
         moderationReason: input.reason ?? null,
@@ -460,7 +465,7 @@ export async function listPublishedProviderPortfolio(input: {
         }
       }
     },
-    orderBy: [{ createdAt: "desc" }, { id: "asc" }]
+    orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }]
   });
   return items
     .filter(
@@ -474,6 +479,8 @@ export async function listPublishedProviderPortfolio(input: {
       caption: item.caption,
       altText: item.altText,
       createdAt: item.createdAt,
+      displayOrder: item.displayOrder,
+      isCover: item.isCover,
       contentPath: `/media/provider-portfolio/${item.id}/content`,
       media: item.mediaAsset
     }));
@@ -559,4 +566,148 @@ export async function getPublishedProviderPortfolioMediaForDelivery(
     format: item.mediaAsset.format,
     bytes: item.mediaAsset.bytes
   };
+}
+
+
+export async function reorderMyProviderPortfolio(input: {
+  providerEntityId: string;
+  actorUserId: string;
+  orderedPortfolioMediaIds: string[];
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertProviderEntityAuthority(tx, {
+      providerEntityId: input.providerEntityId,
+      principal: { subjectId: input.actorUserId, subjectType: "user" },
+      allowedStatuses: PORTFOLIO_READABLE_ENTITY_STATUSES
+    });
+    const current = await tx.vybeProviderPortfolioMedia.findMany({
+      where: {
+        providerEntityId: input.providerEntityId,
+        moderationStatus: { not: "WITHDRAWN" }
+      },
+      select: { id: true },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }]
+    });
+    const requested = input.orderedPortfolioMediaIds;
+    const currentIds = new Set(current.map((item) => item.id));
+    if (
+      requested.length !== current.length ||
+      new Set(requested).size !== requested.length ||
+      requested.some((id) => !currentIds.has(id))
+    ) {
+      throw new AppError(
+        "PROVIDER_PORTFOLIO_ORDER_CONFLICT",
+        "The order must contain every current, non-withdrawn portfolio item exactly once",
+        409
+      );
+    }
+    for (const [displayOrder, id] of requested.entries()) {
+      await tx.vybeProviderPortfolioMedia.update({
+        where: { id },
+        data: { displayOrder }
+      });
+    }
+    return tx.vybeProviderPortfolioMedia.findMany({
+      where: { providerEntityId: input.providerEntityId },
+      include: {
+        mediaAsset: {
+          select: {
+            id: true, status: true, resourceType: true, format: true,
+            bytes: true, width: true, height: true, uploadedAt: true
+          }
+        }
+      },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }]
+    });
+  });
+}
+
+export async function setMyProviderPortfolioCover(input: {
+  providerEntityId: string;
+  portfolioMediaId: string;
+  actorUserId: string;
+  action: "SET" | "CLEAR";
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertActiveVerifiedAccount(tx, input.actorUserId);
+    const entity = await assertProviderEntityAuthority(tx, {
+      providerEntityId: input.providerEntityId,
+      principal: { subjectId: input.actorUserId, subjectType: "user" },
+      allowedStatuses: ["ACTIVE"]
+    });
+    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${entity.id}::uuid FOR UPDATE`;
+    const item = await tx.vybeProviderPortfolioMedia.findFirst({
+      where: { id: input.portfolioMediaId, providerEntityId: entity.id },
+      include: { mediaAsset: true }
+    });
+    if (!item) {
+      throw new AppError(
+        "PROVIDER_PORTFOLIO_MEDIA_NOT_FOUND",
+        "Provider portfolio media was not found",
+        404
+      );
+    }
+    if (input.action === "CLEAR") {
+      await tx.vybeProviderPortfolioMedia.updateMany({
+        where: { id: item.id, providerEntityId: entity.id, isCover: true },
+        data: { isCover: false }
+      });
+    } else {
+      const profile = await tx.vybeProviderProfile.findUnique({
+        where: { providerEntityId: entity.id },
+        include: {
+          approvals: {
+            where: {
+              status: "ACTIVE",
+              OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }]
+            },
+            select: { category: true }
+          }
+        }
+      });
+      const activeCategories = profile?.approvals.map((approval) => approval.category) ?? [];
+      if (
+        item.moderationStatus !== "APPROVED" ||
+        item.publicationStatus !== "PUBLISHED" ||
+        item.mediaAsset.status !== "ACTIVE" ||
+        item.mediaAsset.scanStatus !== "CLEAN" ||
+        item.mediaAsset.purpose !== "VYBE_PROVIDER_PORTFOLIO" ||
+        item.mediaAsset.accessScope !== "PUBLIC_MEDIA" ||
+        activeCategories.length === 0 ||
+        (item.category !== null && !activeCategories.includes(item.category))
+      ) {
+        throw new AppError(
+          "PROVIDER_PORTFOLIO_COVER_NOT_ELIGIBLE",
+          "A cover must be approved, published, clean, active and category-eligible",
+          409
+        );
+      }
+      await tx.vybeProviderPortfolioMedia.updateMany({
+        where: { providerEntityId: entity.id, isCover: true },
+        data: { isCover: false }
+      });
+      await tx.vybeProviderPortfolioMedia.update({
+        where: { id: item.id },
+        data: { isCover: true }
+      });
+    }
+    const updated = await tx.vybeProviderPortfolioMedia.findUniqueOrThrow({
+      where: { id: item.id }
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: input.actorUserId,
+        actorType: "user",
+        action: input.action === "SET"
+          ? "vybe.provider_portfolio_cover.set"
+          : "vybe.provider_portfolio_cover.cleared",
+        resourceType: "vybe_provider_portfolio_media",
+        resourceId: item.id,
+        metadata: { providerEntityId: entity.id }
+      }
+    });
+    return updated;
+  });
 }
