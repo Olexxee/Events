@@ -51,11 +51,12 @@ export async function withdrawMyProviderPortfolioMedia(input: {
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    await assertProviderEntityAuthority(tx, {
+    const entity = await assertProviderEntityAuthority(tx, {
       providerEntityId: input.providerEntityId,
       principal: { subjectId: input.actorUserId, subjectType: "user" },
       allowedStatuses: PORTFOLIO_READABLE_ENTITY_STATUSES
     });
+    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${entity.id}::uuid FOR UPDATE`;
     const item = await tx.vybeProviderPortfolioMedia.findFirst({
       where: {
         id: input.portfolioMediaId,
@@ -130,6 +131,7 @@ export async function setMyProviderPortfolioPublication(input: {
           ? ["ACTIVE"]
           : ["DRAFT", "SUBMITTED", "ACTIVE", "SUSPENDED"]
     });
+    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${entity.id}::uuid FOR UPDATE`;
     const item = await tx.vybeProviderPortfolioMedia.findFirst({
       where: {
         id: input.portfolioMediaId,
@@ -309,6 +311,7 @@ export async function moderateProviderPortfolioMedia(input: {
         404
       );
     }
+    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${item.providerEntityId}::uuid FOR UPDATE`;
     if (
       item.rightsAttestedByUserId === input.reviewerUserId ||
       item.providerEntity.individualOwnerUserId === input.reviewerUserId ||
