@@ -84,132 +84,137 @@ describe("provider portfolio publication concurrency", () => {
   it(
     "does not allow a reviewer-taken-down image to be republished",
     async () => {
-    prisma.vybeProviderPortfolioMedia.findFirst.mockResolvedValueOnce(
-      portfolioItem("TAKEN_DOWN")
-    );
+      prisma.vybeProviderPortfolioMedia.findFirst.mockResolvedValueOnce(
+        portfolioItem("TAKEN_DOWN")
+      );
 
-    await expect(
-      setMyProviderPortfolioPublication({
-        providerEntityId,
-        portfolioMediaId,
-        actorUserId: ownerUserId,
-        action: "PUBLISH"
-      })
-    ).rejects.toMatchObject({
-      code: "PROVIDER_PORTFOLIO_MEDIA_NOT_PUBLISHABLE"
-    });
+      await expect(
+        setMyProviderPortfolioPublication({
+          providerEntityId,
+          portfolioMediaId,
+          actorUserId: ownerUserId,
+          action: "PUBLISH"
+        })
+      ).rejects.toMatchObject({
+        code: "PROVIDER_PORTFOLIO_MEDIA_NOT_PUBLISHABLE"
+      });
 
-    expect(prisma.vybeProviderPortfolioMedia.updateMany).not.toHaveBeenCalled();
-    expect(prisma.auditLog.create).not.toHaveBeenCalled();
-  });
+      expect(prisma.vybeProviderPortfolioMedia.updateMany).not.toHaveBeenCalled();
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    }
+  );
 
   it(
     "uses a compare-and-set update so a concurrent takedown or withdrawal wins",
     async () => {
-    prisma.vybeProviderPortfolioMedia.updateMany.mockResolvedValueOnce({
-      count: 0
-    });
+      prisma.vybeProviderPortfolioMedia.updateMany.mockResolvedValueOnce({
+        count: 0
+      });
 
-    await expect(
-      setMyProviderPortfolioPublication({
-        providerEntityId,
-        portfolioMediaId,
-        actorUserId: ownerUserId,
-        action: "PUBLISH"
-      })
-    ).rejects.toMatchObject({
-      code: "PROVIDER_PORTFOLIO_PUBLICATION_CONFLICT"
-    });
+      await expect(
+        setMyProviderPortfolioPublication({
+          providerEntityId,
+          portfolioMediaId,
+          actorUserId: ownerUserId,
+          action: "PUBLISH"
+        })
+      ).rejects.toMatchObject({
+        code: "PROVIDER_PORTFOLIO_PUBLICATION_CONFLICT"
+      });
 
-    expect(prisma.vybeProviderPortfolioMedia.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          id: portfolioMediaId,
-          moderationStatus: "APPROVED",
-          publicationStatus: "UNPUBLISHED"
-        }
-      })
-    );
-    expect(prisma.auditLog.create).not.toHaveBeenCalled();
-  });
+      expect(prisma.vybeProviderPortfolioMedia.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: portfolioMediaId,
+            moderationStatus: "APPROVED",
+            publicationStatus: "UNPUBLISHED"
+          }
+        })
+      );
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    }
+  );
 
   it(
     "publishes only when the expected moderation and publication states still match",
     async () => {
-    await setMyProviderPortfolioPublication({
-      providerEntityId,
-      portfolioMediaId,
-      actorUserId: ownerUserId,
-      action: "PUBLISH"
-    });
+      await setMyProviderPortfolioPublication({
+        providerEntityId,
+        portfolioMediaId,
+        actorUserId: ownerUserId,
+        action: "PUBLISH"
+      });
 
-    expect(prisma.vybeProviderPortfolioMedia.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          id: portfolioMediaId,
-          moderationStatus: "APPROVED",
-          publicationStatus: "UNPUBLISHED"
-        },
-        data: expect.objectContaining({ publicationStatus: "PUBLISHED" })
-      })
-    );
-    expect(prisma.auditLog.create).toHaveBeenCalledOnce();
-  });
+      expect(prisma.vybeProviderPortfolioMedia.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: portfolioMediaId,
+            moderationStatus: "APPROVED",
+            publicationStatus: "UNPUBLISHED"
+          },
+          data: expect.objectContaining({ publicationStatus: "PUBLISHED" })
+        })
+      );
+      expect(prisma.auditLog.create).toHaveBeenCalledOnce();
+    }
+  );
 
   it(
     "uses compare-and-set when withdrawing so a concurrent takedown or publication change wins",
     async () => {
-    prisma.vybeProviderPortfolioMedia.updateMany.mockResolvedValueOnce({
-      count: 0
-    });
+      prisma.vybeProviderPortfolioMedia.updateMany.mockResolvedValueOnce({
+        count: 0
+      });
 
-    await expect(
-      withdrawMyProviderPortfolioMedia({
-        providerEntityId,
-        portfolioMediaId,
-        actorUserId: ownerUserId
-      })
-    ).rejects.toMatchObject({
-      code: "PROVIDER_PORTFOLIO_WITHDRAWAL_CONFLICT"
-    });
-
-    expect(prisma.vybeProviderPortfolioMedia.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          id: portfolioMediaId,
-          moderationStatus: "APPROVED",
-          publicationStatus: "UNPUBLISHED"
-        },
-        data: expect.objectContaining({
-          moderationStatus: "WITHDRAWN",
-          publicationStatus: "UNPUBLISHED_BY_PROVIDER"
+      await expect(
+        withdrawMyProviderPortfolioMedia({
+          providerEntityId,
+          portfolioMediaId,
+          actorUserId: ownerUserId
         })
-      })
-    );
-    expect(prisma.auditLog.create).not.toHaveBeenCalled();
-  });
+      ).rejects.toMatchObject({
+        code: "PROVIDER_PORTFOLIO_WITHDRAWAL_CONFLICT"
+      });
+
+      expect(prisma.vybeProviderPortfolioMedia.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: portfolioMediaId,
+            moderationStatus: "APPROVED",
+            publicationStatus: "UNPUBLISHED"
+          },
+          data: expect.objectContaining({
+            moderationStatus: "WITHDRAWN",
+            publicationStatus: "UNPUBLISHED_BY_PROVIDER"
+          })
+        })
+      );
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    }
+  );
 
   it(
     "records withdrawal only after the expected state is atomically changed",
     async () => {
-    await withdrawMyProviderPortfolioMedia({
-      providerEntityId,
-      portfolioMediaId,
-      actorUserId: ownerUserId
-    });
+      await withdrawMyProviderPortfolioMedia({
+        providerEntityId,
+        portfolioMediaId,
+        actorUserId: ownerUserId
+      });
 
-    expect(prisma.vybeProviderPortfolioMedia.updateMany).toHaveBeenCalledOnce();
-    expect(
-      prisma.vybeProviderPortfolioMedia.findUniqueOrThrow
-    ).toHaveBeenCalledWith({
-      where: { id: portfolioMediaId }
-    });
-    expect(prisma.auditLog.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          action: "vybe.provider_portfolio_media.withdrawn"
+      expect(prisma.vybeProviderPortfolioMedia.updateMany).toHaveBeenCalledOnce();
+      expect(
+        prisma.vybeProviderPortfolioMedia.findUniqueOrThrow
+      ).toHaveBeenCalledWith({
+        where: { id: portfolioMediaId }
+      });
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            action: "vybe.provider_portfolio_media.withdrawn"
+          })
         })
-      })
-    );
-  });
+      );
+    }
+  );
 });
