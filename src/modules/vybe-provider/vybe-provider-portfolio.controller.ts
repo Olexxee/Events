@@ -166,9 +166,10 @@ export const publishedProviderPortfolioContentController: RequestHandler =
     }
   };
 
-
 export const reorderMyProviderPortfolioController: RequestHandler = async (
-  req, res, next
+  req,
+  res,
+  next
 ) => {
   try {
     const auth = requireAuth(req);
@@ -188,7 +189,9 @@ export const reorderMyProviderPortfolioController: RequestHandler = async (
 };
 
 export const setMyProviderPortfolioCoverController: RequestHandler = async (
-  req, res, next
+  req,
+  res,
+  next
 ) => {
   try {
     const auth = requireAuth(req);

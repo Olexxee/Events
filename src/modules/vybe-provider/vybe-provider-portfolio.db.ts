@@ -249,7 +249,7 @@ export async function listProviderPortfolioModerationQueue(input: {
         select: {
           id: true,
           displayName: true,
-          status: true,
+          status: true
         }
       },
       rightsAttestedBy: {
@@ -340,7 +340,8 @@ export async function moderateProviderPortfolioMedia(input: {
     }
     if (
       lockedItem.rightsAttestedByUserId === input.reviewerUserId ||
-      lockedItem.providerEntity.individualOwnerUserId === input.reviewerUserId ||
+      lockedItem.providerEntity.individualOwnerUserId ===
+        input.reviewerUserId ||
       lockedItem.providerEntity.representativeUserId === input.reviewerUserId
     ) {
       throw new AppError(
@@ -600,7 +601,6 @@ export async function getPublishedProviderPortfolioMediaForDelivery(
   };
 }
 
-
 export async function reorderMyProviderPortfolio(input: {
   providerEntityId: string;
   actorUserId: string;
@@ -646,8 +646,14 @@ export async function reorderMyProviderPortfolio(input: {
       include: {
         mediaAsset: {
           select: {
-            id: true, status: true, resourceType: true, format: true,
-            bytes: true, width: true, height: true, uploadedAt: true
+            id: true,
+            status: true,
+            resourceType: true,
+            format: true,
+            bytes: true,
+            width: true,
+            height: true,
+            uploadedAt: true
           }
         }
       },
@@ -700,7 +706,8 @@ export async function setMyProviderPortfolioCover(input: {
           }
         }
       });
-      const activeCategories = profile?.approvals.map((approval) => approval.category) ?? [];
+      const activeCategories =
+        profile?.approvals.map((approval) => approval.category) ?? [];
       if (
         item.moderationStatus !== "APPROVED" ||
         item.publicationStatus !== "PUBLISHED" ||
@@ -733,9 +740,10 @@ export async function setMyProviderPortfolioCover(input: {
       data: {
         actorId: input.actorUserId,
         actorType: "user",
-        action: input.action === "SET"
-          ? "vybe.provider_portfolio_cover.set"
-          : "vybe.provider_portfolio_cover.cleared",
+        action:
+          input.action === "SET"
+            ? "vybe.provider_portfolio_cover.set"
+            : "vybe.provider_portfolio_cover.cleared",
         resourceType: "vybe_provider_portfolio_media",
         resourceId: item.id,
         metadata: { providerEntityId: entity.id }

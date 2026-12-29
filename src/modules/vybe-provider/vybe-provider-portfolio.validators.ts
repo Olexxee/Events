@@ -84,21 +84,26 @@ export const providerPortfolioContentSchema = z.object({
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
 
-
 export const providerPortfolioOrderSchema = z.object({
   params: z.object({ id: uuid }),
   query: z.object({}),
-  body: z.object({
-    orderedPortfolioMediaIds: z.array(uuid).min(1).max(100)
-  }).strict().superRefine((value, context) => {
-    if (new Set(value.orderedPortfolioMediaIds).size !== value.orderedPortfolioMediaIds.length) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["orderedPortfolioMediaIds"],
-        message: "Portfolio media IDs must be unique"
-      });
-    }
-  })
+  body: z
+    .object({
+      orderedPortfolioMediaIds: z.array(uuid).min(1).max(100)
+    })
+    .strict()
+    .superRefine((value, context) => {
+      if (
+        new Set(value.orderedPortfolioMediaIds).size !==
+        value.orderedPortfolioMediaIds.length
+      ) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["orderedPortfolioMediaIds"],
+          message: "Portfolio media IDs must be unique"
+        });
+      }
+    })
 });
 
 export const providerPortfolioCoverSchema = z.object({
