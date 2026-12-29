@@ -70,8 +70,12 @@ export async function withdrawMyProviderPortfolioMedia(input: {
       );
     }
     if (item.moderationStatus === "WITHDRAWN") return item;
-    const updated = await tx.vybeProviderPortfolioMedia.update({
-      where: { id: item.id },
+    const updatedCount = await tx.vybeProviderPortfolioMedia.updateMany({
+      where: {
+        id: item.id,
+        moderationStatus: item.moderationStatus,
+        publicationStatus: item.publicationStatus
+      },
       data: {
         moderationStatus: "WITHDRAWN",
         publicationStatus:
@@ -83,6 +87,16 @@ export async function withdrawMyProviderPortfolioMedia(input: {
             ? new Date()
             : item.unpublishedAt
       }
+    });
+    if (updatedCount.count !== 1) {
+      throw new AppError(
+        "PROVIDER_PORTFOLIO_WITHDRAWAL_CONFLICT",
+        "This portfolio image changed while withdrawal was being saved",
+        409
+      );
+    }
+    const updated = await tx.vybeProviderPortfolioMedia.findUniqueOrThrow({
+      where: { id: item.id }
     });
     await tx.auditLog.create({
       data: {
