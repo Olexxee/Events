@@ -250,8 +250,6 @@ export async function listProviderPortfolioModerationQueue(input: {
           id: true,
           displayName: true,
           status: true,
-          individualOwnerUserId: true,
-          representativeUserId: true
         }
       },
       rightsAttestedBy: {
@@ -311,11 +309,39 @@ export async function moderateProviderPortfolioMedia(input: {
         404
       );
     }
-    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${item.providerEntityId}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${lockedItem.providerEntityId}::uuid FOR UPDATE`;
+    const lockedItem = await tx.vybeProviderPortfolioMedia.findUnique({
+      where: { id: lockedItem.id },
+      include: {
+        providerEntity: {
+          select: {
+            id: true,
+            individualOwnerUserId: true,
+            representativeUserId: true
+          }
+        },
+        mediaAsset: {
+          select: {
+            id: true,
+            status: true,
+            purpose: true,
+            accessScope: true,
+            scanStatus: true
+          }
+        }
+      }
+    });
+    if (!lockedItem) {
+      throw new AppError(
+        "PROVIDER_PORTFOLIO_MEDIA_NOT_FOUND",
+        "Provider portfolio media was not found",
+        404
+      );
+    }
     if (
-      item.rightsAttestedByUserId === input.reviewerUserId ||
-      item.providerEntity.individualOwnerUserId === input.reviewerUserId ||
-      item.providerEntity.representativeUserId === input.reviewerUserId
+      lockedItem.rightsAttestedByUserId === input.reviewerUserId ||
+      lockedItem.providerEntity.individualOwnerUserId === input.reviewerUserId ||
+      lockedItem.providerEntity.representativeUserId === input.reviewerUserId
     ) {
       throw new AppError(
         "PROVIDER_PORTFOLIO_REVIEW_CONFLICT",
@@ -325,9 +351,9 @@ export async function moderateProviderPortfolioMedia(input: {
     }
 
     let moderationStatus: "APPROVED" | "REJECTED" = "APPROVED";
-    let publicationStatus = item.publicationStatus;
+    let publicationStatus = lockedItem.publicationStatus;
     if (input.decision === "TAKE_DOWN") {
-      if (item.publicationStatus !== "PUBLISHED") {
+      if (lockedItem.publicationStatus !== "PUBLISHED") {
         throw new AppError(
           "PROVIDER_PORTFOLIO_MEDIA_NOT_PUBLISHED",
           "Only published portfolio media can be taken down",
@@ -336,7 +362,7 @@ export async function moderateProviderPortfolioMedia(input: {
       }
       publicationStatus = "TAKEN_DOWN";
     } else {
-      if (item.moderationStatus !== "PENDING_REVIEW") {
+      if (lockedItem.moderationStatus !== "PENDING_REVIEW") {
         throw new AppError(
           "PROVIDER_PORTFOLIO_MEDIA_ALREADY_REVIEWED",
           "This portfolio image has already been reviewed",
@@ -345,10 +371,10 @@ export async function moderateProviderPortfolioMedia(input: {
       }
       if (
         input.decision === "APPROVE" &&
-        (item.mediaAsset.status !== "ACTIVE" ||
-          item.mediaAsset.purpose !== "VYBE_PROVIDER_PORTFOLIO" ||
-          item.mediaAsset.accessScope !== "PUBLIC_MEDIA" ||
-          item.mediaAsset.scanStatus !== "CLEAN")
+        (lockedItem.mediaAsset.status !== "ACTIVE" ||
+          lockedItem.mediaAsset.purpose !== "VYBE_PROVIDER_PORTFOLIO" ||
+          lockedItem.mediaAsset.accessScope !== "PUBLIC_MEDIA" ||
+          lockedItem.mediaAsset.scanStatus !== "CLEAN")
       ) {
         throw new AppError(
           "PROVIDER_PORTFOLIO_MEDIA_NOT_REVIEWABLE",
@@ -365,7 +391,7 @@ export async function moderateProviderPortfolioMedia(input: {
     const now = new Date();
     const updatedCount = await tx.vybeProviderPortfolioMedia.updateMany({
       where: {
-        id: item.id,
+        id: lockedItem.id,
         ...(input.decision === "TAKE_DOWN"
           ? {
               moderationStatus: "APPROVED",
@@ -393,7 +419,7 @@ export async function moderateProviderPortfolioMedia(input: {
       );
     }
     const updated = await tx.vybeProviderPortfolioMedia.findUniqueOrThrow({
-      where: { id: item.id }
+      where: { id: lockedItem.id }
     });
     await tx.auditLog.create({
       data: {
@@ -406,10 +432,10 @@ export async function moderateProviderPortfolioMedia(input: {
               ? "vybe.provider_portfolio_media.approved"
               : "vybe.provider_portfolio_media.rejected",
         resourceType: "vybe_provider_portfolio_media",
-        resourceId: item.id,
+        resourceId: lockedItem.id,
         metadata: {
-          providerEntityId: item.providerEntityId,
-          category: item.category,
+          providerEntityId: lockedItem.providerEntityId,
+          category: lockedItem.category,
           reason: input.reason ?? null
         }
       }
