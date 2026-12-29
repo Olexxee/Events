@@ -42,7 +42,9 @@ import {
   publicProviderPortfolioController,
   publishedProviderPortfolioContentController,
   setMyProviderPortfolioPublicationController,
-  withdrawMyProviderPortfolioMediaController
+  withdrawMyProviderPortfolioMediaController,
+  reorderMyProviderPortfolioController,
+  setMyProviderPortfolioCoverController
 } from "./vybe-provider-portfolio.controller.js";
 import {
   providerPortfolioEntityReadSchema,
@@ -51,6 +53,8 @@ import {
   providerPortfolioPublicationSchema,
   providerPortfolioContentSchema,
   providerPortfolioWithdrawSchema,
+  providerPortfolioOrderSchema,
+  providerPortfolioCoverSchema,
   publicProviderPortfolioSchema
 } from "./vybe-provider-portfolio.validators.js";
 
@@ -188,6 +192,22 @@ vybeProviderRouter.get(
   requireAuthenticated,
   validateRequest(providerPortfolioEntityReadSchema),
   listMyProviderPortfolioController
+);
+
+vybeProviderRouter.put(
+  "/vybe/provider-entities/:id/portfolio/order",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(providerPortfolioOrderSchema),
+  reorderMyProviderPortfolioController
+);
+
+vybeProviderRouter.patch(
+  "/vybe/provider-entities/:id/portfolio/:portfolioMediaId/cover",
+  authenticateRequest,
+  requireAuthenticated,
+  validateRequest(providerPortfolioCoverSchema),
+  setMyProviderPortfolioCoverController
 );
 
 vybeProviderRouter.delete(
