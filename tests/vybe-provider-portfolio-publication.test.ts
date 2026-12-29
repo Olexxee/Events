@@ -9,6 +9,7 @@ const { prisma } = vi.hoisted(() => ({
     vybeProviderPortfolioMedia: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
+      findUnique: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
       findUniqueOrThrow: vi.fn()
