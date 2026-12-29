@@ -309,9 +309,9 @@ export async function moderateProviderPortfolioMedia(input: {
         404
       );
     }
-    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${lockedItem.providerEntityId}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${item.providerEntityId}::uuid FOR UPDATE`;
     const lockedItem = await tx.vybeProviderPortfolioMedia.findUnique({
-      where: { id: lockedItem.id },
+      where: { id: item.id },
       include: {
         providerEntity: {
           select: {
@@ -397,7 +397,10 @@ export async function moderateProviderPortfolioMedia(input: {
               moderationStatus: "APPROVED",
               publicationStatus: "PUBLISHED"
             }
-          : { moderationStatus: "PENDING_REVIEW" })
+          : {
+              moderationStatus: "PENDING_REVIEW",
+              publicationStatus: lockedItem.publicationStatus
+            })
       },
       data: {
         moderationStatus,
