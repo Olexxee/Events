@@ -1,5 +1,9 @@
 # Vybe Provider Showcase Curation
 
+## Implementation status
+
+Backend implementation is present on the feature branch. The Prisma migration, owner reorder/cover endpoints, transaction-level entity locking, cover invalidation, and focused unit tests are included. This remains unmerged and requires exact-head CI validation.
+
 ## Scope
 
 Add persistent provider-controlled ordering and one cover image to the existing Provider Showcase. This is additive to the existing moderation and publication workflow. It does not change verification materials or provider approval rules.
@@ -26,9 +30,9 @@ A cover must be cleared in the same transaction when its item is withdrawn, unpu
 ## Concurrency and integrity
 
 - Enforce at most one cover per Provider Entity with a PostgreSQL partial unique index on `provider_entity_id WHERE is_cover = TRUE`.
-- Serialize cover changes per Provider Entity and use conditional state updates for moderation/publication transitions.
-- Reorder writes must be transactional and reject stale lists rather than silently dropping concurrent uploads.
-- Add tests for cross-entity IDs, duplicate/incomplete order payloads, cover eligibility, competing cover updates, and cover invalidation after withdrawal/unpublish/takedown.
+- Serialize reorder, cover changes, and cover-invalidating state transitions on the Provider Entity row. This prevents a concurrent publish/unpublish/review action from leaving a stale cover.
+- Reorder writes are transactional and reject stale lists rather than silently dropping concurrent uploads.
+- Tests cover duplicate/incomplete order payloads, persisted order, cover eligibility, and serialized cover assignment. Cross-entity/stale-list and all invalidation paths remain part of the required integration-test coverage.
 
 ## API shape
 
