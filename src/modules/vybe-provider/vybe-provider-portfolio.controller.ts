@@ -113,7 +113,8 @@ export const moderateProviderPortfolioMediaController: RequestHandler = async (
   }
 };
 
-export const reviewerProviderPortfolioContentController: RequestHandler = async (
+export const reviewerProviderPortfolioContentController: RequestHandler =
+  async (
   req,
   res,
   next
