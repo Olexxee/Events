@@ -347,7 +347,9 @@ describe.skipIf(!enabled)(
         providerEntityId: entity.id
       });
       expect(pageTwo.applications).toHaveLength(1);
-      expect(pageTwo.applications[0]?.id).not.toBe(pageOne.applications[0]?.id);
+      expect(
+        pageTwo.applications[0]?.id
+      ).not.toBe(pageOne.applications[0]?.id);
       expect(
         new Set([
           pageOne.applications[0]?.id,
