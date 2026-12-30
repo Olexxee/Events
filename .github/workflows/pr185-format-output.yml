@@ -1,0 +1,27 @@
+name: PR 185 formatter output
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  format-output:
+    if: github.event.pull_request.number == 185 && github.event.pull_request.head.ref == 'feat/vybe-provider-portfolio-reviewer-media-access'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx prettier@3.10.1 --write src/modules/vybe-provider/vybe-provider-portfolio.db.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pr185-prettier-output
+          path: src/modules/vybe-provider/vybe-provider-portfolio.db.ts
+          if-no-files-found: error
