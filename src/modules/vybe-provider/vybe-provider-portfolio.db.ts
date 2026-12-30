@@ -497,9 +497,7 @@ export async function getProviderPortfolioMediaForReviewerDownload(input: {
       item.mediaAsset.purpose !== "VYBE_PROVIDER_PORTFOLIO" ||
       item.mediaAsset.accessScope !== "PUBLIC_MEDIA" ||
       item.mediaAsset.resourceType !== "IMAGE" ||
-      !["jpg", "jpeg", "png", "webp", "avif"].includes(
-        item.mediaAsset.format
-      )
+      !["jpg", "jpeg", "png", "webp", "avif"].includes(item.mediaAsset.format)
     ) {
       deniedReason = "portfolio_media_not_reviewable";
     }
