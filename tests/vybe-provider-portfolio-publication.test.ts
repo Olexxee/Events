@@ -331,9 +331,7 @@ describe("provider portfolio reviewer media access", () => {
     prisma.auditLog.create.mockResolvedValue({});
   });
 
-  it(
-    "authorizes clean showcase media for a reviewer and records access",
-    async () => {
+  it("authorizes clean showcase media for a reviewer and records access", async () => {
     prisma.vybeProviderPortfolioMedia.findUnique.mockResolvedValue({
       id: portfolioMediaId,
       providerEntityId,
