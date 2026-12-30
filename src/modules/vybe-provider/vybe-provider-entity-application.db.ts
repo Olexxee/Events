@@ -231,11 +231,12 @@ export async function submitProviderEntityApplications(input: {
 export async function listProviderEntityApplicationReviewQueue(input: {
   limit: number;
   cursor?: string;
+  providerEntityId?: string;
 }) {
   const prisma = getPrismaClient();
   const rows = await prisma.vybeProviderApplication.findMany({
     where: {
-      providerEntityId: { not: null },
+      providerEntityId: input.providerEntityId ?? { not: null },
       status: { in: OPEN_STATUSES }
     },
     include: {
