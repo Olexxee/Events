@@ -2,7 +2,8 @@ import {
   submitProviderEntityApplications as submitProviderEntityApplicationsDb,
   reviewProviderEntityApplication as reviewProviderEntityApplicationDb,
   respondToProviderEntityApplication as respondToProviderEntityApplicationDb,
-  listProviderEntityApplications as listProviderEntityApplicationsDb
+  listProviderEntityApplications as listProviderEntityApplicationsDb,
+  listProviderEntityApplicationReviewQueue as listProviderEntityApplicationReviewQueueDb
 } from "./vybe-provider-entity-application.db.js";
 import {
   addProviderApplicationEvidence,
@@ -108,6 +109,13 @@ export async function respondToVybeProviderEntityApplication(
   input: Parameters<typeof respondToProviderEntityApplicationDb>[0]
 ) {
   return respondToProviderEntityApplicationDb(input);
+}
+
+export async function getProviderEntityApplicationReviewQueue(input: {
+  limit: number;
+  cursor?: string;
+}) {
+  return listProviderEntityApplicationReviewQueueDb(input);
 }
 
 export async function getProviderEntityApplications(
