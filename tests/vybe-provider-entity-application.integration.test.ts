@@ -11,6 +11,7 @@ import {
 import {
   reviewProviderEntityApplication,
   listProviderEntityApplications,
+  listProviderEntityApplicationReviewQueue,
   respondToProviderEntityApplication,
   submitProviderEntityApplications
 } from "../src/modules/vybe-provider/vybe-provider-entity-application.db.js";
@@ -311,6 +312,60 @@ describe.skipIf(!enabled)(
         })
       ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
       expect(applications[0]?.providerEntityId).toBe(entity.id);
+    });
+
+    it("lists only open Provider Entity applications in stable cursor pages", async () => {
+      const owner = await createUser();
+      const reviewer = await createUser();
+      const entity = await createEntity(owner.id);
+      const submitted = await submitProviderEntityApplications({
+        providerEntityId: entity.id,
+        applicantUserId: owner.id,
+        principal: { subjectId: owner.id, subjectType: "user" },
+        categories: [category("DINING"), category("DRINKS")],
+        supplyAuthorityAttested: true,
+        termsAccepted: true
+      });
+      const [firstApplication, secondApplication] = submitted.applications;
+      if (!firstApplication || !secondApplication) {
+        throw new Error("Expected two submitted applications");
+      }
+
+      const pageOne = await listProviderEntityApplicationReviewQueue({
+        limit: 1,
+        providerEntityId: entity.id
+      });
+      expect(pageOne.applications).toHaveLength(1);
+      expect([firstApplication.id, secondApplication.id]).toContain(
+        pageOne.applications[0]?.id
+      );
+      expect(pageOne.nextCursor).toBe(firstApplication.id);
+
+      const pageTwo = await listProviderEntityApplicationReviewQueue({
+        limit: 1,
+        cursor: pageOne.nextCursor ?? undefined,
+        providerEntityId: entity.id
+      });
+      expect(pageTwo.applications).toHaveLength(1);
+      expect(pageTwo.applications[0]?.id).not.toBe(pageOne.applications[0]?.id);
+      expect(
+        new Set([pageOne.applications[0]?.id, pageTwo.applications[0]?.id])
+      ).toEqual(new Set([firstApplication.id, secondApplication.id]));
+      expect(pageTwo.nextCursor).toBeNull();
+
+      await reviewProviderEntityApplication({
+        applicationId: secondApplication.id,
+        reviewerUserId: reviewer.id,
+        decision: "REJECTED",
+        reason: "This application does not meet the category requirements."
+      });
+      const remaining = await listProviderEntityApplicationReviewQueue({
+        limit: 100,
+        providerEntityId: entity.id
+      });
+      expect(remaining.applications.map((item) => item.id)).toEqual([
+        firstApplication.id
+      ]);
     });
 
     it("requires a verified account and the accountable entity controller", async () => {

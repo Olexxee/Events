@@ -15,6 +15,7 @@ import {
   submitVybeProviderApplicationController,
   submitProviderEntityApplicationController,
   reviewProviderEntityApplicationController,
+  providerEntityApplicationReviewQueueController,
   respondToProviderEntityApplicationController,
   listProviderEntityApplicationsController,
   vybeProviderApplicationQueueController,
@@ -30,6 +31,7 @@ import {
   submitVybeProviderApplicationSchema,
   submitProviderEntityApplicationSchema,
   reviewProviderEntityApplicationSchema,
+  providerEntityApplicationReviewQueueSchema,
   respondToProviderEntityApplicationSchema,
   providerEntityApplicationsReadSchema,
   providerEvidenceDownloadSchema,
@@ -82,6 +84,15 @@ vybeProviderRouter.post(
   requireAuthenticated,
   validateRequest(respondToProviderEntityApplicationSchema),
   respondToProviderEntityApplicationController
+);
+
+vybeProviderRouter.get(
+  "/vybe/provider-entity-applications",
+  authenticateRequest,
+  requireAuthenticated,
+  requirePermission("platform:vybe:providers:review"),
+  validateRequest(providerEntityApplicationReviewQueueSchema),
+  providerEntityApplicationReviewQueueController
 );
 
 vybeProviderRouter.patch(
