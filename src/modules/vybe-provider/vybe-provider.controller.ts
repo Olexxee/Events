@@ -148,7 +148,7 @@ export const vybeProviderApplicationQueueController: RequestHandler = async (
 ) => {
   try {
     const query = getValidatedRequest<{
-      query: { limit: number; cursor?: string };
+      query: { limit: number; cursor?: string; providerEntityId?: string };
     }>(res).query;
     const page = await getVybeProviderApplicationQueue(query);
     return successResponse(res, page);
