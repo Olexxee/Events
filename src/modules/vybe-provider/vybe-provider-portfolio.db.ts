@@ -478,23 +478,31 @@ export async function getProviderPortfolioMediaForReviewerDownload(input: {
         }
       }
     });
+
     let deniedReason: string | null = null;
-    if (!item) deniedReason = "portfolio_media_not_found";
-    else if (
+    if (!item) {
+      deniedReason = "portfolio_media_not_found";
+    } else if (
       item.rightsAttestedByUserId === input.reviewerUserId ||
       item.providerEntity.individualOwnerUserId === input.reviewerUserId ||
       item.providerEntity.representativeUserId === input.reviewerUserId
-    ) deniedReason = "self_review_forbidden";
-    else if (item.moderationStatus === "WITHDRAWN") deniedReason = "portfolio_media_withdrawn";
-    else if (
+    ) {
+      deniedReason = "self_review_forbidden";
+    } else if (item.moderationStatus === "WITHDRAWN") {
+      deniedReason = "portfolio_media_withdrawn";
+    } else if (
       !item.mediaAsset ||
       item.mediaAsset.status !== "ACTIVE" ||
       item.mediaAsset.scanStatus !== "CLEAN" ||
       item.mediaAsset.purpose !== "VYBE_PROVIDER_PORTFOLIO" ||
       item.mediaAsset.accessScope !== "PUBLIC_MEDIA" ||
       item.mediaAsset.resourceType !== "IMAGE" ||
-      !["jpg", "jpeg", "png", "webp", "avif"].includes(item.mediaAsset.format)
-    ) deniedReason = "portfolio_media_not_reviewable";
+      !["jpg", "jpeg", "png", "webp", "avif"].includes(
+        item.mediaAsset.format
+      )
+    ) {
+      deniedReason = "portfolio_media_not_reviewable";
+    }
 
     await tx.auditLog.create({
       data: {
@@ -511,6 +519,7 @@ export async function getProviderPortfolioMediaForReviewerDownload(input: {
         }
       }
     });
+
     if (deniedReason || !item?.mediaAsset) return null;
     return {
       id: item.mediaAsset.id,
@@ -526,6 +535,7 @@ export async function recordProviderPortfolioMediaReviewAccessOutcome(input: {
   portfolioMediaId: string;
   reviewerUserId: string;
   outcome: "denied" | "success" | "failed";
+  reason?: string;
 }) {
   await getPrismaClient().auditLog.create({
     data: {
@@ -535,7 +545,11 @@ export async function recordProviderPortfolioMediaReviewAccessOutcome(input: {
       resourceType: "vybe_provider_portfolio_media",
       resourceId: input.portfolioMediaId,
       outcome: input.outcome,
-      metadata: { accessMode: "REVIEWER", phase: "media_stream" }
+      metadata: {
+        accessMode: "REVIEWER",
+        phase: "media_stream",
+        ...(input.reason ? { reason: input.reason } : {})
+      }
     }
   });
 }
