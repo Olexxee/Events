@@ -322,7 +322,6 @@ describe("provider portfolio curation", () => {
   });
 });
 
-
 describe("provider portfolio reviewer media access", () => {
   const reviewerUserId = "00000000-0000-4000-8000-000000000009";
 
@@ -334,7 +333,9 @@ describe("provider portfolio reviewer media access", () => {
     prisma.auditLog.create.mockResolvedValue({});
   });
 
-  it("authorizes clean showcase media for a reviewer and records access", async () => {
+  it(
+    "authorizes clean showcase media for a reviewer and records access",
+    async () => {
     prisma.vybeProviderPortfolioMedia.findUnique.mockResolvedValue({
       id: portfolioMediaId,
       providerEntityId,
