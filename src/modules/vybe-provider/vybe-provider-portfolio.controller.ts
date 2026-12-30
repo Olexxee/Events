@@ -123,11 +123,13 @@ export const reviewerProviderPortfolioContentController: RequestHandler = async 
     const { portfolioMediaId } = getValidatedRequest<{
       params: { portfolioMediaId: string };
     }>(res).params;
+
     if (!auth.permissions.includes("platform:vybe:providers:review")) {
       await db.recordProviderPortfolioMediaReviewAccessOutcome({
         portfolioMediaId,
         reviewerUserId: auth.subjectId,
-        outcome: "denied"
+        outcome: "denied",
+        reason: "missing_review_permission"
       });
       throw new AppError(
         "FORBIDDEN",
@@ -135,6 +137,7 @@ export const reviewerProviderPortfolioContentController: RequestHandler = async 
         403
       );
     }
+
     const asset = await db.getProviderPortfolioMediaForReviewerDownload({
       portfolioMediaId,
       reviewerUserId: auth.subjectId
@@ -146,6 +149,7 @@ export const reviewerProviderPortfolioContentController: RequestHandler = async 
         404
       );
     }
+
     try {
       await streamProviderPortfolioMedia(asset, res);
     } catch (error) {
@@ -156,6 +160,7 @@ export const reviewerProviderPortfolioContentController: RequestHandler = async 
       });
       throw error;
     }
+
     await db.recordProviderPortfolioMediaReviewAccessOutcome({
       portfolioMediaId,
       reviewerUserId: auth.subjectId,
