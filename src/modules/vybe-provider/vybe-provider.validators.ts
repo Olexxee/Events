@@ -163,7 +163,8 @@ export const providerEntityApplicationReviewQueueSchema = z.object({
   params: z.object({}),
   query: z.object({
     limit: z.coerce.number().int().min(1).max(100).default(50),
-    cursor: uuidSchema.optional()
+    cursor: uuidSchema.optional(),
+    providerEntityId: uuidSchema.optional()
   }),
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
