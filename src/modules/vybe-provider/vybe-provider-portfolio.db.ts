@@ -497,6 +497,7 @@ export async function getProviderPortfolioMediaForReviewerDownload(input: {
       item.mediaAsset.purpose !== "VYBE_PROVIDER_PORTFOLIO" ||
       item.mediaAsset.accessScope !== "PUBLIC_MEDIA" ||
       item.mediaAsset.resourceType !== "IMAGE" ||
+      item.mediaAsset.format === null ||
       !["jpg", "jpeg", "png", "webp", "avif"].includes(item.mediaAsset.format)
     ) {
       deniedReason = "portfolio_media_not_reviewable";
@@ -518,7 +519,7 @@ export async function getProviderPortfolioMediaForReviewerDownload(input: {
       }
     });
 
-    if (deniedReason || !item?.mediaAsset) return null;
+    if (deniedReason || !item?.mediaAsset || !item.mediaAsset.format) return null;
     return {
       id: item.mediaAsset.id,
       publicId: item.mediaAsset.publicId,
