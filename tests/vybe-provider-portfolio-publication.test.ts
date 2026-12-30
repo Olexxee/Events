@@ -74,9 +74,7 @@ function withdraw() {
 describe("provider portfolio publication concurrency", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    prisma.$transaction.mockImplementation(async (callback) =>
-      callback(prisma)
-    );
+    prisma.$transaction.mockImplementation(async (callback) => callback(prisma));
     prisma.$queryRaw.mockResolvedValue([]);
     prisma.vybeProviderPortfolioMedia.findMany.mockResolvedValue([
       { id: portfolioMediaId },
