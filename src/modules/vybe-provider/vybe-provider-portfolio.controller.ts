@@ -139,7 +139,7 @@ export const reviewerProviderPortfolioContentController: RequestHandler =
         portfolioMediaId,
         reviewerUserId: auth.subjectId
       });
-      if (!asset) {
+      if (!asset || !asset.format) {
         throw new AppError(
           "PROVIDER_PORTFOLIO_MEDIA_NOT_FOUND",
           "Provider Showcase media was not found or is not available for review",
