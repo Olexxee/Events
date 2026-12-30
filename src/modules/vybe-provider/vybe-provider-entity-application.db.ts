@@ -228,6 +228,70 @@ export async function submitProviderEntityApplications(input: {
   }
 }
 
+export async function listProviderEntityApplicationReviewQueue(input: {
+  limit: number;
+  cursor?: string;
+}) {
+  const prisma = getPrismaClient();
+  const rows = await prisma.vybeProviderApplication.findMany({
+    where: {
+      providerEntityId: { not: null },
+      status: { in: OPEN_STATUSES }
+    },
+    include: {
+      providerEntity: {
+        select: {
+          id: true,
+          ownershipType: true,
+          displayName: true,
+          status: true
+        }
+      },
+      locations: true,
+      evidence: {
+        select: {
+          id: true,
+          evidenceType: true,
+          requirementReason: true,
+          mediaAssetId: true,
+          status: true,
+          reviewedAt: true,
+          reviewReason: true,
+          createdAt: true
+        },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }]
+      },
+      reviews: {
+        select: {
+          reviewerUserId: true,
+          action: true,
+          reason: true,
+          createdAt: true
+        },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }]
+      },
+      responses: {
+        select: {
+          id: true,
+          authorUserId: true,
+          message: true,
+          createdAt: true
+        },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }]
+      }
+    },
+    orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+    take: input.limit + 1,
+    ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {})
+  });
+  const hasMore = rows.length > input.limit;
+  const applications = hasMore ? rows.slice(0, input.limit) : rows;
+  return {
+    applications,
+    nextCursor: hasMore ? (applications.at(-1)?.id ?? null) : null
+  };
+}
+
 export async function reviewProviderEntityApplication(input: {
   applicationId: string;
   reviewerUserId: string;
