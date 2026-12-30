@@ -16,6 +16,7 @@ import {
   decideVybeProviderEntityApplication,
   respondToVybeProviderEntityApplication,
   getProviderEntityApplications,
+  getProviderEntityApplicationReviewQueue,
   getMyVybeProviderApplications,
   getOrganizationVybeProviderApplications,
   getOrganizationVybeProviderApprovals,
@@ -355,6 +356,19 @@ type ReviewProviderEntityApplicationBody = {
   conditions?: string[];
   expiresAt?: string;
 };
+
+export const providerEntityApplicationReviewQueueController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const query = getValidatedRequest<{
+        query: { limit: number; cursor?: string };
+      }>(res).query;
+      const page = await getProviderEntityApplicationReviewQueue(query);
+      return successResponse(res, page);
+    } catch (error) {
+      return next(error);
+    }
+  };
 
 export const reviewProviderEntityApplicationController: RequestHandler = async (
   req,
