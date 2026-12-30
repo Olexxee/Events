@@ -74,7 +74,9 @@ function withdraw() {
 describe("provider portfolio publication concurrency", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    prisma.$transaction.mockImplementation(async (callback) => callback(prisma));
+    prisma.$transaction.mockImplementation(async (callback) =>
+      callback(prisma)
+    );
     prisma.$queryRaw.mockResolvedValue([]);
     prisma.vybeProviderPortfolioMedia.findMany.mockResolvedValue([
       { id: portfolioMediaId },
@@ -410,7 +412,9 @@ describe("provider portfolio reviewer media access", () => {
       expect.objectContaining({
         data: expect.objectContaining({
           outcome: "denied",
-          metadata: expect.objectContaining({ reason: "self_review_forbidden" })
+          metadata: expect.objectContaining({
+            reason: "self_review_forbidden"
+          })
         })
       })
     );
