@@ -383,8 +383,7 @@ export async function moderateProviderPortfolioMedia(input: {
           409
         );
       }
-      moderationStatus =
-        input.decision === "APPROVE" ? "APPROVED" : "REJECTED";
+      moderationStatus = input.decision === "APPROVE" ? "APPROVED" : "REJECTED";
       if (moderationStatus === "REJECTED") {
         publicationStatus = "UNPUBLISHED";
       }
