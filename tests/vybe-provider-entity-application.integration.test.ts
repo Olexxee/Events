@@ -346,7 +346,8 @@ describe.skipIf(!enabled)(
         limit: 2,
         cursor: pageTwo.nextCursor ?? undefined
       });
-      expect(pageThree.applications.length).toBeGreaterThanOrEqual(0);
+      expect(pageThree.applications).toHaveLength(1);
+      expect(pageThree.nextCursor).toBeNull();
       expect(
         new Set([
           ...pageOne.applications.map((item) => item.id),
