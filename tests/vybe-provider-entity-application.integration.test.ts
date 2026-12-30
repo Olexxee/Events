@@ -11,6 +11,7 @@ import {
 import {
   reviewProviderEntityApplication,
   listProviderEntityApplications,
+  listProviderEntityApplicationReviewQueue,
   respondToProviderEntityApplication,
   submitProviderEntityApplications
 } from "../src/modules/vybe-provider/vybe-provider-entity-application.db.js";
@@ -311,6 +312,59 @@ describe.skipIf(!enabled)(
         })
       ).rejects.toMatchObject({ code: "PROVIDER_ENTITY_ACCESS_DENIED" });
       expect(applications[0]?.providerEntityId).toBe(entity.id);
+    });
+
+    it("lists only open Provider Entity applications in stable cursor pages", async () => {
+      const ownerOne = await createUser();
+      const ownerTwo = await createUser();
+      const ownerThree = await createUser();
+      const entityOne = await createEntity(ownerOne.id);
+      const entityTwo = await createEntity(ownerTwo.id);
+      const entityThree = await createEntity(ownerThree.id);
+      const first = await submit(ownerOne.id, entityOne.id);
+      const second = await submit(ownerTwo.id, entityTwo.id);
+      const third = await submit(ownerThree.id, entityThree.id);
+      const firstApplication = first.applications[0];
+      const secondApplication = second.applications[0];
+      const thirdApplication = third.applications[0];
+      if (!firstApplication || !secondApplication || !thirdApplication) {
+        throw new Error("Expected submitted applications");
+      }
+
+      const pageOne = await listProviderEntityApplicationReviewQueue({ limit: 1 });
+      expect(pageOne.applications).toHaveLength(1);
+      expect(pageOne.nextCursor).toBe(pageOne.applications[0]?.id);
+
+      const pageTwo = await listProviderEntityApplicationReviewQueue({
+        limit: 1,
+        cursor: pageOne.nextCursor ?? undefined
+      });
+      expect(pageTwo.applications).toHaveLength(1);
+      expect(pageTwo.applications[0]?.id).not.toBe(pageOne.applications[0]?.id);
+
+      const pageThree = await listProviderEntityApplicationReviewQueue({
+        limit: 2,
+        cursor: pageTwo.nextCursor ?? undefined
+      });
+      expect(pageThree.applications.length).toBeGreaterThanOrEqual(0);
+      expect(
+        new Set([
+          ...pageOne.applications.map((item) => item.id),
+          ...pageTwo.applications.map((item) => item.id),
+          ...pageThree.applications.map((item) => item.id)
+        ]).size
+      ).toBe(3);
+
+      await reviewProviderEntityApplication({
+        applicationId: secondApplication.id,
+        reviewerUserId: (await createUser()).id,
+        decision: "REJECTED",
+        reason: "This application does not meet the category requirements."
+      });
+      const remaining = await listProviderEntityApplicationReviewQueue({ limit: 100 });
+      expect(remaining.applications.map((item) => item.id)).not.toContain(secondApplication.id);
+      expect(remaining.applications.map((item) => item.id)).toContain(firstApplication.id);
+      expect(remaining.applications.map((item) => item.id)).toContain(thirdApplication.id);
     });
 
     it("requires a verified account and the accountable entity controller", async () => {
