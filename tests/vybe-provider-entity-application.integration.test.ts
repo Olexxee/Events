@@ -347,14 +347,9 @@ describe.skipIf(!enabled)(
         providerEntityId: entity.id
       });
       expect(pageTwo.applications).toHaveLength(1);
+      expect(pageTwo.applications[0]?.id).not.toBe(pageOne.applications[0]?.id);
       expect(
-        pageTwo.applications[0]?.id
-      ).not.toBe(pageOne.applications[0]?.id);
-      expect(
-        new Set([
-          pageOne.applications[0]?.id,
-          pageTwo.applications[0]?.id
-        ])
+        new Set([pageOne.applications[0]?.id, pageTwo.applications[0]?.id])
       ).toEqual(new Set([firstApplication.id, secondApplication.id]));
       expect(pageTwo.nextCursor).toBeNull();
 
