@@ -27,7 +27,9 @@ import {
   setMyProviderPortfolioPublication,
   withdrawMyProviderPortfolioMedia,
   reorderMyProviderPortfolio,
-  setMyProviderPortfolioCover
+  setMyProviderPortfolioCover,
+  getProviderPortfolioMediaForReviewerDownload,
+  recordProviderPortfolioMediaReviewAccessOutcome
 } from "../src/modules/vybe-provider/vybe-provider-portfolio.db.js";
 
 const ownerUserId = "00000000-0000-4000-8000-000000000001";
@@ -317,5 +319,108 @@ describe("provider portfolio curation", () => {
       })
     ).rejects.toMatchObject({ code: "PROVIDER_PORTFOLIO_COVER_NOT_ELIGIBLE" });
     expect(prisma.vybeProviderPortfolioMedia.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("provider portfolio reviewer media access", () => {
+  const reviewerUserId = "00000000-0000-4000-8000-000000000009";
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    prisma.$transaction.mockImplementation(async (callback) => callback(prisma));
+    prisma.auditLog.create.mockResolvedValue({});
+  });
+
+  it("authorizes clean showcase media for a reviewer and records access", async () => {
+    prisma.vybeProviderPortfolioMedia.findUnique.mockResolvedValue({
+      id: portfolioMediaId,
+      providerEntityId,
+      rightsAttestedByUserId: ownerUserId,
+      moderationStatus: "PENDING_REVIEW",
+      providerEntity: {
+        id: providerEntityId,
+        individualOwnerUserId: ownerUserId,
+        representativeUserId: null
+      },
+      mediaAsset: {
+        id: "00000000-0000-4000-8000-000000000010",
+        publicId: "vybe/provider-showcase/item",
+        resourceType: "IMAGE",
+        format: "webp",
+        bytes: 1200,
+        status: "ACTIVE",
+        purpose: "VYBE_PROVIDER_PORTFOLIO",
+        accessScope: "PUBLIC_MEDIA",
+        scanStatus: "CLEAN"
+      }
+    });
+
+    await expect(getProviderPortfolioMediaForReviewerDownload({
+      portfolioMediaId,
+      reviewerUserId
+    })).resolves.toMatchObject({
+      publicId: "vybe/provider-showcase/item",
+      resourceType: "IMAGE",
+      format: "webp"
+    });
+    expect(prisma.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        action: "vybe.provider_portfolio_media.content",
+        outcome: "authorized",
+        metadata: expect.objectContaining({ accessMode: "REVIEWER" })
+      })
+    }));
+  });
+
+  it("denies self-review and records the denial", async () => {
+    prisma.vybeProviderPortfolioMedia.findUnique.mockResolvedValue({
+      id: portfolioMediaId,
+      providerEntityId,
+      rightsAttestedByUserId: reviewerUserId,
+      moderationStatus: "PENDING_REVIEW",
+      providerEntity: {
+        id: providerEntityId,
+        individualOwnerUserId: ownerUserId,
+        representativeUserId: null
+      },
+      mediaAsset: {
+        id: "00000000-0000-4000-8000-000000000010",
+        publicId: "vybe/provider-showcase/item",
+        resourceType: "IMAGE",
+        format: "webp",
+        bytes: 1200,
+        status: "ACTIVE",
+        purpose: "VYBE_PROVIDER_PORTFOLIO",
+        accessScope: "PUBLIC_MEDIA",
+        scanStatus: "CLEAN"
+      }
+    });
+
+    await expect(getProviderPortfolioMediaForReviewerDownload({
+      portfolioMediaId,
+      reviewerUserId
+    })).resolves.toBeNull();
+    expect(prisma.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        outcome: "denied",
+        metadata: expect.objectContaining({ reason: "self_review_forbidden" })
+      })
+    }));
+  });
+
+  it("records the completed media stream outcome", async () => {
+    await recordProviderPortfolioMediaReviewAccessOutcome({
+      portfolioMediaId,
+      reviewerUserId,
+      outcome: "success"
+    });
+    expect(prisma.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        action: "vybe.provider_portfolio_media.content",
+        outcome: "success",
+        metadata: expect.objectContaining({ phase: "media_stream" })
+      })
+    }));
   });
 });
