@@ -127,7 +127,7 @@ export const reviewerProviderPortfolioContentController: RequestHandler = async 
       await db.recordProviderPortfolioMediaReviewAccessOutcome({
         portfolioMediaId,
         reviewerUserId: auth.subjectId,
-        outcome: "failed"
+        outcome: "denied"
       });
       throw new AppError(
         "FORBIDDEN",
