@@ -525,7 +525,7 @@ export async function getProviderPortfolioMediaForReviewerDownload(input: {
 export async function recordProviderPortfolioMediaReviewAccessOutcome(input: {
   portfolioMediaId: string;
   reviewerUserId: string;
-  outcome: "success" | "failed";
+  outcome: "denied" | "success" | "failed";
 }) {
   await getPrismaClient().auditLog.create({
     data: {
