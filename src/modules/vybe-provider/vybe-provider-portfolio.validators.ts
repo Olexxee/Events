@@ -78,6 +78,12 @@ export const publicProviderPortfolioSchema = z.object({
   body: z.preprocess((value) => value ?? {}, z.object({}))
 });
 
+export const providerPortfolioReviewerContentSchema = z.object({
+  params: z.object({ portfolioMediaId: uuid }),
+  query: z.object({}),
+  body: z.preprocess((value) => value ?? {}, z.object({}))
+});
+
 export const providerPortfolioContentSchema = z.object({
   params: z.object({ portfolioMediaId: uuid }),
   query: z.object({}),
