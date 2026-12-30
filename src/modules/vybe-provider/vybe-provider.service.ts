@@ -114,6 +114,7 @@ export async function respondToVybeProviderEntityApplication(
 export async function getProviderEntityApplicationReviewQueue(input: {
   limit: number;
   cursor?: string;
+  providerEntityId?: string;
 }) {
   return listProviderEntityApplicationReviewQueueDb(input);
 }
