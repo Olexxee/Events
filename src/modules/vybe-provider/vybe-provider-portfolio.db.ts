@@ -448,6 +448,98 @@ export async function moderateProviderPortfolioMedia(input: {
   });
 }
 
+export async function getProviderPortfolioMediaForReviewerDownload(input: {
+  portfolioMediaId: string;
+  reviewerUserId: string;
+}) {
+  return getPrismaClient().$transaction(async (tx) => {
+    const item = await tx.vybeProviderPortfolioMedia.findUnique({
+      where: { id: input.portfolioMediaId },
+      include: {
+        providerEntity: {
+          select: {
+            id: true,
+            individualOwnerUserId: true,
+            representativeUserId: true
+          }
+        },
+        mediaAsset: {
+          select: {
+            id: true,
+            publicId: true,
+            resourceType: true,
+            format: true,
+            bytes: true,
+            status: true,
+            purpose: true,
+            accessScope: true,
+            scanStatus: true
+          }
+        }
+      }
+    });
+    let deniedReason: string | null = null;
+    if (!item) deniedReason = "portfolio_media_not_found";
+    else if (
+      item.rightsAttestedByUserId === input.reviewerUserId ||
+      item.providerEntity.individualOwnerUserId === input.reviewerUserId ||
+      item.providerEntity.representativeUserId === input.reviewerUserId
+    ) deniedReason = "self_review_forbidden";
+    else if (item.moderationStatus === "WITHDRAWN") deniedReason = "portfolio_media_withdrawn";
+    else if (
+      !item.mediaAsset ||
+      item.mediaAsset.status !== "ACTIVE" ||
+      item.mediaAsset.scanStatus !== "CLEAN" ||
+      item.mediaAsset.purpose !== "VYBE_PROVIDER_PORTFOLIO" ||
+      item.mediaAsset.accessScope !== "PUBLIC_MEDIA" ||
+      item.mediaAsset.resourceType !== "IMAGE" ||
+      !["jpg", "jpeg", "png", "webp", "avif"].includes(item.mediaAsset.format)
+    ) deniedReason = "portfolio_media_not_reviewable";
+
+    await tx.auditLog.create({
+      data: {
+        actorId: input.reviewerUserId,
+        actorType: "user",
+        action: "vybe.provider_portfolio_media.content",
+        resourceType: "vybe_provider_portfolio_media",
+        resourceId: input.portfolioMediaId,
+        outcome: deniedReason ? "denied" : "authorized",
+        metadata: {
+          accessMode: "REVIEWER",
+          ...(item ? { providerEntityId: item.providerEntityId } : {}),
+          ...(deniedReason ? { reason: deniedReason } : {})
+        }
+      }
+    });
+    if (deniedReason || !item?.mediaAsset) return null;
+    return {
+      id: item.mediaAsset.id,
+      publicId: item.mediaAsset.publicId,
+      resourceType: "IMAGE" as const,
+      format: item.mediaAsset.format,
+      bytes: item.mediaAsset.bytes
+    };
+  });
+}
+
+export async function recordProviderPortfolioMediaReviewAccessOutcome(input: {
+  portfolioMediaId: string;
+  reviewerUserId: string;
+  outcome: "success" | "failed";
+}) {
+  await getPrismaClient().auditLog.create({
+    data: {
+      actorId: input.reviewerUserId,
+      actorType: "user",
+      action: "vybe.provider_portfolio_media.content",
+      resourceType: "vybe_provider_portfolio_media",
+      resourceId: input.portfolioMediaId,
+      outcome: input.outcome,
+      metadata: { accessMode: "REVIEWER", phase: "media_stream" }
+    }
+  });
+}
+
 export async function listPublishedProviderPortfolio(input: {
   providerEntityId: string;
   category?: VybeCategory;
