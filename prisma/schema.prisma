@@ -1127,6 +1127,8 @@ model VybeProviderPortfolioMedia {
   moderatedAt                DateTime?                               @map("moderated_at") @db.Timestamptz(6)
   moderationReason           String?                                 @map("moderation_reason") @db.VarChar(1000)
   publicationStatus          VybeProviderPortfolioPublicationStatus  @default(UNPUBLISHED) @map("publication_status")
+  displayOrder               Int                                     @default(0) @map("display_order")
+  isCover                    Boolean                                 @default(false) @map("is_cover")
   publishedAt                DateTime?                               @map("published_at") @db.Timestamptz(6)
   unpublishedAt              DateTime?                               @map("unpublished_at") @db.Timestamptz(6)
   createdAt                  DateTime                                @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -1139,6 +1141,7 @@ model VybeProviderPortfolioMedia {
   @@unique([mediaAssetId, providerEntityId], map: "vybe_provider_portfolio_media_asset_entity_key")
   @@index([providerEntityId, moderationStatus, createdAt], map: "vybe_provider_portfolio_entity_moderation_created_idx")
   @@index([providerEntityId, publicationStatus, category, createdAt], map: "vybe_provider_portfolio_entity_publication_category_idx")
+  @@index([providerEntityId, displayOrder, createdAt], map: "vybe_provider_portfolio_entity_display_order_idx")
   @@map("vybe_provider_portfolio_media")
 }
 

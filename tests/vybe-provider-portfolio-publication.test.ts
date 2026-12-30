@@ -3,10 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { prisma } = vi.hoisted(() => ({
   prisma: {
     $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
     user: { findUnique: vi.fn() },
     vybeProviderEntity: { findFirst: vi.fn() },
     vybeProviderPortfolioMedia: {
+      findMany: vi.fn(),
       findFirst: vi.fn(),
+      findUnique: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
       findUniqueOrThrow: vi.fn()
@@ -22,7 +25,9 @@ vi.mock("../src/infrastructure/database/prisma.js", () => ({
 
 import {
   setMyProviderPortfolioPublication,
-  withdrawMyProviderPortfolioMedia
+  withdrawMyProviderPortfolioMedia,
+  reorderMyProviderPortfolio,
+  setMyProviderPortfolioCover
 } from "../src/modules/vybe-provider/vybe-provider-portfolio.db.js";
 
 const ownerUserId = "00000000-0000-4000-8000-000000000001";
@@ -70,6 +75,11 @@ describe("provider portfolio publication concurrency", () => {
     prisma.$transaction.mockImplementation(async (callback) =>
       callback(prisma)
     );
+    prisma.$queryRaw.mockResolvedValue([]);
+    prisma.vybeProviderPortfolioMedia.findMany.mockResolvedValue([
+      { id: portfolioMediaId },
+      { id: "00000000-0000-4000-8000-000000000004" }
+    ]);
     prisma.user.findUnique.mockResolvedValue({
       status: "ACTIVE",
       emailVerifiedAt: new Date()
@@ -191,5 +201,121 @@ describe("provider portfolio publication concurrency", () => {
         })
       })
     );
+  });
+});
+
+describe("provider portfolio curation", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    prisma.$transaction.mockImplementation(async (callback) =>
+      callback(prisma)
+    );
+    prisma.$queryRaw.mockResolvedValue([]);
+    prisma.user.findUnique.mockResolvedValue({
+      status: "ACTIVE",
+      emailVerifiedAt: new Date()
+    });
+    prisma.vybeProviderEntity.findFirst.mockResolvedValue({
+      id: providerEntityId,
+      ownershipType: "INDIVIDUAL",
+      individualOwnerUserId: ownerUserId,
+      status: "ACTIVE"
+    });
+    prisma.vybeProviderProfile.findUnique.mockResolvedValue({
+      approvals: [{ category: "DINING" }]
+    });
+    prisma.vybeProviderPortfolioMedia.findMany.mockResolvedValue([
+      { id: portfolioMediaId },
+      { id: "00000000-0000-4000-8000-000000000004" }
+    ]);
+    prisma.vybeProviderPortfolioMedia.findFirst.mockResolvedValue({
+      ...portfolioItem("PUBLISHED"),
+      mediaAsset: {
+        status: "ACTIVE",
+        scanStatus: "CLEAN",
+        purpose: "VYBE_PROVIDER_PORTFOLIO",
+        accessScope: "PUBLIC_MEDIA"
+      }
+    });
+    prisma.vybeProviderPortfolioMedia.updateMany.mockResolvedValue({
+      count: 1
+    });
+    prisma.vybeProviderPortfolioMedia.update.mockResolvedValue({
+      ...portfolioItem("PUBLISHED"),
+      isCover: true
+    });
+    prisma.vybeProviderPortfolioMedia.findUniqueOrThrow.mockResolvedValue({
+      ...portfolioItem("PUBLISHED"),
+      isCover: true
+    });
+    prisma.auditLog.create.mockResolvedValue({});
+  });
+
+  it("rejects duplicate or incomplete reorder payloads", async () => {
+    await expect(
+      reorderMyProviderPortfolio({
+        providerEntityId,
+        actorUserId: ownerUserId,
+        orderedPortfolioMediaIds: [portfolioMediaId, portfolioMediaId]
+      })
+    ).rejects.toMatchObject({ code: "PROVIDER_PORTFOLIO_ORDER_CONFLICT" });
+    expect(prisma.vybeProviderPortfolioMedia.update).not.toHaveBeenCalled();
+  });
+
+  it("persists a complete portfolio order after locking the entity", async () => {
+    const secondId = "00000000-0000-4000-8000-000000000004";
+    await reorderMyProviderPortfolio({
+      providerEntityId,
+      actorUserId: ownerUserId,
+      orderedPortfolioMediaIds: [secondId, portfolioMediaId]
+    });
+    expect(prisma.$queryRaw).toHaveBeenCalledOnce();
+    expect(prisma.vybeProviderPortfolioMedia.update).toHaveBeenNthCalledWith(
+      1,
+      { where: { id: secondId }, data: { displayOrder: 0 } }
+    );
+    expect(prisma.vybeProviderPortfolioMedia.update).toHaveBeenNthCalledWith(
+      2,
+      { where: { id: portfolioMediaId }, data: { displayOrder: 1 } }
+    );
+  });
+
+  it("sets a cover only on eligible published media and clears the prior cover", async () => {
+    await setMyProviderPortfolioCover({
+      providerEntityId,
+      portfolioMediaId,
+      actorUserId: ownerUserId,
+      action: "SET"
+    });
+    expect(prisma.$queryRaw).toHaveBeenCalledOnce();
+    expect(prisma.vybeProviderPortfolioMedia.updateMany).toHaveBeenCalledWith({
+      where: { providerEntityId, isCover: true },
+      data: { isCover: false }
+    });
+    expect(prisma.vybeProviderPortfolioMedia.update).toHaveBeenCalledWith({
+      where: { id: portfolioMediaId },
+      data: { isCover: true }
+    });
+  });
+
+  it("rejects a cover candidate that is not published", async () => {
+    prisma.vybeProviderPortfolioMedia.findFirst.mockResolvedValueOnce({
+      ...portfolioItem("UNPUBLISHED"),
+      mediaAsset: {
+        status: "ACTIVE",
+        scanStatus: "CLEAN",
+        purpose: "VYBE_PROVIDER_PORTFOLIO",
+        accessScope: "PUBLIC_MEDIA"
+      }
+    });
+    await expect(
+      setMyProviderPortfolioCover({
+        providerEntityId,
+        portfolioMediaId,
+        actorUserId: ownerUserId,
+        action: "SET"
+      })
+    ).rejects.toMatchObject({ code: "PROVIDER_PORTFOLIO_COVER_NOT_ELIGIBLE" });
+    expect(prisma.vybeProviderPortfolioMedia.updateMany).not.toHaveBeenCalled();
   });
 });

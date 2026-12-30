@@ -39,7 +39,7 @@ export async function listMyProviderPortfolio(input: {
           }
         }
       },
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }]
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }]
     });
   });
 }
@@ -51,11 +51,12 @@ export async function withdrawMyProviderPortfolioMedia(input: {
 }) {
   const prisma = getPrismaClient();
   return prisma.$transaction(async (tx) => {
-    await assertProviderEntityAuthority(tx, {
+    const entity = await assertProviderEntityAuthority(tx, {
       providerEntityId: input.providerEntityId,
       principal: { subjectId: input.actorUserId, subjectType: "user" },
       allowedStatuses: PORTFOLIO_READABLE_ENTITY_STATUSES
     });
+    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${entity.id}::uuid FOR UPDATE`;
     const item = await tx.vybeProviderPortfolioMedia.findFirst({
       where: {
         id: input.portfolioMediaId,
@@ -78,6 +79,7 @@ export async function withdrawMyProviderPortfolioMedia(input: {
       },
       data: {
         moderationStatus: "WITHDRAWN",
+        isCover: false,
         publicationStatus:
           item.publicationStatus === "TAKEN_DOWN"
             ? "TAKEN_DOWN"
@@ -129,6 +131,7 @@ export async function setMyProviderPortfolioPublication(input: {
           ? ["ACTIVE"]
           : ["DRAFT", "SUBMITTED", "ACTIVE", "SUSPENDED"]
     });
+    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${entity.id}::uuid FOR UPDATE`;
     const item = await tx.vybeProviderPortfolioMedia.findFirst({
       where: {
         id: input.portfolioMediaId,
@@ -198,6 +201,7 @@ export async function setMyProviderPortfolioPublication(input: {
       },
       data: {
         publicationStatus,
+        ...(input.action === "UNPUBLISH" ? { isCover: false } : {}),
         publishedAt: input.action === "PUBLISH" ? new Date() : item.publishedAt,
         unpublishedAt: input.action === "UNPUBLISH" ? new Date() : null
       }
@@ -245,9 +249,7 @@ export async function listProviderPortfolioModerationQueue(input: {
         select: {
           id: true,
           displayName: true,
-          status: true,
-          individualOwnerUserId: true,
-          representativeUserId: true
+          status: true
         }
       },
       rightsAttestedBy: {
@@ -307,10 +309,40 @@ export async function moderateProviderPortfolioMedia(input: {
         404
       );
     }
+    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${item.providerEntityId}::uuid FOR UPDATE`;
+    const lockedItem = await tx.vybeProviderPortfolioMedia.findUnique({
+      where: { id: item.id },
+      include: {
+        providerEntity: {
+          select: {
+            id: true,
+            individualOwnerUserId: true,
+            representativeUserId: true
+          }
+        },
+        mediaAsset: {
+          select: {
+            id: true,
+            status: true,
+            purpose: true,
+            accessScope: true,
+            scanStatus: true
+          }
+        }
+      }
+    });
+    if (!lockedItem) {
+      throw new AppError(
+        "PROVIDER_PORTFOLIO_MEDIA_NOT_FOUND",
+        "Provider portfolio media was not found",
+        404
+      );
+    }
     if (
-      item.rightsAttestedByUserId === input.reviewerUserId ||
-      item.providerEntity.individualOwnerUserId === input.reviewerUserId ||
-      item.providerEntity.representativeUserId === input.reviewerUserId
+      lockedItem.rightsAttestedByUserId === input.reviewerUserId ||
+      lockedItem.providerEntity.individualOwnerUserId ===
+        input.reviewerUserId ||
+      lockedItem.providerEntity.representativeUserId === input.reviewerUserId
     ) {
       throw new AppError(
         "PROVIDER_PORTFOLIO_REVIEW_CONFLICT",
@@ -320,9 +352,9 @@ export async function moderateProviderPortfolioMedia(input: {
     }
 
     let moderationStatus: "APPROVED" | "REJECTED" = "APPROVED";
-    let publicationStatus = item.publicationStatus;
+    let publicationStatus = lockedItem.publicationStatus;
     if (input.decision === "TAKE_DOWN") {
-      if (item.publicationStatus !== "PUBLISHED") {
+      if (lockedItem.publicationStatus !== "PUBLISHED") {
         throw new AppError(
           "PROVIDER_PORTFOLIO_MEDIA_NOT_PUBLISHED",
           "Only published portfolio media can be taken down",
@@ -331,7 +363,7 @@ export async function moderateProviderPortfolioMedia(input: {
       }
       publicationStatus = "TAKEN_DOWN";
     } else {
-      if (item.moderationStatus !== "PENDING_REVIEW") {
+      if (lockedItem.moderationStatus !== "PENDING_REVIEW") {
         throw new AppError(
           "PROVIDER_PORTFOLIO_MEDIA_ALREADY_REVIEWED",
           "This portfolio image has already been reviewed",
@@ -340,10 +372,10 @@ export async function moderateProviderPortfolioMedia(input: {
       }
       if (
         input.decision === "APPROVE" &&
-        (item.mediaAsset.status !== "ACTIVE" ||
-          item.mediaAsset.purpose !== "VYBE_PROVIDER_PORTFOLIO" ||
-          item.mediaAsset.accessScope !== "PUBLIC_MEDIA" ||
-          item.mediaAsset.scanStatus !== "CLEAN")
+        (lockedItem.mediaAsset.status !== "ACTIVE" ||
+          lockedItem.mediaAsset.purpose !== "VYBE_PROVIDER_PORTFOLIO" ||
+          lockedItem.mediaAsset.accessScope !== "PUBLIC_MEDIA" ||
+          lockedItem.mediaAsset.scanStatus !== "CLEAN")
       ) {
         throw new AppError(
           "PROVIDER_PORTFOLIO_MEDIA_NOT_REVIEWABLE",
@@ -360,17 +392,23 @@ export async function moderateProviderPortfolioMedia(input: {
     const now = new Date();
     const updatedCount = await tx.vybeProviderPortfolioMedia.updateMany({
       where: {
-        id: item.id,
+        id: lockedItem.id,
         ...(input.decision === "TAKE_DOWN"
           ? {
               moderationStatus: "APPROVED",
               publicationStatus: "PUBLISHED"
             }
-          : { moderationStatus: "PENDING_REVIEW" })
+          : {
+              moderationStatus: "PENDING_REVIEW",
+              publicationStatus: lockedItem.publicationStatus
+            })
       },
       data: {
         moderationStatus,
         publicationStatus,
+        ...(input.decision === "REJECT" || input.decision === "TAKE_DOWN"
+          ? { isCover: false }
+          : {}),
         moderatedByUserId: input.reviewerUserId,
         moderatedAt: now,
         moderationReason: input.reason ?? null,
@@ -385,7 +423,7 @@ export async function moderateProviderPortfolioMedia(input: {
       );
     }
     const updated = await tx.vybeProviderPortfolioMedia.findUniqueOrThrow({
-      where: { id: item.id }
+      where: { id: lockedItem.id }
     });
     await tx.auditLog.create({
       data: {
@@ -398,10 +436,10 @@ export async function moderateProviderPortfolioMedia(input: {
               ? "vybe.provider_portfolio_media.approved"
               : "vybe.provider_portfolio_media.rejected",
         resourceType: "vybe_provider_portfolio_media",
-        resourceId: item.id,
+        resourceId: lockedItem.id,
         metadata: {
-          providerEntityId: item.providerEntityId,
-          category: item.category,
+          providerEntityId: lockedItem.providerEntityId,
+          category: lockedItem.category,
           reason: input.reason ?? null
         }
       }
@@ -460,7 +498,7 @@ export async function listPublishedProviderPortfolio(input: {
         }
       }
     },
-    orderBy: [{ createdAt: "desc" }, { id: "asc" }]
+    orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }]
   });
   return items
     .filter(
@@ -474,6 +512,8 @@ export async function listPublishedProviderPortfolio(input: {
       caption: item.caption,
       altText: item.altText,
       createdAt: item.createdAt,
+      displayOrder: item.displayOrder,
+      isCover: item.isCover,
       contentPath: `/media/provider-portfolio/${item.id}/content`,
       media: item.mediaAsset
     }));
@@ -559,4 +599,156 @@ export async function getPublishedProviderPortfolioMediaForDelivery(
     format: item.mediaAsset.format,
     bytes: item.mediaAsset.bytes
   };
+}
+
+export async function reorderMyProviderPortfolio(input: {
+  providerEntityId: string;
+  actorUserId: string;
+  orderedPortfolioMediaIds: string[];
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    const entity = await assertProviderEntityAuthority(tx, {
+      providerEntityId: input.providerEntityId,
+      principal: { subjectId: input.actorUserId, subjectType: "user" },
+      allowedStatuses: PORTFOLIO_READABLE_ENTITY_STATUSES
+    });
+    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${entity.id}::uuid FOR UPDATE`;
+    const current = await tx.vybeProviderPortfolioMedia.findMany({
+      where: {
+        providerEntityId: input.providerEntityId,
+        moderationStatus: { not: "WITHDRAWN" }
+      },
+      select: { id: true },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }]
+    });
+    const requested = input.orderedPortfolioMediaIds;
+    const currentIds = new Set(current.map((item) => item.id));
+    if (
+      requested.length !== current.length ||
+      new Set(requested).size !== requested.length ||
+      requested.some((id) => !currentIds.has(id))
+    ) {
+      throw new AppError(
+        "PROVIDER_PORTFOLIO_ORDER_CONFLICT",
+        "The order must contain every current, non-withdrawn portfolio item exactly once",
+        409
+      );
+    }
+    for (const [displayOrder, id] of requested.entries()) {
+      await tx.vybeProviderPortfolioMedia.update({
+        where: { id },
+        data: { displayOrder }
+      });
+    }
+    return tx.vybeProviderPortfolioMedia.findMany({
+      where: { providerEntityId: input.providerEntityId },
+      include: {
+        mediaAsset: {
+          select: {
+            id: true,
+            status: true,
+            resourceType: true,
+            format: true,
+            bytes: true,
+            width: true,
+            height: true,
+            uploadedAt: true
+          }
+        }
+      },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }]
+    });
+  });
+}
+
+export async function setMyProviderPortfolioCover(input: {
+  providerEntityId: string;
+  portfolioMediaId: string;
+  actorUserId: string;
+  action: "SET" | "CLEAR";
+}) {
+  const prisma = getPrismaClient();
+  return prisma.$transaction(async (tx) => {
+    await assertActiveVerifiedAccount(tx, input.actorUserId);
+    const entity = await assertProviderEntityAuthority(tx, {
+      providerEntityId: input.providerEntityId,
+      principal: { subjectId: input.actorUserId, subjectType: "user" },
+      allowedStatuses: ["ACTIVE"]
+    });
+    await tx.$queryRaw`SELECT id FROM vybe_provider_entities WHERE id = ${entity.id}::uuid FOR UPDATE`;
+    const item = await tx.vybeProviderPortfolioMedia.findFirst({
+      where: { id: input.portfolioMediaId, providerEntityId: entity.id },
+      include: { mediaAsset: true }
+    });
+    if (!item) {
+      throw new AppError(
+        "PROVIDER_PORTFOLIO_MEDIA_NOT_FOUND",
+        "Provider portfolio media was not found",
+        404
+      );
+    }
+    if (input.action === "CLEAR") {
+      await tx.vybeProviderPortfolioMedia.updateMany({
+        where: { id: item.id, providerEntityId: entity.id, isCover: true },
+        data: { isCover: false }
+      });
+    } else {
+      const profile = await tx.vybeProviderProfile.findUnique({
+        where: { providerEntityId: entity.id },
+        include: {
+          approvals: {
+            where: {
+              status: "ACTIVE",
+              OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }]
+            },
+            select: { category: true }
+          }
+        }
+      });
+      const activeCategories =
+        profile?.approvals.map((approval) => approval.category) ?? [];
+      if (
+        item.moderationStatus !== "APPROVED" ||
+        item.publicationStatus !== "PUBLISHED" ||
+        item.mediaAsset.status !== "ACTIVE" ||
+        item.mediaAsset.scanStatus !== "CLEAN" ||
+        item.mediaAsset.purpose !== "VYBE_PROVIDER_PORTFOLIO" ||
+        item.mediaAsset.accessScope !== "PUBLIC_MEDIA" ||
+        activeCategories.length === 0 ||
+        (item.category !== null && !activeCategories.includes(item.category))
+      ) {
+        throw new AppError(
+          "PROVIDER_PORTFOLIO_COVER_NOT_ELIGIBLE",
+          "A cover must be approved, published, clean, active and category-eligible",
+          409
+        );
+      }
+      await tx.vybeProviderPortfolioMedia.updateMany({
+        where: { providerEntityId: entity.id, isCover: true },
+        data: { isCover: false }
+      });
+      await tx.vybeProviderPortfolioMedia.update({
+        where: { id: item.id },
+        data: { isCover: true }
+      });
+    }
+    const updated = await tx.vybeProviderPortfolioMedia.findUniqueOrThrow({
+      where: { id: item.id }
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: input.actorUserId,
+        actorType: "user",
+        action:
+          input.action === "SET"
+            ? "vybe.provider_portfolio_cover.set"
+            : "vybe.provider_portfolio_cover.cleared",
+        resourceType: "vybe_provider_portfolio_media",
+        resourceId: item.id,
+        metadata: { providerEntityId: entity.id }
+      }
+    });
+    return updated;
+  });
 }
