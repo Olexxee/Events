@@ -328,7 +328,9 @@ describe("provider portfolio reviewer media access", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    prisma.$transaction.mockImplementation(async (callback) => callback(prisma));
+    prisma.$transaction.mockImplementation(async (callback) =>
+      callback(prisma)
+    );
     prisma.auditLog.create.mockResolvedValue({});
   });
 
@@ -356,21 +358,25 @@ describe("provider portfolio reviewer media access", () => {
       }
     });
 
-    await expect(getProviderPortfolioMediaForReviewerDownload({
-      portfolioMediaId,
-      reviewerUserId
-    })).resolves.toMatchObject({
+    await expect(
+      getProviderPortfolioMediaForReviewerDownload({
+        portfolioMediaId,
+        reviewerUserId
+      })
+    ).resolves.toMatchObject({
       publicId: "vybe/provider-showcase/item",
       resourceType: "IMAGE",
       format: "webp"
     });
-    expect(prisma.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({
-        action: "vybe.provider_portfolio_media.content",
-        outcome: "authorized",
-        metadata: expect.objectContaining({ accessMode: "REVIEWER" })
+    expect(prisma.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: "vybe.provider_portfolio_media.content",
+          outcome: "authorized",
+          metadata: expect.objectContaining({ accessMode: "REVIEWER" })
+        })
       })
-    }));
+    );
   });
 
   it("denies self-review and records the denial", async () => {
@@ -397,16 +403,20 @@ describe("provider portfolio reviewer media access", () => {
       }
     });
 
-    await expect(getProviderPortfolioMediaForReviewerDownload({
-      portfolioMediaId,
-      reviewerUserId
-    })).resolves.toBeNull();
-    expect(prisma.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({
-        outcome: "denied",
-        metadata: expect.objectContaining({ reason: "self_review_forbidden" })
+    await expect(
+      getProviderPortfolioMediaForReviewerDownload({
+        portfolioMediaId,
+        reviewerUserId
       })
-    }));
+    ).resolves.toBeNull();
+    expect(prisma.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          outcome: "denied",
+          metadata: expect.objectContaining({ reason: "self_review_forbidden" })
+        })
+      })
+    );
   });
 
   it("records the completed media stream outcome", async () => {
@@ -415,12 +425,14 @@ describe("provider portfolio reviewer media access", () => {
       reviewerUserId,
       outcome: "success"
     });
-    expect(prisma.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({
-        action: "vybe.provider_portfolio_media.content",
-        outcome: "success",
-        metadata: expect.objectContaining({ phase: "media_stream" })
+    expect(prisma.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: "vybe.provider_portfolio_media.content",
+          outcome: "success",
+          metadata: expect.objectContaining({ phase: "media_stream" })
+        })
       })
-    }));
+    );
   });
 });
