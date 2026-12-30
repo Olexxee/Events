@@ -547,7 +547,7 @@ export async function recordProviderPortfolioMediaReviewAccessOutcome(input: {
       outcome: input.outcome,
       metadata: {
         accessMode: "REVIEWER",
-        phase: "media_stream",
+        phase: input.outcome === "denied" ? "authorization" : "media_stream",
         ...(input.reason ? { reason: input.reason } : {})
       }
     }
