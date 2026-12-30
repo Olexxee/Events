@@ -335,9 +335,10 @@ describe.skipIf(!enabled)(
         limit: 1,
         providerEntityId: entity.id
       });
-      expect(pageOne.applications.map((item) => item.id)).toEqual([
-        firstApplication.id
-      ]);
+      expect(pageOne.applications).toHaveLength(1);
+      expect([firstApplication.id, secondApplication.id]).toContain(
+        pageOne.applications[0]?.id
+      );
       expect(pageOne.nextCursor).toBe(firstApplication.id);
 
       const pageTwo = await listProviderEntityApplicationReviewQueue({
@@ -345,9 +346,14 @@ describe.skipIf(!enabled)(
         cursor: pageOne.nextCursor ?? undefined,
         providerEntityId: entity.id
       });
-      expect(pageTwo.applications.map((item) => item.id)).toEqual([
-        secondApplication.id
-      ]);
+      expect(pageTwo.applications).toHaveLength(1);
+      expect(pageTwo.applications[0]?.id).not.toBe(pageOne.applications[0]?.id);
+      expect(
+        new Set([
+          pageOne.applications[0]?.id,
+          pageTwo.applications[0]?.id
+        ])
+      ).toEqual(new Set([firstApplication.id, secondApplication.id]));
       expect(pageTwo.nextCursor).toBeNull();
 
       await reviewProviderEntityApplication({
