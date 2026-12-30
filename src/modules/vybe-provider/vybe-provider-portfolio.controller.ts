@@ -114,11 +114,7 @@ export const moderateProviderPortfolioMediaController: RequestHandler = async (
 };
 
 export const reviewerProviderPortfolioContentController: RequestHandler =
-  async (
-  req,
-  res,
-  next
-) => {
+  async (req, res, next) => {
   try {
     const auth = requireAuth(req);
     const { portfolioMediaId } = getValidatedRequest<{
