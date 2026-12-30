@@ -315,57 +315,54 @@ describe.skipIf(!enabled)(
     });
 
     it("lists only open Provider Entity applications in stable cursor pages", async () => {
-      const ownerOne = await createUser();
-      const ownerTwo = await createUser();
-      const ownerThree = await createUser();
-      const entityOne = await createEntity(ownerOne.id);
-      const entityTwo = await createEntity(ownerTwo.id);
-      const entityThree = await createEntity(ownerThree.id);
-      const first = await submit(ownerOne.id, entityOne.id);
-      const second = await submit(ownerTwo.id, entityTwo.id);
-      const third = await submit(ownerThree.id, entityThree.id);
-      const firstApplication = first.applications[0];
-      const secondApplication = second.applications[0];
-      const thirdApplication = third.applications[0];
-      if (!firstApplication || !secondApplication || !thirdApplication) {
-        throw new Error("Expected submitted applications");
+      const owner = await createUser();
+      const reviewer = await createUser();
+      const entity = await createEntity(owner.id);
+      const submitted = await submitProviderEntityApplications({
+        providerEntityId: entity.id,
+        applicantUserId: owner.id,
+        principal: { subjectId: owner.id, subjectType: "user" },
+        categories: [category("DINING"), category("DRINKS")],
+        supplyAuthorityAttested: true,
+        termsAccepted: true
+      });
+      const [firstApplication, secondApplication] = submitted.applications;
+      if (!firstApplication || !secondApplication) {
+        throw new Error("Expected two submitted applications");
       }
 
-      const pageOne = await listProviderEntityApplicationReviewQueue({ limit: 1 });
-      expect(pageOne.applications).toHaveLength(1);
-      expect(pageOne.nextCursor).toBe(pageOne.applications[0]?.id);
+      const pageOne = await listProviderEntityApplicationReviewQueue({
+        limit: 1,
+        providerEntityId: entity.id
+      });
+      expect(pageOne.applications.map((item) => item.id)).toEqual([
+        firstApplication.id
+      ]);
+      expect(pageOne.nextCursor).toBe(firstApplication.id);
 
       const pageTwo = await listProviderEntityApplicationReviewQueue({
         limit: 1,
-        cursor: pageOne.nextCursor ?? undefined
+        cursor: pageOne.nextCursor ?? undefined,
+        providerEntityId: entity.id
       });
-      expect(pageTwo.applications).toHaveLength(1);
-      expect(pageTwo.applications[0]?.id).not.toBe(pageOne.applications[0]?.id);
-
-      const pageThree = await listProviderEntityApplicationReviewQueue({
-        limit: 2,
-        cursor: pageTwo.nextCursor ?? undefined
-      });
-      expect(pageThree.applications).toHaveLength(1);
-      expect(pageThree.nextCursor).toBeNull();
-      expect(
-        new Set([
-          ...pageOne.applications.map((item) => item.id),
-          ...pageTwo.applications.map((item) => item.id),
-          ...pageThree.applications.map((item) => item.id)
-        ]).size
-      ).toBe(3);
+      expect(pageTwo.applications.map((item) => item.id)).toEqual([
+        secondApplication.id
+      ]);
+      expect(pageTwo.nextCursor).toBeNull();
 
       await reviewProviderEntityApplication({
         applicationId: secondApplication.id,
-        reviewerUserId: (await createUser()).id,
+        reviewerUserId: reviewer.id,
         decision: "REJECTED",
         reason: "This application does not meet the category requirements."
       });
-      const remaining = await listProviderEntityApplicationReviewQueue({ limit: 100 });
-      expect(remaining.applications.map((item) => item.id)).not.toContain(secondApplication.id);
-      expect(remaining.applications.map((item) => item.id)).toContain(firstApplication.id);
-      expect(remaining.applications.map((item) => item.id)).toContain(thirdApplication.id);
+      const remaining = await listProviderEntityApplicationReviewQueue({
+        limit: 100,
+        providerEntityId: entity.id
+      });
+      expect(remaining.applications.map((item) => item.id)).toEqual([
+        firstApplication.id
+      ]);
     });
 
     it("requires a verified account and the accountable entity controller", async () => {
