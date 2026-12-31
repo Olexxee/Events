@@ -1,0 +1,58 @@
+name: One-time SUPER_ADMIN bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type BOOTSTRAP_SUPER_ADMIN to authorize the one-time production operation"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-super-admin-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    name: Bootstrap first production SUPER_ADMIN
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'BOOTSTRAP_SUPER_ADMIN'
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Run one-time bootstrap
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ADMIN_BOOTSTRAP_EMAIL: olexxee14@gmail.com
+          ADMIN_BOOTSTRAP_PASSWORD: ${{ secrets.ADMIN_BOOTSTRAP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::error::DATABASE_URL secret is not configured."
+            exit 1
+          fi
+          if [ -z "${ADMIN_BOOTSTRAP_PASSWORD:-}" ]; then
+            echo "::error::ADMIN_BOOTSTRAP_PASSWORD secret is not configured."
+            exit 1
+          fi
+          npm run admin:bootstrap-super-admin
