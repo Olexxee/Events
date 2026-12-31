@@ -498,7 +498,9 @@ export async function getProviderPortfolioMediaForReviewerDownload(input: {
       item.mediaAsset.accessScope !== "PUBLIC_MEDIA" ||
       item.mediaAsset.resourceType !== "IMAGE" ||
       item.mediaAsset.format === null ||
-      !["jpg", "jpeg", "png", "webp", "avif"].includes(item.mediaAsset.format)
+      !["jpg", "jpeg", "png", "webp", "avif"].includes(
+        item.mediaAsset.format
+      )
     ) {
       deniedReason = "portfolio_media_not_reviewable";
     }
