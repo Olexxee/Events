@@ -21,6 +21,7 @@
     "prisma:validate": "prisma validate",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:format": "prisma format",
+    "admin:bootstrap-super-admin": "tsx scripts/bootstrap-super-admin.ts",
     "prepare": "node scripts/install-git-hooks.mjs"
   },
   "dependencies": {
