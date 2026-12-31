@@ -113,6 +113,61 @@ export const moderateProviderPortfolioMediaController: RequestHandler = async (
   }
 };
 
+export const reviewerProviderPortfolioContentController: RequestHandler =
+  async (req, res, next) => {
+    try {
+      const auth = requireAuth(req);
+      const { portfolioMediaId } = getValidatedRequest<{
+        params: { portfolioMediaId: string };
+      }>(res).params;
+
+      if (!auth.permissions.includes("platform:vybe:providers:review")) {
+        await db.recordProviderPortfolioMediaReviewAccessOutcome({
+          portfolioMediaId,
+          reviewerUserId: auth.subjectId,
+          outcome: "denied",
+          reason: "missing_review_permission"
+        });
+        throw new AppError(
+          "FORBIDDEN",
+          "You do not have permission to review Provider Showcase media",
+          403
+        );
+      }
+
+      const asset = await db.getProviderPortfolioMediaForReviewerDownload({
+        portfolioMediaId,
+        reviewerUserId: auth.subjectId
+      });
+      if (!asset || !asset.format) {
+        throw new AppError(
+          "PROVIDER_PORTFOLIO_MEDIA_NOT_FOUND",
+          "Provider Showcase media was not found or is not available for review",
+          404
+        );
+      }
+
+      try {
+        await streamProviderPortfolioMedia(asset, res);
+      } catch (error) {
+        await db.recordProviderPortfolioMediaReviewAccessOutcome({
+          portfolioMediaId,
+          reviewerUserId: auth.subjectId,
+          outcome: "failed"
+        });
+        throw error;
+      }
+
+      await db.recordProviderPortfolioMediaReviewAccessOutcome({
+        portfolioMediaId,
+        reviewerUserId: auth.subjectId,
+        outcome: "success"
+      });
+    } catch (error) {
+      return next(error);
+    }
+  };
+
 export const publicProviderPortfolioController: RequestHandler = async (
   _req,
   res,

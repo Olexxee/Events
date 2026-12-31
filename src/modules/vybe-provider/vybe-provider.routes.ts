@@ -43,6 +43,7 @@ import {
   providerPortfolioModerationQueueController,
   publicProviderPortfolioController,
   publishedProviderPortfolioContentController,
+  reviewerProviderPortfolioContentController,
   setMyProviderPortfolioPublicationController,
   withdrawMyProviderPortfolioMediaController,
   reorderMyProviderPortfolioController,
@@ -54,6 +55,7 @@ import {
   providerPortfolioModerationSchema,
   providerPortfolioPublicationSchema,
   providerPortfolioContentSchema,
+  providerPortfolioReviewerContentSchema,
   providerPortfolioWithdrawSchema,
   providerPortfolioOrderSchema,
   providerPortfolioCoverSchema,
@@ -253,6 +255,15 @@ vybeProviderRouter.patch(
   requirePermission("platform:vybe:providers:review"),
   validateRequest(providerPortfolioModerationSchema),
   moderateProviderPortfolioMediaController
+);
+
+vybeProviderRouter.get(
+  "/vybe/provider-portfolio/:portfolioMediaId/reviewer-content",
+  authenticateRequest,
+  requireAuthenticated,
+  privateEvidenceDownloadRateLimit,
+  validateRequest(providerPortfolioReviewerContentSchema),
+  reviewerProviderPortfolioContentController
 );
 
 vybeProviderRouter.get(
